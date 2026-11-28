@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Keeps, in release builds, every resource type the plugin loads by name:
+  icons, images, sounds, layouts and strings come from Dart or from push
+  payloads only as names, so the resource shrinker can't see their use and
+  would remove them. The names can arrive at runtime (FCM), so no build-time
+  list could cover them all.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/*,@mipmap/*,@raw/*,@layout/*,@string/*" />

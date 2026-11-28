@@ -149,6 +149,15 @@ class NotificationController {
       );
   }
 
+  /// Checks the permission before each notification (as the 0.12 example):
+  /// asks for it, with the rationale first, when it isn't granted yet.
+  static Future<bool> _ensureAllowed() async {
+    if (await AwesomeNotifications().isNotificationAllowed()) return true;
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return false;
+    return requestPermission(context);
+  }
+
   ///  *********************************************
   ///     REQUESTING PERMISSIONS
   ///  *********************************************
@@ -183,8 +192,9 @@ class NotificationController {
   ///     SCHEDULE — TIME INTERVAL
   ///  *********************************************
   // Fires once, a fixed number of seconds after being scheduled.
-  static Future<void> scheduleInterval() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> scheduleInterval() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 101,
         channelKey: channelKey,
@@ -202,8 +212,9 @@ class NotificationController {
   }
 
   // Repeats every minute (60s is the platform minimum for a repeating interval).
-  static Future<void> scheduleIntervalRepeating() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> scheduleIntervalRepeating() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 102,
         channelKey: channelKey,
@@ -225,9 +236,10 @@ class NotificationController {
   ///     SCHEDULE — CALENDAR DATE
   ///  *********************************************
   // Fires once at a specific clock time (here, 15 seconds from now).
-  static Future<void> scheduleCalendarOnce() {
+  static Future<void> scheduleCalendarOnce() async {
+    if (!await _ensureAllowed()) return;
     final DateTime when = DateTime.now().add(const Duration(seconds: 15));
-    return AwesomeNotifications().createNotification(
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 111,
         channelKey: channelKey,
@@ -248,8 +260,9 @@ class NotificationController {
   }
 
   // Repeats every day at 09:00:00.
-  static Future<void> scheduleCalendarDaily() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> scheduleCalendarDaily() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 112,
         channelKey: channelKey,
@@ -279,8 +292,9 @@ class NotificationController {
   static const String _largeIcon =
       'https://image.freepik.com/vetores-gratis/modelo-de-logotipo-de-restaurante-retro_23-2148451519.jpg';
 
-  static Future<void> scheduleWithBigPicture() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> scheduleWithBigPicture() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 121,
         channelKey: channelKey,
