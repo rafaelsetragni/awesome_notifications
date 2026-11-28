@@ -217,6 +217,15 @@ class NotificationController {
       );
   }
 
+  /// Checks the permission before each notification (as the 0.12 example):
+  /// asks for it, with the rationale first, when it isn't granted yet.
+  static Future<bool> _ensureAllowed() async {
+    if (await AwesomeNotifications().isNotificationAllowed()) return true;
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return false;
+    return requestPermission(context);
+  }
+
   ///  *********************************************
   ///     REQUESTING PERMISSIONS
   ///  *********************************************
@@ -260,14 +269,15 @@ class NotificationController {
   static int _sent = 0;
 
   // A one-to-one conversation: every message joins the same notification.
-  static Future<void> messageFromAna() {
+  static Future<void> messageFromAna() async {
+    if (!await _ensureAllowed()) return;
     const texts = [
       'Hi! Are you coming?',
       'I saved you a seat',
       'Text me when you arrive',
     ];
     final text = texts[_sent++ % texts.length];
-    return AwesomeNotifications().createNotification(
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 1,
         channelKey: channelKey,
@@ -286,9 +296,10 @@ class NotificationController {
   }
 
   // A group conversation with a title and several senders.
-  static Future<void> messageInGroup() {
+  static Future<void> messageInGroup() async {
+    if (!await _ensureAllowed()) return;
     final fromAna = _sent++ % 2 == 0;
-    return AwesomeNotifications().createNotification(
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 2,
         channelKey: channelKey,

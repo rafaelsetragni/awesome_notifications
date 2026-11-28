@@ -405,12 +405,6 @@ The example app's focus timer does this on both platforms.
            android:visibility="gone" />
    </LinearLayout>
    ```
-3. Keep the layout in release builds: it is referenced only by name, so the resource
-   shrinker would drop it. In `android/app/src/main/res/raw/keep.xml`:
-   ```xml
-   <resources xmlns:tools="http://schemas.android.com/tools"
-       tools:keep="@layout/focus_timer,@layout/focus_timer_expanded" />
-   ```
 
 The system keeps its header (the app's name and icon) and the buttons around the layout.
 A custom layout is never a Live Update: Android 16+ only promotes notifications drawn
@@ -620,8 +614,6 @@ when the app runs (`activities()`, `end`, status events).
   app's intents; later presses work.
 * **Android 16: no status bar chip.** The chip shows only while your app is in the
   background, and only if `areEnabled()` is true.
-* **Android: a `customLayout` works in debug but is refused in release.** The resource
-  shrinker dropped the layout: keep it in `res/raw/keep.xml` (see above).
 * **`INVALID_ARGUMENTS`:** more than 3 metrics, a versus layout without exactly 2, a
   `customLayout` the Android app doesn't have, an empty `activityId`/`shortText`, a
   point outside the segments, a countdown that ends before it starts, a schedule, or (iOS)

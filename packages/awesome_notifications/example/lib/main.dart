@@ -142,6 +142,15 @@ class NotificationController {
       );
   }
 
+  /// Checks the permission before each notification (as the 0.12 example):
+  /// asks for it, with the rationale first, when it isn't granted yet.
+  static Future<bool> _ensureAllowed() async {
+    if (await AwesomeNotifications().isNotificationAllowed()) return true;
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return false;
+    return requestPermission(context);
+  }
+
   ///  *********************************************
   ///     REQUESTING PERMISSIONS
   ///  *********************************************
@@ -176,8 +185,9 @@ class NotificationController {
   ///     CREATE — BASIC (text only)
   ///  *********************************************
   // Title + body.
-  static Future<void> createTitleAndBody() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> createTitleAndBody() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 1,
         channelKey: channelKey,
@@ -189,8 +199,9 @@ class NotificationController {
   }
 
   // Title only.
-  static Future<void> createTitleOnly() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> createTitleOnly() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 2,
         channelKey: channelKey,
@@ -201,8 +212,9 @@ class NotificationController {
   }
 
   // Body only.
-  static Future<void> createBodyOnly() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> createBodyOnly() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 3,
         channelKey: channelKey,
@@ -213,8 +225,9 @@ class NotificationController {
   }
 
   // Neither title nor body (only a payload).
-  static Future<void> createWithoutTitleAndBody() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> createWithoutTitleAndBody() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 4,
         channelKey: channelKey,
@@ -238,8 +251,9 @@ class NotificationController {
       '$_imagesRoot/awesome-notifications-logo-color.png';
 
   // Network image (https://).
-  static Future<void> createImageFromNetwork() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> createImageFromNetwork() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 11,
         channelKey: channelKey,
@@ -255,6 +269,7 @@ class NotificationController {
   // Local file (file://) — download an image to a temp file first, using only
   // dart:io (no extra dependencies), then show it from disk.
   static Future<void> createImageFromFile() async {
+    if (!await _ensureAllowed()) return;
     final filePath = '${Directory.systemTemp.path}/awesome_bigpicture.jpg';
     final request = await HttpClient().getUrl(Uri.parse(_networkImage));
     final response = await request.close();
@@ -278,8 +293,9 @@ class NotificationController {
   }
 
   // A notification with a large icon (logo) shown beside the text.
-  static Future<void> createWithLogo() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> createWithLogo() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 21,
         channelKey: channelKey,
@@ -297,8 +313,9 @@ class NotificationController {
   ///  *********************************************
   // Buttons rendered under the notification. The pressed key (and any typed
   // reply) arrives in the ReceivedAction handled by onActionReceivedMethod.
-  static Future<void> createWithActionButtons() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> createWithActionButtons() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 31,
         channelKey: channelKey,

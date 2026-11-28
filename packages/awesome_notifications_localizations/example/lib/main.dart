@@ -101,6 +101,15 @@ class NotificationController {
       );
   }
 
+  /// Checks the permission before each notification (as the 0.12 example):
+  /// asks for it, with the rationale first, when it isn't granted yet.
+  static Future<bool> _ensureAllowed() async {
+    if (await AwesomeNotifications().isNotificationAllowed()) return true;
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return false;
+    return requestPermission(context);
+  }
+
   ///  *********************************************
   ///     REQUESTING PERMISSIONS
   ///  *********************************************
@@ -148,8 +157,9 @@ class NotificationController {
   /// The same notification declared in every language: the decorator picks the
   /// content matching the current language at build time, translating the text,
   /// the images and the action button labels.
-  static Future<void> showLocalizedNotification() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> showLocalizedNotification() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 1,
         channelKey: channelKey,
@@ -228,8 +238,9 @@ class NotificationController {
   /// Same idea, but the title/body come from app string resources referenced by
   /// `titleLocKey`/`bodyLocKey` (resolved for the current language), while the
   /// images and button labels still come from the localizations block.
-  static Future<void> showLocalizedWithKeys() {
-    return AwesomeNotifications().createNotification(
+  static Future<void> showLocalizedWithKeys() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 2,
         channelKey: channelKey,

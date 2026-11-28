@@ -1609,10 +1609,6 @@ Images can be defined using the following prefix types:
 
 Note that icons and sounds can only be resource media types.
 
-Unfortunately, to protect your native resources on Android against minification, please include the prefix `res_` in your resource file names. The use of the tag `shrinkResources` to false inside build.gradle or the command flutter build apk `--no-shrink` ***is not recommended***.
-
-For more information, please visit [Shrink, obfuscate, and optimize your app](https://developer.android.com/studio/build/shrink-code)
-
 <br>
 <br>
 
