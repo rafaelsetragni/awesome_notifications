@@ -22,10 +22,11 @@ final class SilentDataModel {
                 createdSource = NotificationSource(rawValue: "\(value)") ?? .firebase
             case Definitions.NOTIFICATION_CREATED_LIFECYCLE:
                 createdLifeCycle = NotificationLifeCycle(rawValue: "\(value)") ?? .terminated
-            case FcmDefinitions.SILENT_HANDLE, FcmDefinitions.APS:
+            case FcmDefinitions.SILENT_HANDLE:
                 break
             default:
-                data[key] = value
+                // FCM's own keys stay out, as the Android SDK strips them.
+                if !FcmDefinitions.isTransportKey(key) { data[key] = value }
             }
         }
         if createdDate == nil { createdDate = FcmDateUtils.nowUtc() }
