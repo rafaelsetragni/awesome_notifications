@@ -19,7 +19,7 @@ PACKAGES = [
     ("Local", 0xe44f),           # Icons.notifications
     ("Push", 0xe16f),            # Icons.cloud
     ("Schedule", 0xe556),        # Icons.schedule
-    ("Translation", 0xe67b),     # Icons.translate
+    ("Localizations", 0xe67b),   # Icons.translate
     ("Media", 0xe415),           # Icons.music_note
     ("Chat", 0xe153),            # Icons.chat
     ("Call", 0xe126),            # Icons.call

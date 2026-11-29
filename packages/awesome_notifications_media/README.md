@@ -40,8 +40,28 @@ and in the Android Quick Settings (right).*
 <br>
 <br>
 
+# 📦 The awesome_notifications family
+
+Every package of the family, and where each one runs:
+
+| Package | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| `awesome_notifications_media` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | 🧪 | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+
+<br>
+
 # 📙 Table of Contents
 
+- [📦 The awesome_notifications family](#-the-awesome_notifications-family)
 - [📱 Platform support](#-platform-support)
 - [⚠️ Breaking change from 0.12](#️-breaking-change-from-012)
 - [🛠 Getting started](#-getting-started)
@@ -112,8 +132,8 @@ playing now, in the app.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.1        # the core
-  awesome_notifications_media: ^1.0.0-dev.1  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0-dev.3        # the core
+  awesome_notifications_media: ^1.0.0-dev.3  # this package (same version line as the core)
 ```
 
 2. Get the packages:

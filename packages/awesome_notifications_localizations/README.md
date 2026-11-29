@@ -24,14 +24,45 @@ summary, large icon, big picture and action button labels — all from a single
 
 <br>
 
+### **Key Features:**
+
+* **Everything translated:** title, body, summary, large icon, big picture and
+  button labels.
+* **Every language in one call:** the translations go in `extensions:` of the same
+  `createNotification`.
+* **The language you choose,** with `setLocalization`, or the device's own language.
+* **Safe fallbacks:** a field you don't translate keeps the default, and a language
+  that isn't in the map shows the default content.
+
+<br>
+
+## 📦 The awesome_notifications family
+
+Every package of the family, and where each one runs:
+
+| Package | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| `awesome_notifications_localizations` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | 🧪 | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+
+<br>
+
 ## 📲 Installation
 
 Add this package together with `awesome_notifications` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.1
-  awesome_notifications_localizations: ^1.0.0-dev.1
+  awesome_notifications: ^1.0.0-dev.3
+  awesome_notifications_localizations: ^1.0.0-dev.3
 ```
 
 Initialize Awesome Notifications as usual (see the

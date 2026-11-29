@@ -48,8 +48,28 @@ Android conversations, direct and in a group, with an inline reply (right).*
 <br>
 <br>
 
+# 📦 The awesome_notifications family
+
+Every package of the family, and where each one runs:
+
+| Package | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| `awesome_notifications_chat` (this package) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | 🧪 | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+
+<br>
+
 # 📙 Table of Contents
 
+- [📦 The awesome_notifications family](#-the-awesome_notifications-family)
 - [📱 Platform support](#-platform-support)
 - [🛠 Getting started](#-getting-started)
   - [🤖 Configuring Android](#-configuring-android)
@@ -104,9 +124,9 @@ Android conversations, direct and in a group, with an inline reply (right).*
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.1       # the core
-  awesome_notifications_chat: ^1.0.0-dev.1  # this package (same version line as the core)
-  awesome_notifications_fcm: ^1.0.0-dev.1   # only to receive messages by push
+  awesome_notifications: ^1.0.0-dev.3       # the core
+  awesome_notifications_chat: ^1.0.0-dev.3  # this package (same version line as the core)
+  awesome_notifications_fcm: ^1.0.0-dev.3   # only to receive messages by push
 ```
 
 2. Get the packages:
