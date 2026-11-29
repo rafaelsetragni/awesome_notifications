@@ -15,41 +15,46 @@ bool contains(const std::vector<int64_t>& ids, int64_t id) {
   return std::find(ids.begin(), ids.end(), id) != ids.end();
 }
 /// What 0.12.1 checked before creating a notification; throws its errors.
-void validate(const AwesomeNotifications& core, bool allowed, const ValueMap& model) {
+// The failure of creating [model], returned instead of thrown: on Linux, the
+// Flutter 3.50.1 engine exports its own unwinder, and an exception thrown by a
+// plugin ends the app instead of being caught.
+std::optional<AwesomeNotificationsException> failureOf(const AwesomeNotifications& core,
+                                                       bool allowed, const ValueMap& model) {
   namespace code = exception_code;
   const std::string invalid = code::DETAILED_INVALID_ARGUMENTS;
   const std::string required = code::DETAILED_REQUIRED_ARGUMENTS;
   const std::string insufficient = code::DETAILED_INSUFFICIENT_PERMISSIONS;
   if (!allowed)
-    throw AwesomeNotificationsException(code::INSUFFICIENT_PERMISSIONS,
+    return AwesomeNotificationsException(code::INSUFFICIENT_PERMISSIONS,
                                         "Notifications are disabled", insufficient + ".global");
   if (!has(model, defs::NOTIFICATION_CONTENT))
-    throw AwesomeNotificationsException(code::INVALID_ARGUMENTS, "Notification content is invalid",
+    return AwesomeNotificationsException(code::INVALID_ARGUMENTS, "Notification content is invalid",
                                         required + ".notificationModel.data");
   ValueMap content = NotificationBuilder::content(model);
   if (!NotificationBuilder::readId(content))
-    throw AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Notification id is required",
+    return AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Notification id is required",
                                         required + ".notificationContent.id");
   std::string key = getString(content, defs::NOTIFICATION_CHANNEL_KEY).value_or("null");
   auto channel = core.channel(key);
   if (!channel)
-    throw AwesomeNotificationsException(code::INVALID_ARGUMENTS,
+    return AwesomeNotificationsException(code::INVALID_ARGUMENTS,
                                         "Notification channel '" + key + "' does not exist.",
                                         invalid + ".notificationContent." + key);
   for (const auto& button : NotificationBuilder::actionButtons(model)) {
     if (getString(button.map(), defs::NOTIFICATION_BUTTON_KEY).value_or("").empty())
-      throw AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Button key is required",
+      return AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Button key is required",
                                           invalid + ".button.actionKey");
     if (getString(button.map(), defs::NOTIFICATION_BUTTON_LABEL).value_or("").empty())
-      throw AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Button label is required",
+      return AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Button label is required",
                                           invalid + ".button.label");
   }
   // A schedule on a disabled channel has its own error, in the scheduler.
   if (getMap(model, "schedule").empty() &&
       getString(*channel, defs::NOTIFICATION_IMPORTANCE).value_or("") == "None")
-    throw AwesomeNotificationsException(code::INSUFFICIENT_PERMISSIONS,
+    return AwesomeNotificationsException(code::INSUFFICIENT_PERMISSIONS,
                                         "Channel '" + key + "' is disabled",
                                         insufficient + ".channel.disabled." + key);
+  return std::nullopt;
 }
 
 std::filesystem::path badgeFile(NotificationPresenter& presenter) {
@@ -191,11 +196,17 @@ void AwesomeNotifications::getInitialAction(bool removeFromEvents,
 void AwesomeNotifications::createNotification(
     const ValueMap& model, std::function<void(bool)> done,
     std::function<void(const AwesomeNotificationsException&)> fail) {
+  if (auto failure = failureOf(*this, presenter_->isAllowed(), model)) {
+    if (fail)
+      fail(*failure);
+    else
+      done(false);
+    return;
+  }
   // Build through the decorator chain (localization, scheduling, …).
   auto builder = NotificationBuilderRegistry::shared().makeBuilder();
   std::optional<BuiltNotification> chained;
   try {
-    validate(*this, presenter_->isAllowed(), model);
     chained = builder->build(model);
   } catch (const AwesomeNotificationsException& exception) {
     if (fail)

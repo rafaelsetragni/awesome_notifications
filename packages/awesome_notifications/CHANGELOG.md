@@ -10,6 +10,7 @@ Core APIs of 0.12.1 that were missing from the previous 1.0.0 development versio
 * Android: the channels are kept on the device and loaded again when the app starts.
 * Web: a scheduled notification was shown immediately; now `createNotification` answers false, as schedules aren't supported there.
 * The example shows the badge, layouts, action types, display rules, permissions, channels and app state.
+* Known issue on Linux with Flutter 3.50.1: an invalid request to an add-on (a schedule with an invalid interval, for example) closes the app instead of answering the error, as in the previous development versions. The core's own errors are answered.
 * Not available yet: `AndroidForegroundService` (it'll be a separate package) and `NotificationAndroidCrontab`.
 
 ## 1.0.0-dev.5
