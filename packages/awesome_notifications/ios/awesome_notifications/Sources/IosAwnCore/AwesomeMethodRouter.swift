@@ -36,7 +36,7 @@ public final class AwesomeMethodRouter {
             result(TimeZone.current.identifier)
 
         case "getUtcTimeZoneIdentifier":
-            result(Definitions.UTC_TIMEZONE)
+            result("GMT") // 0.12.1's name for it
 
         case "setEventHandles":
             // Foreground events are delivered live through the channel; with the
@@ -61,28 +61,77 @@ public final class AwesomeMethodRouter {
             core.requestPermission { granted in result(granted ? [] : requested) }
 
         case "getPermissionStatuses":
-            // 0.12.1: the arguments map and a non-empty permission list are
-            // required.
-            guard let args = arguments as? [String: Any] else {
-                result(AwesomeNotificationsException(
-                    code: AwesomeNotificationsException.CODE_MISSING_ARGUMENTS,
-                    message: "Arguments are missing",
-                    detailedCode: AwesomeNotificationsException.DETAILED_REQUIRED_ARGUMENTS))
-                break
+            permissionCall(arguments, result) { permissions, channelKey in
+                core.getPermissionStatuses(permissions, filteringByChannelKey: channelKey) {
+                    result($0)
+                }
             }
-            guard let permissions = args[Definitions.NOTIFICATION_PERMISSIONS] as? [String],
-                  !permissions.isEmpty else {
+
+        case "checkPermissions":
+            permissionCall(arguments, result) { permissions, channelKey in
+                PermissionManager.shared.arePermissionsAllowed(
+                    permissions, filteringByChannelKey: channelKey
+                ) { allowed in DispatchQueue.main.async { result(allowed) } }
+            }
+
+        case "shouldShowRationale":
+            permissionCall(arguments, result) { permissions, _ in
+                PermissionManager.shared.shouldShowRationale(permissions) { needed in
+                    DispatchQueue.main.async { result(needed) }
+                }
+            }
+
+        // Apple has one settings page for the app (0.12.1).
+        case "showNotificationPage", "showAlarmPage", "showGlobalDndPage":
+            PermissionManager.shared.showSettingsPage { result(true) }
+
+        case "getAppLifeCycle":
+            result(AppLifeCycle.current.rawValue)
+
+        case "getDrawableData":
+            let reference = arguments as? String
+            DispatchQueue.global(qos: .userInitiated).async {
+                let data = BitmapUtils.shared.getBitmapFromSource(reference)
+                    .flatMap { BitmapUtils.shared.pngData($0) }
+                DispatchQueue.main.async { result(data) }
+            }
+
+        case "removeNotificationChannel":
+            if let key = arguments as? String {
+                result(ChannelManager.shared.removeChannel(key))
+            } else {
                 result(AwesomeNotificationsException(
                     code: AwesomeNotificationsException.CODE_INVALID_ARGUMENTS,
-                    message: "Permission list is required",
-                    detailedCode: AwesomeNotificationsException.DETAILED_REQUIRED_ARGUMENTS
-                        + ".permissionList"))
-                break
+                    message: "Empty channel key",
+                    detailedCode: AwesomeNotificationsException.DETAILED_INVALID_ARGUMENTS
+                        + ".channel.key"))
             }
-            let channelKey = args[Definitions.NOTIFICATION_CHANNEL_KEY] as? String
-            core.getPermissionStatuses(permissions, filteringByChannelKey: channelKey) {
-                result($0)
+
+        // 0.12.1 badge counter.
+        case "getBadgeCount":
+            result(BadgeManager.shared.count)
+
+        case "setBadgeCount":
+            if let count = mapUtils.getInt(arguments) {
+                BadgeManager.shared.count = count
+                result(nil)
+            } else {
+                result(AwesomeNotificationsException(
+                    code: AwesomeNotificationsException.CODE_INVALID_ARGUMENTS,
+                    message: "Invalid Badge value",
+                    detailedCode: AwesomeNotificationsException.DETAILED_INVALID_ARGUMENTS
+                        + ".badge.value"))
             }
+
+        case "incBadgeCount":
+            result(BadgeManager.shared.increment())
+
+        case "decBadgeCount":
+            result(BadgeManager.shared.decrement())
+
+        case "resetBadge":
+            BadgeManager.shared.reset()
+            result(nil)
 
         case "setNotificationChannel":
             if let args = arguments as? [String: Any] { core.setChannel(args) }
@@ -150,5 +199,30 @@ public final class AwesomeMethodRouter {
             )
         }
         return true
+    }
+
+    /// 0.12.1: the arguments map and a non-empty permission list are required.
+    private func permissionCall(
+        _ arguments: Any?,
+        _ result: (Any?) -> Void,
+        _ answer: (_ permissions: [String], _ channelKey: String?) -> Void
+    ) {
+        guard let args = arguments as? [String: Any] else {
+            result(AwesomeNotificationsException(
+                code: AwesomeNotificationsException.CODE_MISSING_ARGUMENTS,
+                message: "Arguments are missing",
+                detailedCode: AwesomeNotificationsException.DETAILED_REQUIRED_ARGUMENTS))
+            return
+        }
+        guard let permissions = args[Definitions.NOTIFICATION_PERMISSIONS] as? [String],
+              !permissions.isEmpty else {
+            result(AwesomeNotificationsException(
+                code: AwesomeNotificationsException.CODE_INVALID_ARGUMENTS,
+                message: "Permission list is required",
+                detailedCode: AwesomeNotificationsException.DETAILED_REQUIRED_ARGUMENTS
+                    + ".permissionList"))
+            return
+        }
+        answer(permissions, args[Definitions.NOTIFICATION_CHANNEL_KEY] as? String)
     }
 }

@@ -19,7 +19,7 @@ between your app and each platform's notification system, so the same call has t
 same effect everywhere. The project was created and designed by
 [Rafael Setragni](https://github.com/rafaelsetragni).
 
-Starting with **v1.0.0**, Awesome Notifications is split into a small **core** plus
+Starting with **1.0.0**, Awesome Notifications is split into a small **core** plus
 opt-in **capability add-ons** that *decorate* the core — you depend only on what you use.
 
 To help contribute to the project, please see the contribution rules in

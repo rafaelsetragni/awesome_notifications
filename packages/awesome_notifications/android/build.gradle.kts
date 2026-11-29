@@ -71,6 +71,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     // MediaStyle + MediaSessionCompat (the MediaPlayer layout).
     implementation("androidx.media:media:1.7.0")
+    // The launcher icon's number (0.12.1).
+    implementation("me.leolin:ShortcutBadger:1.1.22@aar")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.14.2")

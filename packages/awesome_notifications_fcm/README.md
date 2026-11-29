@@ -55,7 +55,7 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 <br>
 
@@ -63,8 +63,8 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.5
-  awesome_notifications_fcm: ^1.0.0-dev.5
+  awesome_notifications: ^1.0.0-dev.6
+  awesome_notifications_fcm: ^1.0.0-dev.6
   firebase_core: ^5.2.0
 ```
 
@@ -210,7 +210,7 @@ throwing, so one code base runs everywhere. Use
 | Silent data, app in background or terminated | ✅ | ✅ | ❌ | ⏳ | ⏳ | ❌ |
 | Topics | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 - **macOS:**
   - macOS never launches a terminated app for a push, and there is no
@@ -293,7 +293,7 @@ this repository, so they don't expire.
 
 On iOS the Notification Service Extension builds each push through the same
 engine and parser; the events it can't deliver (no app running) wait in the App
-Group until the app sets its listeners, as in 0.12.
+Group until the app sets its listeners, as in 0.12.1.
 
 > **Scope:** remote‑control keys (server‑triggered dismiss/cancel) are planned
 > in a follow‑up.

@@ -20,6 +20,7 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
         FakeNotificationCenter.install()
         NotificationBuilderRegistry.shared.clearForTest()
         ChannelManager.shared.clearForTest()
+        for key in ["basic", "unknown"] { ChannelManager.shared.setChannel(["channelKey": key]) }
         RemoteModelProviderRegistry.shared.clearForTest()
         CriticalAlertUtils.setCache(false)
         AppLifeCycle.current = .foreground
@@ -304,13 +305,11 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
             [Definitions.NOTIFICATION_BUTTON_KEY: "reply", Definitions.NOTIFICATION_BUTTON_LABEL: "Reply",
              Definitions.NOTIFICATION_REQUIRE_INPUT_TEXT: true,
              Definitions.NOTIFICATION_ACTION_TYPE: "SilentAction"],
-            [Definitions.NOTIFICATION_BUTTON_KEY: "open",
+            [Definitions.NOTIFICATION_BUTTON_KEY: "open", Definitions.NOTIFICATION_BUTTON_LABEL: "Open",
              Definitions.NOTIFICATION_AUTHENTICATION_REQUIRED: true],
             [Definitions.NOTIFICATION_BUTTON_KEY: "delete", Definitions.NOTIFICATION_BUTTON_LABEL: "Delete",
              Definitions.NOTIFICATION_IS_DANGEROUS_OPTION: true,
-             Definitions.NOTIFICATION_ACTION_TYPE: "DismissAction"],
-            [Definitions.NOTIFICATION_BUTTON_LABEL: "No key: skipped"],
-            [Definitions.NOTIFICATION_BUTTON_KEY: "", Definitions.NOTIFICATION_BUTTON_LABEL: "Empty: skipped"]
+             Definitions.NOTIFICATION_ACTION_TYPE: "DismissAction"]
         ]))
         XCTAssertEqual(answer.created, true)
 
@@ -329,7 +328,7 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
 
         let open = category.actions[1]
         XCTAssertFalse(open is UNTextInputNotificationAction)
-        XCTAssertEqual(open.title, "open", "the key labels a button without a label")
+        XCTAssertEqual(open.title, "Open")
         XCTAssertTrue(open.options.contains(.foreground))
         XCTAssertTrue(open.options.contains(.authenticationRequired))
 
@@ -371,9 +370,29 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
     }
 
     func testAnInvalidModelIsNotCreated() {
-        XCTAssertEqual(create([Definitions.NOTIFICATION_CONTENT: [
-            Definitions.NOTIFICATION_CHANNEL_KEY: "basic"]]).created, false)
+        // 0.12.1's errors.
+        func detail(_ model: [String: Any]) -> String? { create(model).failure?.detailedCode }
+        XCTAssertEqual(detail([:]), "arguments.required.notificationModel.data")
+        XCTAssertEqual(detail(["content": ["channelKey": "basic"]]), "arguments.required.notificationContent.id")
+        XCTAssertEqual(detail(["content": ["id": 1]]), "arguments.invalid.notificationContent.channelKey")
+        XCTAssertEqual(
+            detail(["content": ["id": 1, "channelKey": "none"]]), "arguments.invalid.notificationContent.none")
+        let content: [String: Any] = ["id": 1, "channelKey": "basic"]
+        XCTAssertEqual(
+            detail(["content": content, "actionButtons": [["label": "L"]]]), "arguments.invalid.button.actionKey")
+        XCTAssertEqual(
+            detail(["content": content, "actionButtons": [["key": "K"]]]), "arguments.invalid.button.label")
+        core.setChannel(["channelKey": "off", "importance": "None"])
+        XCTAssertEqual(
+            detail(["content": ["id": 1, "channelKey": "off"]]), "insufficientPermissions.channel.disabled.off")
         XCTAssertTrue(fake.read { $0.added }.isEmpty)
+    }
+
+    func testCreatingWithNotificationsDisabledFails() {
+        fake.settings = FakeNotificationCenter.makeSettings(authorizationStatus: .denied)
+        let failure = create(EngineFixtures.model(id: 16)).failure
+        XCTAssertEqual(failure?.code, "INSUFFICIENT_PERMISSIONS")
+        XCTAssertEqual(failure?.detailedCode, "insufficientPermissions.global")
     }
 
     func testADecoratorRejectionAnswersFalse() {
@@ -413,14 +432,14 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
         core.setChannel([Definitions.NOTIFICATION_CHANNEL_KEY: "critical",
                          Definitions.NOTIFICATION_CHANNEL_CRITICAL_ALERTS: true])
         XCTAssertEqual(create(EngineFixtures.model(id: 20, channelKey: "critical")).created, true)
-        XCTAssertEqual(fake.read { $0.settingsReads }, 1)
+        XCTAssertEqual(fake.read { $0.settingsReads }, 2) // availability and permission
         XCTAssertTrue(CriticalAlertUtils.canDeliverCriticalAlerts())
         if #available(macOS 12.0, iOS 15.0, *) {
             XCTAssertEqual(fake.read { $0.added }.first?.content.interruptionLevel, .critical)
         }
         // Cached now: the next one does not read the settings again.
         XCTAssertEqual(create(EngineFixtures.model(id: 21, channelKey: "critical")).created, true)
-        XCTAssertEqual(fake.read { $0.settingsReads }, 1)
+        XCTAssertEqual(fake.read { $0.settingsReads }, 3) // the permission only
     }
 
     // MARK: - Foreground display

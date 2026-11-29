@@ -1,6 +1,7 @@
 import Cocoa
 import FlutterMacOS
 import IosAwnCore
+import UserNotifications
 
 /// Thin Flutter bridge for macOS: the same Flutter-free IosAwnCore engine and
 /// method router as iOS (UserNotifications is shared by both platforms); this
@@ -20,6 +21,22 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
 
     // Forward core lifecycle events (created/displayed/tap/dismiss) to Dart.
     AwesomeEventsReceiver.shared.subscribe(listener: instance)
+
+    // The Dock icon's badge (the core doesn't link AppKit). macOS can't read it
+    // back, so the stored value is the counter.
+    BadgeManager.shared.writeIcon = { value in
+      if #available(macOS 13.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(value)
+      } else {
+        NSApplication.shared.dockTile.badgeLabel = value > 0 ? String(value) : nil
+      }
+    }
+
+    PermissionManager.shared.openSettings = {
+      let page = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+      guard let url = URL(string: page) else { return false }
+      return NSWorkspace.shared.open(url)
+    }
 
     // Claim the notification-center delegate before launch finishes, so a
     // notification that launched the app is captured (getInitialAction); then
@@ -56,6 +73,7 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
   @objc private func appDidBecomeActive() {
     DispatchQueue.main.async {
       AwesomeNotifications.shared.finishLaunching()
+      PermissionManager.shared.onForeground()
       // Pushes a service extension showed while the app was away (0.12).
       AwesomeNotifications.shared.recoverLostEvents()
     }
@@ -98,6 +116,8 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
       if let exception = value as? AwesomeNotificationsException {
         result(FlutterError(
           code: exception.code, message: exception.message, details: exception.detailedCode))
+      } else if let data = value as? Data {
+        result(FlutterStandardTypedData(bytes: data))
       } else {
         result(value)
       }

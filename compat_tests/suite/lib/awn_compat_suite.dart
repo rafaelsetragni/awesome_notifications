@@ -157,6 +157,31 @@ abstract class CompatApi {
 
   /// `getPermissionStatusList` (0.12.1), as permission name → status name.
   Future<Map<String, String>> permissionStatuses(List<String> permissions);
+
+  // Every other core call of 0.12.1.
+  Future<int> getBadge();
+  Future<void> setBadge(int amount);
+  Future<int> incrementBadge();
+  Future<int> decrementBadge();
+  Future<void> resetBadge();
+  Future<String> lifeCycle();
+  Future<List<String>> checkPermissions(List<String> permissions, {String? channelKey});
+  Future<List<String>> shouldShowRationale(List<String> permissions);
+  Future<void> setChannel(String key, {bool showBadge = false});
+  Future<bool> removeChannel(String key);
+  Future<bool> hasDrawable(String reference);
+  Future<List<String>> timeZones();
+  Future<bool> createSimple(int id,
+      {String? title, String? body, String? channelKey, String? groupKey, int? badge,
+      bool displayOnForeground = true});
+  Future<bool> createFromJson(Map<String, dynamic> json);
+  Future<String?> initialAction();
+  Future<void> cancel(int id);
+  Future<void> dismissAll();
+  Future<void> dismissByChannelKey(String key);
+  Future<void> dismissByGroupKey(String key);
+  Future<void> cancelByChannelKey(String key);
+  Future<void> cancelByGroupKey(String key);
 }
 
 /// Events published by the adapters' static listeners.
@@ -505,6 +530,164 @@ void defineCompatTests(CompatApi api) {
       // answers on every platform: a deliberate fix, approved 2026-11-28.
       expect('$shown $listed $gone',
           api.name.contains('0.12') ? 'exception exception exception' : 'true true false');
+    });
+  });
+
+  group('core calls (0.12.1)', () {
+    Future<Set<int>> displayedOf(Future<void> Function() action,
+        {Duration wait = const Duration(seconds: 4)}) async {
+      final ids = <int>{};
+      final sub = CompatEvents.displayed.stream.listen((e) => ids.add(e['id'] as int));
+      await action();
+      await Future<void>.delayed(wait);
+      await sub.cancel();
+      return ids;
+    }
+
+    Future<String> outcome(Future<Object?> Function() call) async {
+      try {
+        return '${await call()}';
+      } catch (_) {
+        return 'exception';
+      }
+    }
+
+    test('getGlobalBadgeCounter / setGlobalBadgeCounter', () async {
+      await api.setBadge(5);
+      expect(await api.getBadge(), 5);
+    });
+
+    test('incrementGlobalBadgeCounter', () async {
+      await api.setBadge(5);
+      expect(await api.incrementBadge(), 6);
+      expect(await api.getBadge(), 6);
+    });
+
+    test('decrementGlobalBadgeCounter never goes below zero', () async {
+      await api.setBadge(1);
+      expect(await api.decrementBadge(), 0);
+      expect(await api.decrementBadge(), 0);
+    });
+
+    test('resetGlobalBadge', () async {
+      await api.setBadge(5);
+      await api.resetBadge();
+      expect(await api.getBadge(), 0);
+    });
+
+    test('a negative badge', () async {
+      expect(await outcome(() => api.setBadge(-1)), p(android: 'exception', ios: 'null'));
+      await api.resetBadge();
+    });
+
+    test('a channel showing badges adds one per notification', () async {
+      await api.setChannel('compat_badge', showBadge: true);
+      await api.resetBadge();
+      await displayedOf(() => api.createSimple(_id(), title: 'b', channelKey: 'compat_badge'));
+      expect(await api.getBadge(), 1);
+      await api.resetBadge();
+    });
+
+    test('the content badge sets the counter', () async {
+      await api.resetBadge();
+      await displayedOf(() => api.createSimple(_id(), title: 'b', badge: 7));
+      expect(await api.getBadge(), 7);
+      await api.resetBadge();
+    });
+
+    test('getAppLifeCycle', () async {
+      // iOS 0.12.1 had no native handler for it (always threw); 1.0.0 answers.
+      expect(await outcome(api.lifeCycle),
+          api.name.contains('0.12') ? p(android: 'Foreground', ios: 'exception') : 'Foreground');
+    });
+
+    test('checkPermissionList', () async {
+      final allowed = await api.checkPermissions(const ['Alert', 'Sound', 'Vibration']);
+      expect(allowed, const ['Alert', 'Sound', 'Vibration']);
+    });
+
+    test('checkPermissionList of an unknown channel', () async {
+      expect(
+          await outcome(() => api.checkPermissions(const ['Alert'], channelKey: 'compat_none')),
+          p(android: 'exception', ios: '[]'));
+    });
+
+    test('shouldShowRationaleToRequest', () async {
+      expect(await api.shouldShowRationale(const ['Alert', 'Sound', 'Vibration']), isEmpty);
+    });
+
+    test('setChannel and removeChannel', () async {
+      await api.setChannel('compat_gone');
+      expect(await api.removeChannel('compat_gone'), isTrue);
+      // 0.12.1 answers true even when there was nothing to remove.
+      expect(await api.removeChannel('compat_gone'), isTrue);
+      expect(await outcome(() => api.removeChannel('')), p(android: 'exception', ios: 'false'));
+    });
+
+    test('getDrawableData', () async {
+      expect(await outcome(() => api.hasDrawable('resource://drawable/compat_none')),
+          p(android: 'exception', ios: 'false'));
+    });
+
+    test('getLocalTimeZoneIdentifier and getUtcTimeZoneIdentifier', () async {
+      expect(await api.timeZones(), [deviceTimeZone, 'GMT']);
+    });
+
+    test('createNotification with a title only and a body only', () async {
+      final a = _id(), b = _id();
+      final ids = await displayedOf(() async {
+        expect(await api.createSimple(a, title: 'only'), isTrue);
+        expect(await api.createSimple(b, body: 'only'), isTrue);
+      });
+      expect(ids, {a, b});
+    });
+
+    test('createNotification without title and body', () async {
+      final id = _id();
+      late String created;
+      final ids = await displayedOf(() async => created = await outcome(() => api.createSimple(id)));
+      expect('$created $ids', 'true {}');
+    });
+
+    test('displayOnForeground: false', () async {
+      final id = _id();
+      late String created;
+      final ids = await displayedOf(() async => created =
+          await outcome(() => api.createSimple(id, title: 'hidden', displayOnForeground: false)));
+      expect('$created ${ids.contains(id)}', 'true true');
+    });
+
+    test('createNotificationFromJsonData', () async {
+      final id = _id();
+      final ids = await displayedOf(() async => expect(
+          await api.createFromJson({
+            'content': '{"id":$id,"channelKey":"$compatChannelKey","title":"json"}'
+          }),
+          isTrue));
+      expect(ids, contains(id));
+    });
+
+    test('createNotificationFromJsonData without content', () async {
+      expect(await outcome(() => api.createFromJson({'nothing': 'here'})), 'false');
+    });
+
+    test('createNotification on an unknown channel', () async {
+      expect(await outcome(() => api.createSimple(_id(), title: 't', channelKey: 'compat_none')),
+          'exception');
+    });
+
+    test('getInitialNotificationAction of a normal launch', () async {
+      expect(await api.initialAction(), isNull);
+    });
+
+    test('cancel, dismissAll, and by channel and group', () async {
+      await api.createSimple(_id(), title: 'x', groupKey: 'g');
+      await api.cancel(_nextId - 1);
+      await api.dismissByChannelKey(compatChannelKey);
+      await api.dismissByGroupKey('g');
+      await api.cancelByChannelKey(compatChannelKey);
+      await api.cancelByGroupKey('g');
+      await api.dismissAll();
     });
   });
 

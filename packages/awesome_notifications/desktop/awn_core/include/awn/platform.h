@@ -55,6 +55,11 @@ class AWN_API NotificationPresenter {
   /// (DST included); used to match calendar schedules in their own zone.
   virtual int64_t utcOffset(const std::string& zone, TimePoint utc) = 0;
 
+  /// Shows `count` on the app's icon where the desktop has a badge (0 clears it).
+  virtual void setBadge(int64_t count) { (void)count; }
+  /// Opens the system's notification settings; false when it can't.
+  virtual bool openSettings() { return false; }
+
   /// The device language as a lowercase BCP 47 tag (e.g. "pt-br").
   virtual std::string systemLanguage() = 0;
   /// Per-app folder where decorators may persist their settings.

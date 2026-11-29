@@ -346,8 +346,7 @@ class NotificationBuilderGapsTest {
                 ),
                 Definitions.NOTIFICATION_BUTTONS to listOf(
                     button("PLAY", "Play"),
-                    button("NEXT", null),
-                    mapOf(Definitions.NOTIFICATION_BUTTON_LABEL to "no key")
+                    button("NEXT", "Next") // 0.12.1 rejects one without key or label
                 )
             )
         ) {}
@@ -355,7 +354,7 @@ class NotificationBuilderGapsTest {
 
         val state = MediaPlayerLayout.session(context).controller.playbackState!!
         assertEquals(listOf("PLAY", "NEXT"), state.customActions.map { it.action })
-        assertEquals(listOf("Play", "NEXT"), state.customActions.map { it.name.toString() })
+        assertEquals(listOf("Play", "Next"), state.customActions.map { it.name.toString() })
         assertEquals(drawableId(), state.customActions.first().icon)
         val shown = manager().activeNotifications.first { it.id == 21 }.notification
         assertTrue(shown.extras.getString(Notification.EXTRA_TEMPLATE)!!.contains("MediaStyle"))

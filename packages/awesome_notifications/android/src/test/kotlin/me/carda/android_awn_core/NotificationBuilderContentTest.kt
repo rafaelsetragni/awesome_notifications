@@ -108,4 +108,41 @@ class NotificationBuilderContentTest {
         )
         assertEquals(BuildOutcome.Invalid, outcome)
     }
+
+    // MARK: - Badge (0.12.1 setBadge)
+
+    private fun show(id: Int, channel: String, badge: Any? = null) =
+        builder.createNotificationContent(context, model(
+            Definitions.NOTIFICATION_ID to id,
+            Definitions.NOTIFICATION_CHANNEL_KEY to channel,
+            Definitions.NOTIFICATION_TITLE to "T",
+            Definitions.NOTIFICATION_BADGE to badge))
+
+    private fun setChannel(key: String, showBadge: Boolean) = ChannelManager.setChannel(context, mapOf(
+        Definitions.NOTIFICATION_CHANNEL_KEY to key,
+        Definitions.NOTIFICATION_CHANNEL_NAME to key,
+        Definitions.NOTIFICATION_CHANNEL_SHOW_BADGE to showBadge))
+
+    @Test fun aChannelShowingBadgesAddsOnePerNotification() {
+        setChannel("badged", true)
+        setChannel("plain", false)
+        show(1, "badged"); show(2, "badged")
+        assertEquals(2, BadgeManager.get(context))
+        show(3, "plain")
+        assertEquals(2, BadgeManager.get(context))
+    }
+
+    @Test fun theContentBadgeSetsTheCounter() {
+        setChannel("badged", true)
+        show(1, "badged", 7)
+        assertEquals(7, BadgeManager.get(context))
+        show(2, "badged", 0)
+        assertEquals(0, BadgeManager.get(context))
+    }
+
+    @Test @Config(sdk = [25]) fun beforeAndroid8TheChannelModelDecides() {
+        setChannel("badged", true)
+        show(1, "badged")
+        assertEquals(1, BadgeManager.get(context))
+    }
 }

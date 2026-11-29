@@ -156,6 +156,82 @@ class V1Api implements CompatApi {
         permissions: [for (final p in permissions) NotificationPermission.values.byName(p)]);
     return {for (final e in statuses.entries) e.key.name: e.value.name};
   }
+
+  @override
+  Future<int> getBadge() => _awn.getGlobalBadgeCounter();
+  @override
+  Future<void> setBadge(int amount) => _awn.setGlobalBadgeCounter(amount);
+  @override
+  Future<int> incrementBadge() => _awn.incrementGlobalBadgeCounter();
+  @override
+  Future<int> decrementBadge() => _awn.decrementGlobalBadgeCounter();
+  @override
+  Future<void> resetBadge() => _awn.resetGlobalBadge();
+  @override
+  Future<String> lifeCycle() async => (await _awn.getAppLifeCycle()).name;
+  @override
+  Future<List<String>> checkPermissions(List<String> permissions, {String? channelKey}) async => [
+        for (final p in await _awn.checkPermissionList(
+            channelKey: channelKey,
+            permissions: [for (final p in permissions) NotificationPermission.values.byName(p)]))
+          p.name
+      ];
+  @override
+  Future<List<String>> shouldShowRationale(List<String> permissions) async => [
+        for (final p in await _awn.shouldShowRationaleToRequest(
+            permissions: [for (final p in permissions) NotificationPermission.values.byName(p)]))
+          p.name
+      ];
+  @override
+  Future<void> setChannel(String key, {bool showBadge = false}) =>
+      _awn.setChannel(NotificationChannel(
+          channelKey: key,
+          channelName: key,
+          channelDescription: key,
+          channelShowBadge: showBadge));
+  @override
+  Future<bool> removeChannel(String key) => _awn.removeChannel(key);
+  @override
+  Future<bool> hasDrawable(String reference) async =>
+      await _awn.getDrawableData(reference) != null;
+  @override
+  Future<List<String>> timeZones() async =>
+      [await _awn.getLocalTimeZoneIdentifier(), await _awn.getUtcTimeZoneIdentifier()];
+  @override
+  Future<bool> createSimple(int id,
+          {String? title,
+          String? body,
+          String? channelKey,
+          String? groupKey,
+          int? badge,
+          bool displayOnForeground = true}) =>
+      _awn.createNotification(
+          content: NotificationContent(
+              id: id,
+              channelKey: channelKey ?? compatChannelKey,
+              title: title,
+              body: body,
+              groupKey: groupKey,
+              badge: badge,
+              displayOnForeground: displayOnForeground));
+  @override
+  Future<bool> createFromJson(Map<String, dynamic> json) =>
+      _awn.createNotificationFromJsonData(json);
+  @override
+  Future<String?> initialAction() async =>
+      (await _awn.getInitialNotificationAction())?.id?.toString();
+  @override
+  Future<void> cancel(int id) => _awn.cancel(id);
+  @override
+  Future<void> dismissAll() => _awn.dismissAllNotifications();
+  @override
+  Future<void> dismissByChannelKey(String key) => _awn.dismissNotificationsByChannelKey(key);
+  @override
+  Future<void> dismissByGroupKey(String key) => _awn.dismissNotificationsByGroupKey(key);
+  @override
+  Future<void> cancelByChannelKey(String key) => _awn.cancelNotificationsByChannelKey(key);
+  @override
+  Future<void> cancelByGroupKey(String key) => _awn.cancelNotificationsByGroupKey(key);
 }
 
 void main() {

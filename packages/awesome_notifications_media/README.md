@@ -55,7 +55,7 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 <br>
 
@@ -63,7 +63,7 @@ Every package of the family, and where each one runs:
 
 - [📦 The awesome_notifications family](#-the-awesome_notifications-family)
 - [📱 Platform support](#-platform-support)
-- [⚠️ Breaking change from 0.12](#️-breaking-change-from-012)
+- [⚠️ Breaking change from 0.12.1](#️-breaking-change-from-0121)
 - [🛠 Getting started](#-getting-started)
   - [🤖 Configuring Android](#-configuring-android)
   - [🍎 Configuring iOS (required)](#-configuring-ios-required)
@@ -101,14 +101,14 @@ platform shows.
 <br>
 <br>
 
-# ⚠️ Breaking change from 0.12
+# ⚠️ Breaking change from 0.12.1
 
 With this package installed, the `NotificationLayout.MediaPlayer` layout **requires** a
 `NotificationMedia` in `extensions`. A `MediaPlayer` notification without one fails with
-`INVALID_ARGUMENTS` (`arguments.invalid.notificationMedia`) instead of showing the 0.12
-layout. Without this package, the core keeps the 0.12 layout exactly as it was.
+`INVALID_ARGUMENTS` (`arguments.invalid.notificationMedia`) instead of showing the 0.12.1
+layout. Without this package, the core keeps the 0.12.1 layout exactly as it was.
 
-| 0.12 content field | With this package |
+| 0.12.1 content field | With this package |
 |---|---|
 | `title` (artist / band) | `NotificationMedia.artist` |
 | `body` (track) | `NotificationMedia.title` |
@@ -132,8 +132,8 @@ playing now, in the app.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.5        # the core
-  awesome_notifications_media: ^1.0.0-dev.5  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0-dev.6        # the core
+  awesome_notifications_media: ^1.0.0-dev.6  # this package (same version line as the core)
 ```
 
 2. Get the packages:

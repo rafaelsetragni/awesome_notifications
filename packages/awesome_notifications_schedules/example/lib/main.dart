@@ -149,7 +149,7 @@ class NotificationController {
       );
   }
 
-  /// Checks the permission before each notification (as the 0.12 example):
+  /// Checks the permission before each notification (as the 0.12.1 example):
   /// asks for it, with the rationale first, when it isn't granted yet.
   static Future<bool> _ensureAllowed() async {
     if (await AwesomeNotifications().isNotificationAllowed()) return true;

@@ -153,7 +153,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     bool debug = false,
   }) async {
     AwesomeNotifications.localTimeZoneIdentifier = engine.api.localTimeZone;
-    AwesomeNotifications.utcTimeZoneIdentifier = 'UTC';
+    AwesomeNotifications.utcTimeZoneIdentifier = 'GMT';
     return engine.initialize([for (final channel in channels) channel.toMap()]);
   }
 
@@ -178,7 +178,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
 
   @override
   Future<bool> removeChannel(String channelKey) async =>
-      engine.removeChannel(channelKey);
+      engine.removeChannel(channelKey) || channelKey.isNotEmpty;
 
   // MARK: - Permissions
 
@@ -355,7 +355,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   Future<String> getLocalTimeZoneIdentifier() async => engine.api.localTimeZone;
 
   @override
-  Future<String> getUtcTimeZoneIdentifier() async => 'UTC';
+  Future<String> getUtcTimeZoneIdentifier() async => 'GMT';
 
   /// Android resources don't exist on the web.
   @override

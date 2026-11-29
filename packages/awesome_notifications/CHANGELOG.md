@@ -1,3 +1,17 @@
+## 1.0.0-dev.6
+
+Core APIs of 0.12.1 that were missing from the previous 1.0.0 development versions:
+
+* Badge: `getGlobalBadgeCounter`, `setGlobalBadgeCounter`, `incrementGlobalBadgeCounter`, `decrementGlobalBadgeCounter` and `resetGlobalBadge`, the automatic increment of the channels with `channelShowBadge` and the `badge` of the notification. On Windows and Linux the counter is kept, but the app icon doesn't show it yet.
+* `removeChannel`, `checkPermissionList`, `shouldShowRationaleToRequest`, `getAppLifeCycle` and `getDrawableData`.
+* `showNotificationConfigPage`, `showAlarmPage` and `showGlobalDndOverridePage` open the settings pages (not on Windows and Linux yet).
+* `displayOnForeground` and `displayOnBackground` are respected.
+* Invalid notifications are refused with the 0.12.1 errors: a channel that doesn't exist or is disabled, invalid ids, buttons without a key or label.
+* Android: the channels are kept on the device and loaded again when the app starts.
+* Web: a scheduled notification was shown immediately; now `createNotification` answers false, as schedules aren't supported there.
+* The example shows the badge, layouts, action types, display rules, permissions, channels and app state.
+* Not available yet: `AndroidForegroundService` (it'll be a separate package) and `NotificationAndroidCrontab`.
+
 ## 1.0.0-dev.5
 
 * Web: the core shows the browser's notifications while the app is open in a tab (JavaScript and WebAssembly):
@@ -23,12 +37,12 @@
 
 ## 1.0.0-dev.2
 
-* The four notification events (created, displayed, action, dismissed) reach the app with the full payload in every app state, as in 0.12:
+* The four notification events (created, displayed, action, dismissed) reach the app with the full payload in every app state, as in 0.12.1:
   * Events emitted before the app sets its listeners (a launch tap, a push shown with the app killed) are kept and delivered in order once `setListeners` is called. `getInitialNotificationAction(removeFromActionEvents: true)` keeps the launch action out of them.
-  * iOS: the App Group 0.12 used (`AwnAppGroupName`, or the generated `group.awn.…`, printed on `initialize`) shares the channels and the events with the Notification Service Extension.
+  * iOS: the App Group 0.12.1 used (`AwnAppGroupName`, or the generated `group.awn.…`, printed on `initialize`) shares the channels and the events with the Notification Service Extension.
   * `dismissedLifeCycle` is filled on a dismissal (it was empty).
-  * Android: the created / displayed lifecycles follow 0.12 (Terminated with no app listening, Foreground when visible, Background otherwise).
-* `isNotificationActiveOnStatusBar` and `getAllActiveNotificationIdsOnStatusBar` work on Android, iOS, macOS, Windows and Linux (0.12 always threw).
+  * Android: the created / displayed lifecycles follow 0.12.1 (Terminated with no app listening, Foreground when visible, Background otherwise).
+* `isNotificationActiveOnStatusBar` and `getAllActiveNotificationIdsOnStatusBar` work on Android, iOS, macOS, Windows and Linux (0.12.1 always threw).
 * Android: the resources loaded by name (icons, sounds, images, layouts, strings) are kept in release builds automatically: no `keep.xml` or `res_` prefix needed.
 * The README images load from a fixed commit, so they show on pub.dev.
 
@@ -41,4 +55,4 @@
 
 ## 1.0.0-dev
 
-* Development preview of the 1.0 monorepo.
+* Development preview of the 1.0.0 monorepo.

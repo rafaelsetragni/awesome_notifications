@@ -45,6 +45,15 @@ class AWN_API AwesomeNotifications {
   void initialize(const ValueList& channels);
   void setChannel(const ValueMap& channel);
   std::optional<ValueMap> channel(const std::string& key) const;
+  /// Whether a registered channel was removed (0.12.1).
+  bool removeChannel(const std::string& key);
+
+  // Badge (0.12.1): kept in the app's data folder, shown by the presenter.
+  int64_t badge() const { return badge_; }
+  void setBadge(int64_t count);
+
+  /// The app's current lifecycle.
+  LifeCycle currentLifeCycle() const;
 
   // Permissions
   void isNotificationAllowed(std::function<void(bool)> done);
@@ -130,7 +139,6 @@ class AWN_API AwesomeNotifications {
 
  private:
   void emit(const char* event, const ValueMap& content);
-  LifeCycle currentLifeCycle() const;
   /// Drops the stored model of a notification that left the screen, unless it is
   /// still scheduled (a repeating schedule re-arms with the same id).
   void forgetIfGone(int64_t id);
@@ -146,6 +154,11 @@ class AWN_API AwesomeNotifications {
   LifeCycleProvider lifeCycle_;
   DisplayedLifecycleTracker tracker_;
   std::map<std::string, ValueMap> channels_;
+  /// The content's `badge`, else one more for a channel showing badges.
+  void applyBadge(const ValueMap& content);
+  /// `displayOnForeground` / `displayOnBackground` (default yes).
+  bool shouldDisplay(const ValueMap& content) const;
+  int64_t badge_ = 0;
 
   bool launchedByNotification_ = false;
   bool didFinishLaunch_ = false;

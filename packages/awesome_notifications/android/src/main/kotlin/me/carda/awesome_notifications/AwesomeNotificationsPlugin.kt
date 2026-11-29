@@ -19,12 +19,14 @@ import io.flutter.plugin.common.MethodChannel.Result
 import io.flutter.plugin.common.PluginRegistry
 import java.util.TimeZone
 import me.carda.android_awn_core.ActionType
+import me.carda.android_awn_core.AppLifeCycle
 import me.carda.android_awn_core.AwesomeEventListener
 import me.carda.android_awn_core.AwesomeEventsReceiver
 import me.carda.android_awn_core.AwesomeMethodHandlerRegistry
 import me.carda.android_awn_core.AwesomeNotifications
 import me.carda.android_awn_core.AwesomeNotificationsException
 import me.carda.android_awn_core.BackgroundActions
+import me.carda.android_awn_core.BadgeManager
 import me.carda.android_awn_core.Definitions
 import me.carda.android_awn_core.LostEventsManager
 import me.carda.android_awn_core.MapUtils
@@ -107,7 +109,7 @@ class AwesomeNotificationsPlugin :
             }
 
             "getLocalTimeZoneIdentifier" -> result.success(TimeZone.getDefault().id)
-            "getUtcTimeZoneIdentifier" -> result.success(Definitions.UTC_TIMEZONE)
+            "getUtcTimeZoneIdentifier" -> result.success("GMT") // 0.12.1's name for it
 
             "setEventHandles" -> {
                 // Live events come through this channel; the action handle is
@@ -154,6 +156,65 @@ class AwesomeNotificationsPlugin :
             }
 
             "getPermissionStatuses" -> getPermissionStatuses(call.arguments, result)
+
+            "checkPermissions" -> permissionCall(call.arguments, result) { key, permissions ->
+                core.checkPermissions(key, permissions)
+            }
+            "shouldShowRationale" -> permissionCall(call.arguments, result) { key, permissions ->
+                core.shouldShowRationale(key, permissions)
+            }
+
+            "showNotificationPage" ->
+                PermissionManager.showNotificationPage(appContext, call.arguments as? String, result::success)
+            "showAlarmPage" -> PermissionManager.showPreciseAlarmPage(appContext, result::success)
+            "showGlobalDndPage" -> PermissionManager.showDnDPage(appContext, result::success)
+
+            "getAppLifeCycle" -> result.success(AppLifeCycle.current(appContext).name)
+
+            "getDrawableData" -> {
+                val reference = call.arguments as? String
+                if (reference == null) {
+                    result.error(
+                        Definitions.CODE_INVALID_ARGUMENTS,
+                        "Bitmap reference is required",
+                        "${Definitions.DETAILED_INVALID_ARGUMENTS}.bitmapReference")
+                } else {
+                    core.getDrawableData(reference, result::error, result::success)
+                }
+            }
+
+            "removeNotificationChannel" -> {
+                val key = call.arguments as? String
+                if (key.isNullOrEmpty()) {
+                    result.error(
+                        Definitions.CODE_INVALID_ARGUMENTS,
+                        "Empty channel key",
+                        "${Definitions.DETAILED_INVALID_ARGUMENTS}.channel.key")
+                } else {
+                    result.success(core.removeChannel(key))
+                }
+            }
+
+            // 0.12.1 badge counter.
+            "getBadgeCount" -> result.success(BadgeManager.get(appContext))
+            "setBadgeCount" -> {
+                val count = MapUtils.getInstance().getInt(call.arguments) ?: -1
+                if (count < 0) {
+                    result.error(
+                        Definitions.CODE_INVALID_ARGUMENTS,
+                        "Invalid Badge value",
+                        "${Definitions.DETAILED_INVALID_ARGUMENTS}.badge.value")
+                } else {
+                    BadgeManager.set(appContext, count)
+                    result.success(true)
+                }
+            }
+            "incBadgeCount" -> result.success(BadgeManager.increment(appContext))
+            "decBadgeCount" -> result.success(BadgeManager.decrement(appContext))
+            "resetBadge" -> {
+                BadgeManager.reset(appContext)
+                result.success(null)
+            }
 
             "setNotificationChannel" -> {
                 (call.arguments as? Map<String, Any?>)?.let { core.setChannel(it) }
@@ -237,8 +298,18 @@ class AwesomeNotificationsPlugin :
      * unknown channel with INVALID_ARGUMENTS (`arguments.invalid.channel.key`),
      * anything else with UNKNOWN_EXCEPTION, as 0.12.1 did.
      */
+    internal fun getPermissionStatuses(arguments: Any?, result: Result) =
+        permissionCall(arguments, result) { key, permissions ->
+            core.getPermissionStatuses(key, permissions)
+        }
+
+    /** The validation and errors of 0.12.1's permission calls around [answer]. */
     @Suppress("UNCHECKED_CAST")
-    internal fun getPermissionStatuses(arguments: Any?, result: Result) {
+    private fun permissionCall(
+        arguments: Any?,
+        result: Result,
+        answer: (channelKey: String?, permissions: List<String>) -> Any
+    ) {
         try {
             val args = arguments as? Map<String, Any?>
                 ?: throw AwesomeNotificationsException(
@@ -252,7 +323,7 @@ class AwesomeNotificationsPlugin :
                     Definitions.CODE_INVALID_ARGUMENTS,
                     "Permission list is required",
                     Definitions.DETAILED_REQUIRED_ARGUMENTS + ".permissionList")
-            result.success(core.getPermissionStatuses(channelKey, permissions))
+            result.success(answer(channelKey, permissions))
         } catch (e: AwesomeNotificationsException) {
             result.error(e.code, e.message, e.detailedCode)
         } catch (e: Exception) {

@@ -1,6 +1,7 @@
 package me.carda.android_awn_core
 
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -65,6 +66,18 @@ open class NotificationBuilder protected constructor(
             stampCreatedLifecycle(model, lifeCycle),
             displayedDate = nowUtc(),
             lifeCycle = lifeCycle)
+        val shownId = notificationId(stamped) ?: return BuildOutcome.Invalid
+        if (mapUtils.getString(
+                contentMap(stamped)[Definitions.NOTIFICATION_CHANNEL_KEY]) == null) {
+            return BuildOutcome.Invalid
+        }
+        if (!hasText(stamped)) {
+            return BuildOutcome.Hidden(
+                shownId, stampCreatedLifecycle(model, lifeCycle), displayed = false)
+        }
+        if (!shouldDisplay(stamped, lifeCycle)) {
+            return BuildOutcome.Hidden(shownId, stamped, displayed = true)
+        }
         val prepared = prepareLayout(context, stamped)
         val notification = try {
             createNotificationContent(context, prepared)
@@ -99,6 +112,30 @@ open class NotificationBuilder protected constructor(
         builder: NotificationCompat.Builder
     ) {
         inner?.decorate(context, model, builder)
+    }
+
+    /**
+     * 0.12.1 `NotificationSender`: a notification without title and body is
+     * created but never shown (a decorator drawing its own layout has its own
+     * texts).
+     */
+    fun hasText(model: Map<String, Any?>): Boolean {
+        if (hasCustomLayout(model)) return true
+        val content = contentMap(model)
+        return !mapUtils.getString(content[Definitions.NOTIFICATION_TITLE]).isNullOrEmpty() ||
+            !mapUtils.getString(content[Definitions.NOTIFICATION_BODY]).isNullOrEmpty()
+    }
+
+    /** 0.12.1 `showNotification`: whether the content is shown in [lifeCycle] (default yes). */
+    fun shouldDisplay(model: Map<String, Any?>, lifeCycle: NotificationLifeCycle): Boolean {
+        val content = contentMap(model)
+        return when (lifeCycle) {
+            NotificationLifeCycle.Foreground ->
+                content[Definitions.NOTIFICATION_DISPLAY_ON_FOREGROUND] as? Boolean ?: true
+            NotificationLifeCycle.Background ->
+                content[Definitions.NOTIFICATION_DISPLAY_ON_BACKGROUND] as? Boolean ?: true
+            else -> true
+        }
     }
 
     /** Whether a decorator renders this model's layout itself. */
@@ -233,8 +270,33 @@ open class NotificationBuilder protected constructor(
         val notification = builder.build()
         setWakeUpScreen(context, content)
         setCategoryFlags(content, notification)
+        setBadge(context, content, channel, androidChannel, groupSummary)
         if (!groupSummary) postGroupSummary(context, model, content, layout, groupKey)
         return notification
+    }
+
+    /**
+     * 0.12.1 `setBadge`: the content's `badge` is the app's badge; without it,
+     * a channel showing badges adds one. (0.12.1 also called `setNumber`, but
+     * after `build()`, where it had no effect.)
+     */
+    private fun setBadge(
+        context: Context,
+        content: Map<String, Any?>,
+        channel: Map<String, Any?>?,
+        androidChannel: NotificationChannel?,
+        groupSummary: Boolean
+    ) {
+        val badge = mapUtils.getInt(content[Definitions.NOTIFICATION_BADGE])
+        if (badge != null) {
+            BadgeManager.set(context, badge)
+            return
+        }
+        val showBadge =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && androidChannel != null)
+                androidChannel.canShowBadge()
+            else ChannelManager.showBadge(channel)
+        if (!groupSummary && showBadge) BadgeManager.increment(context)
     }
 
     // MARK: - 0.12 texts, grouping, visibility and alerting

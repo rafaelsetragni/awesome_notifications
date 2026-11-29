@@ -81,6 +81,106 @@ public final class PermissionManager {
         }
     }
 
+    // MARK: - 0.12.1 arePermissionsAllowed / shouldShowRationale
+
+    /// The [permissions] allowed now, for the app and for [channelKey].
+    public func arePermissionsAllowed(
+        _ permissions: [String],
+        filteringByChannelKey channelKey: String?,
+        whenGotResults completion: @escaping ([String]) -> Void
+    ) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            CriticalAlertUtils.updateCache(from: settings)
+            completion(self.allowed(
+                permissions, settings: PermissionSettings(settings), channelKey: channelKey))
+        }
+    }
+
+    /// The [permissions] the user must be asked for again.
+    public func shouldShowRationale(
+        _ permissions: [String],
+        whenGotResults completion: @escaping ([String]) -> Void
+    ) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            CriticalAlertUtils.updateCache(from: settings)
+            completion(self.needingRationale(permissions, settings: PermissionSettings(settings)))
+        }
+    }
+
+    /// 0.12.1 `areNotificationsGloballyAllowed` (an extension always is).
+    private func areGloballyAllowed(_ settings: PermissionSettings) -> Bool {
+        if Self.isRunningOnExtension { return true }
+        switch settings.authorizationStatus {
+        case .notDetermined, .denied: return false
+        default: return true // authorized, provisional, ephemeral
+        }
+    }
+
+    func allowed(
+        _ permissions: [String], settings: PermissionSettings, channelKey: String?
+    ) -> [String] {
+        guard areGloballyAllowed(settings) else { return [] }
+        return permissions.compactMap { name in
+            guard let permission = NotificationPermission(rawValue: name) else { return nil }
+            // Quirk of 0.12.1: OverrideDnD is answered as CriticalAlert.
+            let effective: NotificationPermission =
+                permission == .overrideDnD ? .criticalAlert : permission
+            let enabled: Bool
+            switch effective {
+            case .alert: enabled = settings.alertSetting == .enabled
+            case .sound: enabled = settings.soundSetting == .enabled
+            case .badge: enabled = settings.badgeSetting == .enabled
+            case .car: enabled = settings.carPlaySetting == .enabled
+            case .criticalAlert: enabled = settings.criticalAlertSetting == .enabled
+            case .provisional: enabled = settings.authorizationStatus == .provisional
+            default: enabled = true // Android only: allowed on Apple
+            }
+            guard enabled else { return nil }
+            if let channelKey = channelKey,
+               !isSpecifiedChannelPermissionAllowed(channelKey: channelKey, permission: permission) {
+                return nil
+            }
+            return effective.rawValue
+        }
+    }
+
+    func needingRationale(_ permissions: [String], settings: PermissionSettings) -> [String] {
+        guard areGloballyAllowed(settings) else { return permissions }
+        return permissions.compactMap { name in
+            guard let permission = NotificationPermission(rawValue: name) else { return nil }
+            switch permission {
+            case .alert: return settings.alertSetting != .enabled ? name : nil
+            case .sound: return settings.soundSetting != .enabled ? name : nil
+            case .badge: return settings.badgeSetting != .enabled ? name : nil
+            case .car: return settings.carPlaySetting != .enabled ? name : nil
+            case .criticalAlert, .overrideDnD:
+                return settings.criticalAlertSetting != .enabled
+                    && settings.criticalAlertSetting != .notSupported
+                    ? NotificationPermission.criticalAlert.rawValue : nil
+            case .provisional: return settings.authorizationStatus != .provisional ? name : nil
+            default: return nil // Android only: no intervention on Apple
+            }
+        }
+    }
+
+    // MARK: - Settings page (0.12.1 showNotificationConfigPage)
+
+    /// Opens the app's settings (the bridge owns UIKit / AppKit); false when it can't.
+    public var openSettings: (() -> Bool)?
+    private var waiting: [() -> Void] = []
+
+    /// Answers once the user is back in the app, or now when nothing opened.
+    public func showSettingsPage(_ completion: @escaping () -> Void) {
+        if openSettings?() == true { waiting.append(completion) } else { completion() }
+    }
+
+    /// The app is active again: answers the pages the user came back from.
+    public func onForeground() {
+        let answered = waiting
+        waiting.removeAll()
+        answered.forEach { $0() }
+    }
+
     /// The status of each permission under [settings] (pure; 0.12.1 rules).
     public func resolveStatuses(
         _ permissions: [String],

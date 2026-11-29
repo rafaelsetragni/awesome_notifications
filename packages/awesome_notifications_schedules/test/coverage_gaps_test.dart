@@ -20,7 +20,7 @@ void main() {
     expect(map[NOTIFICATION_SCHEDULE], isA<Map>());
   });
 
-  test('weekOfMonth is refused (as in 0.12)', () {
+  test('weekOfMonth is refused (as in 0.12.1)', () {
     // ignore: deprecated_member_use_from_same_package
     expect(() => NotificationCalendar(weekOfMonth: 1), throwsUnimplementedError);
     // ignore: deprecated_member_use_from_same_package

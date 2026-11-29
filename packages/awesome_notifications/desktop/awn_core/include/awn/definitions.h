@@ -39,6 +39,10 @@ inline constexpr const char* NOTIFICATION_BUTTON_KEY_INPUT = "buttonKeyInput";
 inline constexpr const char* NOTIFICATION_PERMISSIONS = "permissions";
 
 // Channel fields
+inline constexpr const char* NOTIFICATION_CHANNEL_SHOW_BADGE = "channelShowBadge";
+inline constexpr const char* NOTIFICATION_BADGE = "badge";
+inline constexpr const char* NOTIFICATION_DISPLAY_ON_FOREGROUND = "displayOnForeground";
+inline constexpr const char* NOTIFICATION_DISPLAY_ON_BACKGROUND = "displayOnBackground";
 inline constexpr const char* NOTIFICATION_CHANNEL_KEY = "channelKey";
 inline constexpr const char* NOTIFICATION_GROUP_KEY = "groupKey";
 inline constexpr const char* NOTIFICATION_CHANNEL_NAME = "channelName";

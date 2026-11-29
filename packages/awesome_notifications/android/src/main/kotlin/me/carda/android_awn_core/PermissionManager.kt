@@ -135,6 +135,25 @@ object PermissionManager {
         refreshReturnedPermissions(context, channelKey, ArrayList(permissions), completion)
     }
 
+    /** 0.12.1 `showNotificationPage`: the app's settings page, or [channelKey]'s. */
+    fun showNotificationPage(context: Context, channelKey: String?, completion: (List<String>) -> Unit) =
+        answerOnReturn(
+            if (channelKey.isNullOrEmpty()) openAppNotificationPage(context)
+            else openChannelPage(context, channelKey), completion)
+
+    /** 0.12.1 `showPreciseAlarmPage`. */
+    fun showPreciseAlarmPage(context: Context, completion: (List<String>) -> Unit) =
+        answerOnReturn(openPreciseAlarmPage(context), completion)
+
+    /** 0.12.1 `showDnDGlobalOverridingPage`. */
+    fun showDnDPage(context: Context, completion: (List<String>) -> Unit) =
+        answerOnReturn(openDnDAccessPage(context), completion)
+
+    /** Answers (an empty list, as 0.12.1) once the user is back, or now when nothing opened. */
+    private fun answerOnReturn(opened: Boolean, completion: (List<String>) -> Unit) {
+        if (opened) waiting.add { completion(emptyList()) } else completion(emptyList())
+    }
+
     /** The system dialog answered (0.12 `handlePermissionResult`). */
     fun onDialogResult(requestCode: Int): Boolean {
         if (requestCode != REQUEST_CODE) return false

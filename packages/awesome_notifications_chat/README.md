@@ -63,7 +63,7 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 <br>
 
@@ -84,7 +84,7 @@ Every package of the family, and where each one runs:
   - [Marking a conversation as read](#marking-a-conversation-as-read)
   - [Sending messages by push](#sending-messages-by-push)
 - [🏗 Model reference](#-model-reference)
-- [🔁 Migrating from the 0.12 Messaging layouts](#-migrating-from-the-012-messaging-layouts)
+- [🔁 Migrating from the 0.12.1 Messaging layouts](#-migrating-from-the-0121-messaging-layouts)
 - [🩺 Troubleshooting](#-troubleshooting)
 
 <br>
@@ -124,9 +124,9 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.5       # the core
-  awesome_notifications_chat: ^1.0.0-dev.5  # this package (same version line as the core)
-  awesome_notifications_fcm: ^1.0.0-dev.5   # only to receive messages by push
+  awesome_notifications: ^1.0.0-dev.6       # the core
+  awesome_notifications_chat: ^1.0.0-dev.6  # this package (same version line as the core)
+  awesome_notifications_fcm: ^1.0.0-dev.6   # only to receive messages by push
 ```
 
 2. Get the packages:
@@ -141,9 +141,9 @@ flutter pub get
 > **What changes when you add this package:** it takes over the
 > `NotificationLayout.Messaging` and `NotificationLayout.MessagingGroup` layouts. From
 > then on, a notification with one of those layouts **must** carry a
-> `NotificationConversation` (see [Migrating from the 0.12 Messaging
-> layouts](#-migrating-from-the-012-messaging-layouts)). Without this package, the core
-> keeps showing those layouts exactly as 0.12 did.
+> `NotificationConversation` (see [Migrating from the 0.12.1 Messaging
+> layouts](#-migrating-from-the-0121-messaging-layouts)). Without this package, the core
+> keeps showing those layouts exactly as 0.12.1 did.
 
 <br>
 
@@ -569,16 +569,16 @@ the platform. Natively (for messages that don't come from Dart), the same rules 
 <br>
 <br>
 
-# 🔁 Migrating from the 0.12 Messaging layouts
+# 🔁 Migrating from the 0.12.1 Messaging layouts
 
-In 0.12, the `Messaging` and `MessagingGroup` layouts used the content fields: `title` was
+In 0.12.1, the `Messaging` and `MessagingGroup` layouts used the content fields: `title` was
 the sender, `body` the message, `largeIcon` the avatar and `summary` the group name, and
 Android stacked the messages of a `groupKey` in one notification.
 
-Without this package, 1.0 keeps exactly that behavior. With this package installed, those
+Without this package, 1.0.0 keeps exactly that behavior. With this package installed, those
 layouts require a `NotificationConversation`:
 
-| 0.12 content field | With this package |
+| 0.12.1 content field | With this package |
 |---|---|
 | `title` (sender name) | `message.sender.name` |
 | `body` (message) | `message.text` |
@@ -587,7 +587,7 @@ layouts require a `NotificationConversation`:
 | `groupKey` (the conversation) | `id` of the conversation |
 
 A `Messaging` / `MessagingGroup` notification without a conversation now fails with
-`INVALID_ARGUMENTS` instead of showing the 0.12 layout. Installing the package is your
+`INVALID_ARGUMENTS` instead of showing the 0.12.1 layout. Installing the package is your
 choice of the new behavior, so update every place that creates those layouts.
 
 <br>

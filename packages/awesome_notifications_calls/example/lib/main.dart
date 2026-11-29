@@ -1,4 +1,4 @@
-// awesome_notifications_calls example: the phone call screen of the 0.12
+// awesome_notifications_calls example: the phone call screen of the 0.12.1
 // example app, in one file. The call is simulated (no audio): the package
 // never carries the call, it shows the system's call UI for the app's call and
 // sends the user's answers back.
@@ -10,7 +10,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The caller's photo (the 0.12 example's), bundled with the app so it shows
+/// The caller's photo (the 0.12.1 example's), bundled with the app so it shows
 /// without a connection. The notifications read it as `asset://`.
 const _callerPhotoAsset = 'assets/images/girl-phonecall.jpg';
 const _callerPhoto = 'asset://$_callerPhotoAsset';
@@ -435,7 +435,7 @@ class _Fact extends StatelessWidget {
 }
 
 ///  *********************************************
-///     PHONE CALL PAGE (0.12 example)
+///     PHONE CALL PAGE (0.12.1 example)
 ///  *********************************************
 
 class PhoneCallPage extends StatefulWidget {
@@ -990,7 +990,7 @@ class _RoundedButton extends StatelessWidget {
   );
 }
 
-/// The 0.12 example's "Slide to Talk": drag the green phone to the end.
+/// The 0.12.1 example's "Slide to Talk": drag the green phone to the end.
 class _SlideToConfirm extends StatefulWidget {
   const _SlideToConfirm({
     required this.width,

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
+import me.carda.android_awn_core.AppLifeCycle
 import me.carda.android_awn_core.AwesomeEventsReceiver
 import me.carda.android_awn_core.Definitions
 import me.carda.android_awn_core.JsonUtils
@@ -57,10 +58,17 @@ class ScheduledNotificationReceiver : BroadcastReceiver() {
                 )
             )
             try {
-                val notification = builder.createNotificationContent(context, sent)
                 val id = builder.notificationId(sent)
-                if (notification != null && id != null) {
-                    NotificationManagerCompat.from(context).notify(id, notification)
+                val hasText = builder.hasText(sent)
+                // 0.12.1: `displayOnForeground` / `displayOnBackground` hide it
+                // (its displayed event is still emitted).
+                val shown = hasText && builder.shouldDisplay(sent, AppLifeCycle.current(context))
+                val notification =
+                    if (shown) builder.createNotificationContent(context, sent) else null
+                if (id != null && hasText && (notification != null || !shown)) {
+                    if (notification != null) {
+                        NotificationManagerCompat.from(context).notify(id, notification)
+                    }
                     AwesomeEventsReceiver.notifyAwesomeEvent(
                         Definitions.EVENT_NOTIFICATION_DISPLAYED,
                         builder.registerDisplayedEvent(

@@ -18,6 +18,17 @@ sealed class BuildOutcome {
         val model: Map<String, Any?>
     ) : BuildOutcome()
 
+    /**
+     * Not shown (0.12.1): the content asks so for the app's lifecycle
+     * (`displayOnForeground` / `displayOnBackground`), or has no title nor body.
+     * The created event is emitted, and the displayed one when [displayed].
+     */
+    data class Hidden(
+        val id: Int,
+        val model: Map<String, Any?>,
+        val displayed: Boolean
+    ) : BuildOutcome()
+
     /** A decorator took over delivery (e.g. scheduled it); do not post now. */
     object Handled : BuildOutcome()
 

@@ -9,7 +9,7 @@ void main() {
     expect(AwesomeNotificationsMedia(), same(AwesomeNotificationsMedia()));
   });
 
-  test('every platform of the 1.0 line is supported, others are not', () {
+  test('every platform of the 1.0.0 line is supported, others are not', () {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     for (final platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;

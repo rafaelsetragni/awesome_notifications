@@ -215,6 +215,7 @@ open class NotificationBuilder {
         // interruption level the previous one set).
         let channel = ChannelManager.shared.channel(
             forKey: mapUtils.getString(content[Definitions.NOTIFICATION_CHANNEL_KEY]))
+        setBadge(content: content, channel: channel, unContent: unContent)
         let importance = setImportance(channel: channel, content: unContent)
         setSound(content: content, channel: channel, importance: importance, unContent: unContent)
 
@@ -224,6 +225,39 @@ open class NotificationBuilder {
         setCriticalAlert(channel: channel, unContent: unContent)
         setUserInfoContent(model: model, content: unContent)
         return (id, unContent)
+    }
+
+    /// 0.12.1 `shouldDisplay`: whether [content] is presented by the running
+    /// app in [lifeCycle] (default yes).
+    func shouldDisplay(_ content: [String: Any], in lifeCycle: NotificationLifeCycle) -> Bool {
+        switch lifeCycle {
+        case .foreground:
+            return mapUtils.getBool(content[Definitions.NOTIFICATION_DISPLAY_ON_FOREGROUND]) ?? true
+        case .background:
+            return mapUtils.getBool(content[Definitions.NOTIFICATION_DISPLAY_ON_BACKGROUND]) ?? true
+        default:
+            return true
+        }
+    }
+
+    /// 0.12.1 `setBadgeIndicator`: the content's `badge` is the app's badge;
+    /// without it, a channel showing badges adds one.
+    func setBadge(
+        content: [String: Any],
+        channel: [String: Any]?,
+        unContent: UNMutableNotificationContent
+    ) {
+        if let badge = mapUtils.getInt(content[Definitions.NOTIFICATION_BADGE]) {
+            let value = max(badge, 0)
+            unContent.badge = NSNumber(value: value)
+            // The system sets the icon; where it can't be read back, the
+            // counter follows here.
+            if BadgeManager.shared.keepsCountInStorage { BadgeManager.shared.store(value) }
+            return
+        }
+        if mapUtils.getBool(channel?[Definitions.NOTIFICATION_CHANNEL_SHOW_BADGE]) ?? false {
+            unContent.badge = NSNumber(value: BadgeManager.shared.increment())
+        }
     }
 
     // MARK: - Importance, sound and interruption level (0.12.1)
