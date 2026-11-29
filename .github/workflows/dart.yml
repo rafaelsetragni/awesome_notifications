@@ -76,9 +76,32 @@ jobs:
           disable_search: true
           files: packages/${{ matrix.package }}/coverage/lcov.info
 
+  # Downloads the Android SDK jars the Robolectric tests run on (9 jars, about
+  # 1.2 GB) once, into a cache every Android job restores. Without it each job
+  # fetched its own from Maven Central: 19 downloads, about 2.6 GB per run.
+  # Maven Central is asked again only when the jar list in the script changes.
+  robolectric-sdks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-sdks-${{ hashFiles('tool/native_coverage/robolectric_sdks.sh') }}
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: tool/native_coverage/robolectric_sdks.sh
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
   # Native coverage, uploaded under the same per-package flag as the Dart one,
   # so each package's number combines Dart and native (see codecov.yml).
   android-coverage:
+    needs: robolectric-sdks
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -94,6 +117,12 @@ jobs:
           - awesome_notifications_live_activities
     steps:
       - uses: actions/checkout@v4
+      # Robolectric finds the SDK jars in the local Maven repository and
+      # doesn't download them (it still would, were the cache missing).
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-sdks-${{ hashFiles('tool/native_coverage/robolectric_sdks.sh') }}
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
