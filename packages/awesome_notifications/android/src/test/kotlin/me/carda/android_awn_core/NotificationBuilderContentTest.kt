@@ -76,7 +76,30 @@ class NotificationBuilderContentTest {
         assertNotNull(content[Definitions.NOTIFICATION_CREATED_DATE])
         assertNotNull(content[Definitions.NOTIFICATION_DISPLAYED_DATE])
         assertEquals("Local", content[Definitions.NOTIFICATION_CREATED_SOURCE])
-        assertEquals("Foreground", content[Definitions.NOTIFICATION_CREATED_LIFECYCLE])
+        // 0.12: no app listening (e.g. a schedule fired with the app killed).
+        assertEquals("Terminated", content[Definitions.NOTIFICATION_CREATED_LIFECYCLE])
+        assertEquals("Terminated", content[Definitions.NOTIFICATION_DISPLAYED_LIFECYCLE])
+    }
+
+    @Test fun buildStampsTheLifecycleOfTheListeningApp() {
+        val app = object : AwesomeEventListener {
+            override fun onNewAwesomeEvent(eventType: String, content: Map<String, Any?>) {}
+        }
+        AwesomeEventsReceiver.subscribe(app)
+        try {
+            val post = builder.build(context, model(
+                Definitions.NOTIFICATION_ID to 2,
+                Definitions.NOTIFICATION_CHANNEL_KEY to "ch",
+                Definitions.NOTIFICATION_TITLE to "T"
+            )) as BuildOutcome.Post
+            val content = builder.contentMap(post.model)
+            val expected = AppLifeCycle.current(context).name
+            assertTrue(expected != "Terminated")
+            assertEquals(expected, content[Definitions.NOTIFICATION_CREATED_LIFECYCLE])
+            assertEquals(expected, content[Definitions.NOTIFICATION_DISPLAYED_LIFECYCLE])
+        } finally {
+            AwesomeEventsReceiver.unsubscribe(app)
+        }
     }
 
     @Test fun buildInvalidWhenIdMissing() {

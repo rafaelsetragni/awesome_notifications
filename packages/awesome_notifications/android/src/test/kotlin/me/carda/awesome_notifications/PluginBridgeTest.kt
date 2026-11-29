@@ -109,6 +109,14 @@ class PluginBridgeTest {
         plugin.onAttachedToEngine(binding())
         CancelInterceptorRegistry.register(interceptor)
         PermissionManager.onForeground() // drain anything a previous test left waiting
+        context.getSharedPreferences("awesome_notifications_lost_events", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+    }
+
+    /** The app initialized the plugin and set its listeners (events are delivered). */
+    private fun listen() {
+        call("initialize", emptyMap<String, Any?>())
+        call("setEventHandles", mapOf(ActionHandles.ACTION_HANDLE to 1))
     }
 
     @After fun tearDown() {
@@ -186,8 +194,8 @@ class PluginBridgeTest {
         assertTrue(AwesomeEventsReceiver.hasListeners())
     }
 
-    @Test fun eventsReachDartOnTheMainThreadOnceInitialized() {
-        call("initialize", emptyMap<String, Any?>())
+    @Test fun eventsReachDartOnTheMainThreadOnceListening() {
+        listen()
         AwesomeEventsReceiver.notifyAwesomeEvent("notificationCreated", mapOf("id" to 3))
         assertTrue(messenger.sent.isEmpty()) // posted, not sent inline
         idle()
@@ -202,6 +210,44 @@ class PluginBridgeTest {
         // A missing handle forgets it.
         Mockito.verify(call("setEventHandles", null)).success(true)
         assertEquals(0L, ActionHandles.get(context, ActionHandles.ACTION_HANDLE))
+    }
+
+    @Test fun eventsEmittedWhileNobodyListensReachTheListenersOnceSet() {
+        context.getSharedPreferences("awesome_notifications_lost_events", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        assertFalse(AwesomeEventsReceiver.hasListeners())
+        // A push displayed and then dismissed with the app killed.
+        val content = mapOf<String, Any?>(
+            Definitions.NOTIFICATION_ID to 21,
+            Definitions.NOTIFICATION_PAYLOAD to mapOf("message_id" to "flow_42", "screen" to "home")
+        )
+        AwesomeEventsReceiver.notifyAwesomeEvent("notificationCreated", content, context)
+        AwesomeEventsReceiver.notifyAwesomeEvent("notificationDisplayed", content, context)
+        AwesomeEventsReceiver.notifyAwesomeEvent("notificationDismissed", content, context)
+        // Actions go to the background isolate: never kept.
+        AwesomeEventsReceiver.notifyAwesomeEvent("defaultAction", content, context)
+
+        call("initialize", emptyMap<String, Any?>())
+        // Without an action handle (no listeners set) nothing is delivered yet.
+        call("setEventHandles", null)
+        assertTrue(events().isEmpty())
+
+        call("setEventHandles", mapOf(ActionHandles.ACTION_HANDLE to 99))
+        val sent = events()
+        assertEquals(
+            listOf("notificationCreated", "notificationDisplayed", "notificationDismissed"),
+            sent.map { it.method })
+        for (event in sent) {
+            val args = event.arguments as Map<*, *>
+            assertEquals(21, args[Definitions.NOTIFICATION_ID])
+            assertEquals(mapOf("message_id" to "flow_42", "screen" to "home"),
+                args[Definitions.NOTIFICATION_PAYLOAD])
+        }
+
+        // Delivered once.
+        messenger.sent.clear()
+        call("setEventHandles", mapOf(ActionHandles.ACTION_HANDLE to 99))
+        assertTrue(events().isEmpty())
     }
 
     // MARK: - Simple answers
@@ -446,6 +492,9 @@ class PluginBridgeTest {
         val intent = tapIntent(notificationModel(id = 5))
         val activity = Robolectric.buildActivity(Activity::class.java, intent).setup().get()
         plugin.onAttachedToActivity(activityBinding(activity))
+        // Dart sets its listeners after the launch: kept until then (0.12).
+        assertTrue(events().isEmpty())
+        call("setEventHandles", mapOf(ActionHandles.ACTION_HANDLE to 1))
 
         val sent = events()
         assertEquals(Definitions.EVENT_DEFAULT_ACTION, sent.single().method)
@@ -481,8 +530,20 @@ class PluginBridgeTest {
         assertTrue(events().isEmpty())
     }
 
-    @Test fun aTapWhileRunningIsAForegroundAction() {
+    @Test fun theInitialActionRemovedFromTheEventsIsNotDeliveredToTheListener() {
         call("initialize", emptyMap<String, Any?>())
+        val activity = Robolectric.buildActivity(
+            Activity::class.java, tapIntent(notificationModel(id = 15))).setup().get()
+        plugin.onAttachedToActivity(activityBinding(activity))
+        val initial = org.mockito.ArgumentCaptor.forClass(Any::class.java)
+        Mockito.verify(call("getInitialAction", true)).success(initial.capture())
+        assertEquals(15, (initial.value as Map<*, *>)[Definitions.NOTIFICATION_ID])
+        call("setEventHandles", mapOf(ActionHandles.ACTION_HANDLE to 1))
+        assertTrue(events().isEmpty())
+    }
+
+    @Test fun aTapWhileRunningIsAForegroundAction() {
+        listen()
         assertFalse(plugin.onNewIntent(tapIntent(notificationModel(id = 6))))
         @Suppress("UNCHECKED_CAST")
         val args = events().single().arguments as Map<String, Any?>
@@ -493,14 +554,14 @@ class PluginBridgeTest {
     }
 
     @Test fun aDismissActionTapDismissesAndEmitsTheDismissEvent() {
-        call("initialize", emptyMap<String, Any?>())
+        listen()
         plugin.onNewIntent(tapIntent(notificationModel(id = 7, actionType = "DismissAction")))
         assertEquals(Definitions.EVENT_NOTIFICATION_DISMISSED, events().single().method)
         assertEquals(listOf("dismiss:7"), calls)
     }
 
     @Test fun aForegroundButtonCarriesItsKeyAndReply() {
-        call("initialize", emptyMap<String, Any?>())
+        listen()
         val model = notificationModel(
             id = 8,
             buttons = listOf(
@@ -530,7 +591,7 @@ class PluginBridgeTest {
     }
 
     @Test fun aKeepOnTopButtonWithoutKeyKeepsTheNotification() {
-        call("initialize", emptyMap<String, Any?>())
+        listen()
         val model = notificationModel(
             id = 9,
             buttons = listOf(mapOf(Definitions.NOTIFICATION_BUTTON_KEY to "k", Definitions.NOTIFICATION_ACTION_TYPE to "KeepOnTop"))
@@ -546,7 +607,7 @@ class PluginBridgeTest {
     }
 
     @Test fun aDismissActionButtonEmitsTheDismissEventOnce() {
-        call("initialize", emptyMap<String, Any?>())
+        listen()
         val model = notificationModel(
             id = 10,
             buttons = listOf(mapOf(Definitions.NOTIFICATION_BUTTON_KEY to "x", Definitions.NOTIFICATION_ACTION_TYPE to "DismissAction"))

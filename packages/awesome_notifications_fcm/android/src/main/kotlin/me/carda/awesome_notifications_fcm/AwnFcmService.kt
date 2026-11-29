@@ -1,5 +1,6 @@
 package me.carda.awesome_notifications_fcm
 
+import android.content.Intent
 import android.net.Uri
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -19,6 +20,25 @@ import kotlin.math.abs
 class AwnFcmService : FirebaseMessagingService() {
 
     private val parser = FcmMessageParser()
+
+    /**
+     * As 0.12: EVERY push goes through [onMessageReceived], also one with a
+     * `notification` block while the app is in background or killed (which the
+     * Firebase SDK would display itself, with no awesome events). The rest
+     * (tokens, deleted / sent messages) stays with the SDK.
+     */
+    override fun handleIntent(intent: Intent) {
+        val isMessage = intent.action == ACTION_RECEIVE || intent.action == ACTION_DIRECT_BOOT_RECEIVE
+        val type = intent.getStringExtra(EXTRA_MESSAGE_TYPE) ?: MESSAGE_TYPE_GCM
+        if (!isMessage || type != MESSAGE_TYPE_GCM) {
+            super.handleIntent(intent)
+            return
+        }
+        // Only FCM's own id: a sender's data key (e.g. `message_id`) is no id.
+        if (alreadyReceived(intent.getStringExtra(EXTRA_MESSAGE_ID))) return
+        val extras = intent.extras ?: return
+        onMessageReceived(RemoteMessage(extras))
+    }
 
     override fun onNewToken(token: String) {
         FcmDefaultsManager.setLastToken(this, token)
@@ -54,6 +74,26 @@ class AwnFcmService : FirebaseMessagingService() {
             if (!FcmEventsReceiver.notifySilentData(silentData)) {
                 FcmBackgroundExecutor.enqueue(applicationContext, silentData)
             }
+        }
+    }
+
+    companion object {
+        internal const val ACTION_RECEIVE = "com.google.android.c2dm.intent.RECEIVE"
+        internal const val ACTION_DIRECT_BOOT_RECEIVE = "com.google.firebase.messaging.RECEIVE_DIRECT_BOOT"
+        private const val EXTRA_MESSAGE_TYPE = "message_type"
+        private const val MESSAGE_TYPE_GCM = "gcm"
+        private const val EXTRA_MESSAGE_ID = "google.message_id"
+
+        /** The last message ids received: FCM may deliver one twice. */
+        private val recentIds = ArrayDeque<String>()
+
+        @Synchronized
+        internal fun alreadyReceived(messageId: String?): Boolean {
+            if (messageId.isNullOrEmpty()) return false
+            if (recentIds.contains(messageId)) return true
+            if (recentIds.size >= 10) recentIds.removeFirst()
+            recentIds.addLast(messageId)
+            return false
         }
     }
 

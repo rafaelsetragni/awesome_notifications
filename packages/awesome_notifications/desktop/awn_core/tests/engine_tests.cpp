@@ -324,7 +324,7 @@ TEST(SystemDismissEmitsDismissed) {
   h.engine.onDismissed(9);
   auto dismissed = h.last("notificationDismissed");
   EXPECT_TRUE(dismissed != nullptr);
-  EXPECT_EQ(str(dismissed->content, "actionLifeCycle"), std::string("Background"));
+  EXPECT_EQ(str(dismissed->content, "dismissedLifeCycle"), std::string("Background"));
   EXPECT_FALSE(h.store->get(9).has_value());
 }
 

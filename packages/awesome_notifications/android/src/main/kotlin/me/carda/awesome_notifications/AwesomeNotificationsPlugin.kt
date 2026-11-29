@@ -26,6 +26,7 @@ import me.carda.android_awn_core.AwesomeNotifications
 import me.carda.android_awn_core.AwesomeNotificationsException
 import me.carda.android_awn_core.BackgroundActions
 import me.carda.android_awn_core.Definitions
+import me.carda.android_awn_core.LostEventsManager
 import me.carda.android_awn_core.MapUtils
 import me.carda.android_awn_core.NotificationBuilder
 import me.carda.android_awn_core.NotificationLifeCycle
@@ -65,7 +66,16 @@ class AwesomeNotificationsPlugin :
 
     // MARK: - AwesomeEventListener
 
+    /** Whether Dart set its listeners (`setEventHandles`) in this engine. */
+    @Volatile private var listening = false
+
     override fun onNewAwesomeEvent(eventType: String, content: Map<String, Any?>) {
+        // Before the app sets its listeners Dart would drop the event (a launch
+        // tap, for instance): kept and delivered once they are set, as 0.12.
+        if (!listening && LostEventsManager.isListened(eventType)) {
+            LostEventsManager.save(appContext, eventType, content)
+            return
+        }
         // Always deliver on the main thread.
         mainHandler.post { channel.invokeMethod(eventType, content) }
     }
@@ -103,17 +113,33 @@ class AwesomeNotificationsPlugin :
                 // Live events come through this channel; the action handle is
                 // kept for a killed app's background isolate.
                 val args = call.arguments as? Map<String, Any?>
-                ActionHandles.save(
-                    appContext, ActionHandles.ACTION_HANDLE,
-                    MapUtils.getInstance().getLong(args?.get(ActionHandles.ACTION_HANDLE)))
+                val actionHandle = MapUtils.getInstance().getLong(args?.get(ActionHandles.ACTION_HANDLE))
+                ActionHandles.save(appContext, ActionHandles.ACTION_HANDLE, actionHandle)
                 result.success(true)
+                // 0.12: the listeners are set, so the events kept while the app
+                // wasn't listening (killed, or not set yet) are delivered now.
+                listening = (actionHandle ?: 0L) != 0L
+                if (listening) AwesomeEventsReceiver.recoverLostEvents(appContext)
             }
 
             "getInitialAction" -> {
                 // Returns the action that launched the app (killed state), or null.
                 val removeFromEvents = call.arguments as? Boolean ?: false
                 val action = initialAction
-                if (removeFromEvents) initialAction = null
+                if (removeFromEvents) {
+                    initialAction = null
+                    // 0.12: the launch action isn't delivered to the listener too.
+                    if (action != null) {
+                        val id = action[Definitions.NOTIFICATION_ID]
+                        val date = action[Definitions.NOTIFICATION_ACTION_DATE]
+                        LostEventsManager.remove(appContext) { type, content ->
+                            type == Definitions.EVENT_DEFAULT_ACTION &&
+                                // JSON may read a number back as another type.
+                                content[Definitions.NOTIFICATION_ID]?.toString() == id?.toString() &&
+                                content[Definitions.NOTIFICATION_ACTION_DATE] == date
+                        }
+                    }
+                }
                 result.success(action)
             }
 

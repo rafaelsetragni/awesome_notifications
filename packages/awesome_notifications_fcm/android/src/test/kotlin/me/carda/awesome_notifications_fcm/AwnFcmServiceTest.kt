@@ -178,4 +178,48 @@ class AwnFcmServiceTest {
         assertEquals(NotificationLifeCycle.Terminated.name, queued[Definitions.NOTIFICATION_CREATED_LIFECYCLE])
         assertTrue(manager().activeNotifications.isEmpty())
     }
+
+    /** The intent FCM delivers a `notification` push with (any app state). */
+    private fun receiveIntent(messageId: String): android.content.Intent =
+        android.content.Intent(AwnFcmService.ACTION_RECEIVE).apply {
+            putExtra("google.message_id", messageId)
+            putExtra("gcm.n.e", "1")
+            putExtra("gcm.n.title", "Hello")
+            putExtra("gcm.n.body", "World")
+            putExtra("gcm.n.android_channel_id", "push")
+            putExtra("message_id", "flow_42")
+            putExtra("screen", "home")
+        }
+
+    @Test fun aNotificationPushIntentIsPostedByAwesomeWithTheSendersPayload() {
+        val events = mutableListOf<Pair<String, Map<String, Any?>>>()
+        val listener = object : me.carda.android_awn_core.AwesomeEventListener {
+            override fun onNewAwesomeEvent(eventType: String, content: Map<String, Any?>) {
+                events.add(eventType to content)
+            }
+        }
+        me.carda.android_awn_core.AwesomeEventsReceiver.subscribe(listener)
+        try {
+            service.handleIntent(receiveIntent("0:4321%abc"))
+            val posted = awaitPosted(4321)
+            assertNotNull("a notification push is posted by awesome, not the SDK", posted)
+            assertEquals("Hello", posted!!.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            val end = System.currentTimeMillis() + 5_000
+            while (events.size < 2 && System.currentTimeMillis() < end) {
+                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(20)
+            }
+            assertEquals(listOf("notificationCreated", "notificationDisplayed"), events.map { it.first })
+            for ((_, content) in events) {
+                assertEquals(mapOf("message_id" to "flow_42", "screen" to "home"),
+                    content[Definitions.NOTIFICATION_PAYLOAD])
+            }
+
+            // FCM may deliver the same message twice: shown once.
+            manager().cancelAll()
+            service.handleIntent(receiveIntent("0:4321%abc"))
+            assertEquals(null, awaitPosted(4321, timeoutMs = 500))
+        } finally {
+            me.carda.android_awn_core.AwesomeEventsReceiver.unsubscribe(listener)
+        }
+    }
 }

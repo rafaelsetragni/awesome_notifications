@@ -60,10 +60,11 @@ open class NotificationBuilder protected constructor(
         // both round-trip to the action event via the tap PendingIntent (a tapped
         // notification would otherwise report null created/displayed dates).
         // Scheduling decorators intercept before this and stamp their own dates.
+        val lifeCycle = AppLifeCycle.current(context)
         val stamped = stampDisplayedLifecycle(
-            stampCreatedLifecycle(model),
+            stampCreatedLifecycle(model, lifeCycle),
             displayedDate = nowUtc(),
-            lifeCycle = NotificationLifeCycle.Foreground)
+            lifeCycle = lifeCycle)
         val prepared = prepareLayout(context, stamped)
         val notification = try {
             createNotificationContent(context, prepared)
@@ -1050,7 +1051,8 @@ open class NotificationBuilder protected constructor(
     ): Map<String, Any?> =
         content + mapOf(
             Definitions.NOTIFICATION_DISMISSED_DATE to now(),
-            Definitions.NOTIFICATION_ACTION_LIFECYCLE to lifeCycle.name
+            // 0.12: a dismissal fills its own lifecycle (dismissedLifeCycle).
+            Definitions.NOTIFICATION_DISMISSED_LIFECYCLE to lifeCycle.name
         )
 
     // MARK: - Dismiss concepts

@@ -39,9 +39,11 @@ public final class AwesomeMethodRouter {
             result(Definitions.UTC_TIMEZONE)
 
         case "setEventHandles":
-            // Background isolate handles; foreground events are delivered live
-            // through the channel, so we just acknowledge.
+            // Foreground events are delivered live through the channel; with the
+            // listeners set, the events the extension kept are delivered too.
             result(true)
+            let args = arguments as? [String: Any]
+            core.setEventHandles(actionHandle: mapUtils.getInt(args?["actionHandle"]).map(Int64.init))
 
         case "getInitialAction":
             // The action that launched the app (killed state), or nil.

@@ -100,7 +100,9 @@ final class NotificationBuilderTests: XCTestCase {
 
     func testRegisterDismissedEventStampsFields() {
         let result = builder.registerDismissedEvent(["id": 1], lifeCycle: .foreground)
-        XCTAssertEqual(result[Definitions.NOTIFICATION_ACTION_LIFECYCLE] as? String, "Foreground")
+        // 0.12: the dismissal's own lifecycle, not the action's.
+        XCTAssertEqual(result[Definitions.NOTIFICATION_DISMISSED_LIFECYCLE] as? String, "Foreground")
+        XCTAssertNil(result[Definitions.NOTIFICATION_ACTION_LIFECYCLE])
         assertIsTimestamp(result[Definitions.NOTIFICATION_DISMISSED_DATE])
     }
 

@@ -49,8 +49,55 @@ Firebase is required. Add your Firebase config and enable push:
 
 - **Android** — add `android/app/google-services.json` and apply the
   `com.google.gms.google-services` Gradle plugin in your app.
-- **iOS** — add `GoogleService-Info.plist`, and enable the **Push Notifications**
-  and **Background Modes → Remote notifications** capabilities. Requires iOS 15+.
+- **iOS** — add `GoogleService-Info.plist`, enable the **Push Notifications**
+  and **Background Modes → Remote notifications** capabilities, and add the
+  Notification Service Extension below. Requires iOS 15+.
+
+### iOS: Notification Service Extension (required)
+
+On iOS, every push reaches the plugin through a **Notification Service
+Extension**, a small second target of your app that iOS runs for each push before
+showing it. Without it, iOS shows pushes by itself: no images, buttons or channel
+settings, and none of the notification events (created, displayed, action,
+dismissed) with your payload. Xcode can't let a plugin add a target, so you add it
+once. These steps use Flutter's Swift Package Manager support.
+
+1. Turn on Swift Package Manager and let Flutter write the iOS project:
+   ```bash
+   flutter config --enable-swift-package-manager
+   flutter build ios --config-only
+   ```
+2. Open `ios/Runner.xcworkspace`. **File → New → Target → Notification Service
+   Extension**, name it (for example `NotificationService`). Give it the same
+   deployment target (iOS 15+) and Team as Runner.
+3. Select the new target, **General → Frameworks and Libraries → + → Add Other →
+   Add Package Dependency → Add Local…**, pick the folder
+   `ios/Flutter/ephemeral/Packages/.packages/awesome_notifications_fcm` (from pub.dev
+   its name carries the version, e.g. `awesome_notifications_fcm-1.0.0`) and add
+   its product **`AwesomeNotificationsFcmExtension`** to the extension.
+4. Replace the content of the extension's `NotificationService.swift` with:
+   ```swift
+   import AwesomeNotificationsFcmExtension
+
+   class NotificationService: DartAwesomeServiceExtension {}
+   ```
+5. Add the **App Groups** capability, with the same group, to Runner **and** to
+   the extension: they share the channels and the events through it. Its name
+   must start with `group.`. Either set your own name with the `AwnAppGroupName`
+   key in both `Info.plist` files:
+   ```xml
+   <key>AwnAppGroupName</key>
+   <string>group.com.example.app</string>
+   ```
+   or use the one the plugin generates, printed on the debug console when the app
+   initializes the plugin (`[AwesomeNotifications] App Group: group.awn.…`).
+6. In Runner's **Build Phases**, keep **Embed Foundation Extensions** above
+   **Run Script** / **Thin Binary** if Xcode reports a dependency cycle.
+
+Every push must carry `"mutable-content": 1` in its `aps` (see
+[Sending a notification from your server](#sending-a-notification-from-your-server)),
+or iOS skips the extension. The example app has the extension set up
+(`example/ios/NotificationService`).
 
 ## Usage
 
@@ -159,22 +206,20 @@ with the same shape (`{"content": {…}, "actionButtons": […]}`).
 A data message **without** displayable content is delivered to
 `onFcmSilentDataHandle` instead.
 
-> **Keep it data‑only.** Don't add an FCM `notification` block (or an APNs
-> `alert`): with the app in background or terminated, the Firebase SDK on
-> Android and the OS on iOS display it themselves, without images, buttons or
-> layouts, and the plugin never sees it. On iOS, send the message as a
-> background push so the plugin can build it:
->
-> ```json
-> "apns": {
->   "headers": { "apns-push-type": "background", "apns-priority": "5" },
->   "payload": { "aps": { "content-available": 1 } }
-> }
-> ```
->
-> iOS throttles background pushes and does not deliver them to an app the user
-> force‑quit; rich pushes that survive that need the Notification Service
-> Extension (planned, see Scope below).
+A push with an FCM `notification` block works too: on Android the plugin builds
+it in any app state, and its `data` keys become the payload of every event. On
+iOS, the extension builds every push that carries `mutable-content`:
+
+```json
+"apns": {
+  "payload": {
+    "aps": {
+      "alert": { "title": "Hello", "body": "From the server" },
+      "mutable-content": 1
+    }
+  }
+}
+```
 
 ### Trying it with Postman
 
@@ -191,9 +236,12 @@ this repository, so they don't expire.
 |---|---|
 | Dart | Thin channel facade + the background‑isolate entry point for silent data. |
 | Android | A `FirebaseMessagingService` parses each push and posts it through the Flutter‑free core engine (no Flutter engine required — works while terminated). |
-| iOS | The plugin forwards APNs/FCM pushes to the shared `IosAwnCore` engine; silent data runs in a headless engine. |
+| iOS | The Notification Service Extension rebuilds each push through the shared `IosAwnCore` engine; silent data runs in a headless engine. |
 | macOS | Same engine and parser as iOS. The plugin hooks the app delegate's APNs callbacks (FlutterMacOS does not forward them), and silent data goes to the running engine. |
 
-> **Scope:** iOS Notification Service Extension (rich media on the lock screen)
-> and remote‑control keys (server‑triggered dismiss/cancel) are planned in a
-> follow‑up.
+On iOS the Notification Service Extension builds each push through the same
+engine and parser; the events it can't deliver (no app running) wait in the App
+Group until the app sets its listeners, as in 0.12.
+
+> **Scope:** remote‑control keys (server‑triggered dismiss/cancel) are planned
+> in a follow‑up.

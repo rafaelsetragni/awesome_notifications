@@ -25,6 +25,9 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
         AppLifeCycle.current = .foreground
         recorder = EventRecorder()
         AwesomeEventsReceiver.shared.subscribe(listener: recorder)
+        // The app set its listeners: events are delivered, not kept.
+        _ = LostEventsManager.shared.takeAll()
+        core.setEventHandles(actionHandle: 1)
     }
 
     override func tearDown() {
@@ -476,7 +479,7 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
         XCTAssertEqual(recorder.names, [Definitions.EVENT_NOTIFICATION_DISMISSED])
         let dismissed = recorder.events[0].data
         XCTAssertEqual(dismissed[Definitions.NOTIFICATION_ID] as? Int, 40)
-        XCTAssertEqual(dismissed[Definitions.NOTIFICATION_ACTION_LIFECYCLE] as? String, "Foreground")
+        XCTAssertEqual(dismissed[Definitions.NOTIFICATION_DISMISSED_LIFECYCLE] as? String, "Foreground")
         XCTAssertNotNil(dismissed[Definitions.NOTIFICATION_DISMISSED_DATE])
         XCTAssertNil(dismissed[Definitions.NOTIFICATION_BUTTON_KEY_PRESSED])
         XCTAssertTrue(fake.read { $0.removedDelivered }.isEmpty, "the system already removed it")

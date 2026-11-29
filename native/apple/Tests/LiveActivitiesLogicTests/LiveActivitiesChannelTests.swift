@@ -159,6 +159,9 @@ final class LiveActivitiesChannelTests: XCTestCase {
     // MARK: - The default manager
 
     func testTheDefaultManagerShowsNotificationsAndUsesTheCore() throws {
+        // The app set its listeners: events are delivered, not kept.
+        _ = LostEventsManager.shared.takeAll()
+        AwesomeNotifications.shared.setEventHandles(actionHandle: 1)
         let manager = LiveActivityManager()
         manager.start()
         XCTAssertNil(manager.system, "no ActivityKit on macOS")

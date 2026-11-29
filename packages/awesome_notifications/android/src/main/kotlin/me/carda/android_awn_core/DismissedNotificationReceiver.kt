@@ -20,7 +20,8 @@ class DismissedNotificationReceiver : BroadcastReceiver() {
 
         AwesomeEventsReceiver.notifyAwesomeEvent(
             Definitions.EVENT_NOTIFICATION_DISMISSED,
-            builder.registerDismissedEvent(content, NotificationLifeCycle.Foreground)
+            builder.registerDismissedEvent(content, AppLifeCycle.current(context)),
+            context
         )
     }
 }

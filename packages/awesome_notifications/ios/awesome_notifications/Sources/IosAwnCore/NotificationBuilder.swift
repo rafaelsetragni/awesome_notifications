@@ -527,7 +527,8 @@ open class NotificationBuilder {
     ) -> [String: Any] {
         var map = content
         map[Definitions.NOTIFICATION_DISMISSED_DATE] = now()
-        map[Definitions.NOTIFICATION_ACTION_LIFECYCLE] = lifeCycle.rawValue
+        // 0.12: a dismissal fills its own lifecycle (dismissedLifeCycle).
+        map[Definitions.NOTIFICATION_DISMISSED_LIFECYCLE] = lifeCycle.rawValue
         return map
     }
 

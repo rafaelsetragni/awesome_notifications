@@ -42,6 +42,8 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         for channel in channels {
             registerChannel(channel)
         }
+        // As 0.12: the App Group to give Runner and the service extension.
+        NSLog("[AwesomeNotifications] App Group: %@", AwesomeAppGroup.shared.name)
     }
 
     public func setChannel(_ channel: [String: Any]) {
@@ -147,10 +149,20 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         didFinishLaunch = true
         if let completion = pendingInitialActionCompletion {
             let action = initialAction
-            if removeInitialActionFromEvents { initialAction = nil }
+            if removeInitialActionFromEvents {
+                initialAction = nil
+                forgetKeptAction(action)
+            }
             completion(action)
             pendingInitialActionCompletion = nil
         }
+    }
+
+    /// Test-only: a new launch phase (the process launches once).
+    func restartLaunchForTest() {
+        didFinishLaunch = false
+        initialAction = nil
+        pendingInitialActionCompletion = nil
     }
 
     /// Returns the action that launched the app, or nil. Reliable under both the
@@ -162,7 +174,10 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
     ) {
         if didFinishLaunch {
             let action = initialAction
-            if removeFromEvents { initialAction = nil }
+            if removeFromEvents {
+                initialAction = nil
+                forgetKeptAction(action)
+            }
             completion(action)
             return
         }
@@ -291,9 +306,14 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
             return
         }
         #endif
-        if let model = builder.notificationModel(
-            fromUserInfo: notification.request.content.userInfo
-        ) {
+        let shownModel = builder.notificationModel(
+            fromUserInfo: notification.request.content.userInfo)
+        // A push the extension rebuilt kept its created event: deliver it first
+        // (its kept displayed event is replaced by the live one below).
+        recoverLostEvents(skippingDisplayedOf: shownModel.flatMap {
+            builder.readId(builder.contentMap(fromModel: $0))
+        })
+        if let model = shownModel {
             let content = builder.contentMap(fromModel: model)
             // As the original core: displayed in the app's current lifecycle.
             let lifeCycle = AppLifeCycle.current
@@ -316,6 +336,9 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        // The created / displayed events the extension kept come before the
+        // action on them (0.12 delivered them in date order).
+        recoverLostEvents()
         if let model = builder.notificationModel(
             fromUserInfo: response.notification.request.content.userInfo
         ) {
@@ -378,11 +401,13 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
                     lifeCycle: launchAction ? .terminated : .foreground,
                     actionType: builder.buttonActionType(pressedButton)
                 )
+                // Emitted (or kept, before the listeners) first: a parked
+                // getInitialAction(removeFromEvents: true) then removes it.
+                emit(Definitions.EVENT_DEFAULT_ACTION, actionMap)
                 if launchAction {
                     initialAction = actionMap
                     finishLaunching()
                 }
-                emit(Definitions.EVENT_DEFAULT_ACTION, actionMap)
             }
         }
         completionHandler()
@@ -487,10 +512,61 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         Definitions.NOTIFICATION_WAKE_UP_SCREEN,
     ]
 
+    // MARK: - Lost events (0.12)
+
+    private var listenersSet = false
+
+    /// The app set its listeners (`setEventHandles`): the events kept while it
+    /// couldn't hear them are delivered now, and from then on.
+    public func setEventHandles(actionHandle: Int64?) {
+        listenersSet = (actionHandle ?? 0) != 0
+        recoverLostEvents()
+    }
+
+    /// Delivers the events the Notification Service Extension kept, oldest
+    /// first, once the app's listeners are set. [skippingDisplayedOf] is a
+    /// notification whose displayed event is being delivered live.
+    public func recoverLostEvents(skippingDisplayedOf id: Int? = nil) {
+        guard listenersSet else { return }
+        for (eventType, content) in LostEventsManager.shared.takeAll() {
+            if eventType == Definitions.EVENT_NOTIFICATION_DISPLAYED, let id = id,
+               builder.readId(content) == id {
+                continue
+            }
+            emit(eventType, content)
+        }
+    }
+
+    /// The events kept until the app sets its listeners (0.12).
+    private static let eventsKeptUntilListening: Set<String> = [
+        Definitions.EVENT_NOTIFICATION_CREATED,
+        Definitions.EVENT_NOTIFICATION_DISPLAYED,
+        Definitions.EVENT_DEFAULT_ACTION,
+        Definitions.EVENT_NOTIFICATION_DISMISSED
+    ]
+
     private func emit(_ eventName: String, _ data: [String: Any]) {
         var data = data
         for key in Self.fieldsAbsentFromEvents { data.removeValue(forKey: key) }
+        // Before the app sets its listeners Dart would drop the event (a launch
+        // tap, for instance): kept and delivered once they are set, as 0.12.
+        if !listenersSet && Self.eventsKeptUntilListening.contains(eventName) {
+            LostEventsManager.shared.save(eventType: eventName, content: data)
+            return
+        }
         AwesomeEventsReceiver.shared.notifyAwesomeEvent(eventType: eventName, content: data)
+    }
+
+    /// `getInitialAction(removeFromEvents: true)`: the launch action isn't
+    /// delivered to the action listener too (0.12).
+    private func forgetKeptAction(_ action: [String: Any]?) {
+        guard let action = action else { return }
+        let id = builder.readId(action)
+        let date = action[Definitions.NOTIFICATION_ACTION_DATE] as? String
+        LostEventsManager.shared.remove { type, content in
+            type == Definitions.EVENT_DEFAULT_ACTION && builder.readId(content) == id
+                && content[Definitions.NOTIFICATION_ACTION_DATE] as? String == date
+        }
     }
 
     /// Reads a stored content string (channelKey/groupKey) from a notification's

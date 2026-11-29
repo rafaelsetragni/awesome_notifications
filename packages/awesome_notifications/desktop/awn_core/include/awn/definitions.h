@@ -60,6 +60,7 @@ inline constexpr const char* NOTIFICATION_CREATED_DATE = "createdDate";
 inline constexpr const char* NOTIFICATION_DISPLAYED_DATE = "displayedDate";
 inline constexpr const char* NOTIFICATION_ACTION_DATE = "actionDate";
 inline constexpr const char* NOTIFICATION_DISMISSED_DATE = "dismissedDate";
+inline constexpr const char* NOTIFICATION_DISMISSED_LIFECYCLE = "dismissedLifeCycle";
 
 // Event method names sent back to Dart.
 inline constexpr const char* EVENT_NOTIFICATION_CREATED = "notificationCreated";

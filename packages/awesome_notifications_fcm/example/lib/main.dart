@@ -182,9 +182,10 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    NotificationController.startListeningNotificationEvents();
-    // Handle a push tap that launched the app from a killed state.
-    NotificationController.handleInitialAction();
+    // Handle a push tap that launched the app from a killed state, then listen:
+    // asked first, the launch action isn't delivered to the listener too.
+    NotificationController.handleInitialAction()
+        .whenComplete(NotificationController.startListeningNotificationEvents);
     AwesomeNotifications().isNotificationAllowed().then(
           (allowed) => setState(() => _allowed = allowed),
         );

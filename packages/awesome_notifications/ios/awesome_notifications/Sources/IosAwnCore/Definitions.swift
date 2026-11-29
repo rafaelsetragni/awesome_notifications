@@ -64,6 +64,7 @@ public enum Definitions {
     public static let NOTIFICATION_DISPLAYED_DATE = "displayedDate"
     public static let NOTIFICATION_ACTION_DATE = "actionDate"
     public static let NOTIFICATION_DISMISSED_DATE = "dismissedDate"
+    public static let NOTIFICATION_DISMISSED_LIFECYCLE = "dismissedLifeCycle"
 
     // The full serialized NotificationModel, injected into the delivered
     // notification (userInfo) so it can be recovered on display/tap/dismiss.
