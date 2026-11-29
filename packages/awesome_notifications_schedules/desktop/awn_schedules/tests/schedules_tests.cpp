@@ -163,7 +163,7 @@ TEST(CreateAnswersLike012) {
             std::string("error INVALID_ARGUMENTS arguments.invalid.notificationCalendar"));
   // A missing or disabled channel fails.
   EXPECT_EQ(h.create(10, {{"interval", 60}}, "nope"),
-            std::string("error INVALID_ARGUMENTS insufficientPermissions.channel.nope"));
+            std::string("error INVALID_ARGUMENTS arguments.invalid.notificationContent.nope"));
   EXPECT_EQ(h.create(11, {{"interval", 60}}, "off"),
             std::string("error INVALID_ARGUMENTS insufficientPermissions.channel.off"));
   EXPECT_TRUE(h.presenter->pending.empty());

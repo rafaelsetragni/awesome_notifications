@@ -119,6 +119,8 @@ struct Harness {
     NotificationBuilderRegistry::shared().clearForTest();
     AwesomeMethodHandlerRegistry::shared().clearForTest();
     engine.configure(presenter, std::make_shared<InlineDispatcher>(), store, false);
+    // 0.12.1 only creates on an existing channel.
+    engine.setChannel(ValueMap{{"channelKey", "live"}, {"importance", "High"}});
     LiveHost host = engineHost(engine, [this](int64_t ms, std::function<void()> work) {
       timers.push_back({ms, std::move(work)});
     });
