@@ -1,5 +1,5 @@
-/// Wire constants shared between the Dart side and the native FCM decorator.
-/// These MUST stay in sync with the native `FcmDefinitions` (Kotlin / Swift).
+// Wire constants shared between the Dart side and the native FCM decorator.
+// These MUST stay in sync with the native `FcmDefinitions` (Kotlin / Swift).
 
 /// Method channel the plugin talks over (app-side isolate).
 const String CHANNEL_FLUTTER_PLUGIN = 'awesome_notifications_fcm';

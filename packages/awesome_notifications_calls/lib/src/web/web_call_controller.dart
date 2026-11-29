@@ -78,9 +78,11 @@ typedef WebActionDispatcher = Future<void> Function(
 
 /// The core's `createNotificationFromJsonData` (the missed call notification
 /// goes through the core, so its created / displayed events fire).
-typedef WebNotificationCreator = Future<bool> Function(Map<String, dynamic> model);
+typedef WebNotificationCreator = Future<bool> Function(
+    Map<String, dynamic> model);
 
-typedef WebTimerFactory = Timer Function(Duration duration, void Function() callback);
+typedef WebTimerFactory = Timer Function(
+    Duration duration, void Function() callback);
 
 /// Top-level key of the missed call notifications the package creates
 /// through the core, so its builder recognizes them. Web only, internal.
@@ -106,8 +108,10 @@ String? webImageUrlOf(String? image, String Function(String key) assetUrl) {
   return null;
 }
 
-PlatformException _invalid(String message, [String detail = 'arguments.invalid.notificationCall']) =>
-    PlatformException(code: 'INVALID_ARGUMENTS', message: message, details: detail);
+PlatformException _invalid(String message,
+        [String detail = 'arguments.invalid.notificationCall']) =>
+    PlatformException(
+        code: 'INVALID_ARGUMENTS', message: message, details: detail);
 
 /// Validates a `call` block as `NotificationCall.validate` does (a model may
 /// come from JSON without passing through Dart's model) and returns it with
@@ -117,11 +121,17 @@ Map<String, dynamic> parseWebCall(Object? raw) {
   final call = Map<String, dynamic>.from(raw);
 
   final callId = call[CallKeys.callId];
-  if (callId is! String || callId.trim().isEmpty) throw _invalid('The call needs a non-empty callId');
+  if (callId is! String || callId.trim().isEmpty) {
+    throw _invalid('The call needs a non-empty callId');
+  }
 
   final rawCaller = call[CallKeys.caller];
-  final caller = rawCaller is Map ? NotificationPerson.fromMap(rawCaller.cast<String, dynamic>()) : null;
-  if (caller == null) throw _invalid('The call needs a caller with a key and a name');
+  final caller = rawCaller is Map
+      ? NotificationPerson.fromMap(rawCaller.cast<String, dynamic>())
+      : null;
+  if (caller == null) {
+    throw _invalid('The call needs a caller with a key and a name');
+  }
   try {
     caller.validate('caller');
   } on AwesomeNotificationsException catch (e) {
@@ -130,7 +140,8 @@ Map<String, dynamic> parseWebCall(Object? raw) {
 
   final handle = call[CallKeys.handle];
   if (handle != null && (handle is! String || handle.trim().isEmpty)) {
-    throw _invalid('The call handle can\'t be empty (leave it out to use the caller\'s key)');
+    throw _invalid(
+        'The call handle can\'t be empty (leave it out to use the caller\'s key)');
   }
   final groupName = call[CallKeys.groupName];
   if (groupName != null && (groupName is! String || groupName.trim().isEmpty)) {
@@ -139,17 +150,26 @@ Map<String, dynamic> parseWebCall(Object? raw) {
   final video = call[CallKeys.video] ?? false;
   if (video is! bool) throw _invalid('The call video must be a bool');
 
-  final state = CallState.values.where((s) => s.name == call[CallKeys.state]).firstOrNull;
-  if (state == null) throw _invalid('Unknown call state: ${call[CallKeys.state]}');
+  final state =
+      CallState.values.where((s) => s.name == call[CallKeys.state]).firstOrNull;
+  if (state == null) {
+    throw _invalid('Unknown call state: ${call[CallKeys.state]}');
+  }
 
   final startedAt = call[CallKeys.startedAt];
-  if (startedAt != null && startedAt is! num) throw _invalid('The call startedAt must be milliseconds');
+  if (startedAt != null && startedAt is! num) {
+    throw _invalid('The call startedAt must be milliseconds');
+  }
 
   final ringTimeout = call[CallKeys.ringTimeout] ?? 60000;
-  if (ringTimeout is! num || ringTimeout <= 0) throw _invalid('The ring timeout must be positive');
+  if (ringTimeout is! num || ringTimeout <= 0) {
+    throw _invalid('The ring timeout must be positive');
+  }
 
   final missedNotification = call[CallKeys.missedNotification] ?? true;
-  if (missedNotification is! bool) throw _invalid('The call missedNotification must be a bool');
+  if (missedNotification is! bool) {
+    throw _invalid('The call missedNotification must be a bool');
+  }
 
   final rawControls = call[CallKeys.controls];
   final List<String> controls;
@@ -158,7 +178,9 @@ Map<String, dynamic> parseWebCall(Object? raw) {
   } else if (rawControls is List) {
     controls = [];
     for (final name in rawControls) {
-      if (!CallControl.values.any((c) => c.name == name)) throw _invalid('Unknown call control: $name');
+      if (!CallControl.values.any((c) => c.name == name)) {
+        throw _invalid('Unknown call control: $name');
+      }
       controls.add(name as String);
     }
   } else {
@@ -170,13 +192,16 @@ Map<String, dynamic> parseWebCall(Object? raw) {
     throw _invalid('An incoming call needs the accept or the decline control');
   }
 
-  final target = call[CallKeys.commandTarget] ?? CallCommandTarget.actionEvent.name;
+  final target =
+      call[CallKeys.commandTarget] ?? CallCommandTarget.actionEvent.name;
   if (!CallCommandTarget.values.any((t) => t.name == target)) {
     throw _invalid('Unknown call commandTarget: $target');
   }
 
   final rawTexts = call[CallKeys.texts];
-  if (rawTexts != null && rawTexts is! Map) throw _invalid('The call texts must be a map');
+  if (rawTexts != null && rawTexts is! Map) {
+    throw _invalid('The call texts must be a map');
+  }
   final texts = <String, dynamic>{
     ...const CallTexts().toMap(),
     for (final e in ((rawTexts as Map?) ?? const {}).entries)
@@ -213,12 +238,18 @@ class _Call {
   Timer? ringTimer;
 
   String get callId => call[CallKeys.callId] as String;
-  CallState get state => CallState.values.byName(call[CallKeys.state] as String);
-  Map<String, dynamic> get texts => call[CallKeys.texts] as Map<String, dynamic>;
-  Map<String, dynamic> get caller => call[CallKeys.caller] as Map<String, dynamic>;
+  CallState get state =>
+      CallState.values.byName(call[CallKeys.state] as String);
+  Map<String, dynamic> get texts =>
+      call[CallKeys.texts] as Map<String, dynamic>;
+  Map<String, dynamic> get caller =>
+      call[CallKeys.caller] as Map<String, dynamic>;
   bool get video => call[CallKeys.video] == true;
-  String get name => (call[CallKeys.groupName] as String?) ?? caller[NotificationPerson.keyName] as String;
-  bool has(CallControl control) => (call[CallKeys.controls] as List).contains(control.name);
+  String get name =>
+      (call[CallKeys.groupName] as String?) ??
+      caller[NotificationPerson.keyName] as String;
+  bool has(CallControl control) =>
+      (call[CallKeys.controls] as List).contains(control.name);
 }
 
 /// The web call layer: shows the call notifications from the models the
@@ -267,12 +298,14 @@ class WebCallController implements CallsPlatformBridge {
     }
     final call = parseWebCall(rawCall);
     final callId = call[CallKeys.callId] as String;
-    final content = Map<String, dynamic>.from((model[NOTIFICATION_CONTENT] as Map?) ?? const {});
+    final content = Map<String, dynamic>.from(
+        (model[NOTIFICATION_CONTENT] as Map?) ?? const {});
     content[NOTIFICATION_PAYLOAD] = <String, String?>{
       ...?(content[NOTIFICATION_PAYLOAD] as Map?)?.cast<String, String?>(),
       CallKeys.payloadCallId: callId,
     };
-    String? own(Object? text) => text is String && text.isNotEmpty ? text : null;
+    String? own(Object? text) =>
+        text is String && text.isNotEmpty ? text : null;
     final appTitle = own(content[NOTIFICATION_TITLE]);
     final appBody = own(content[NOTIFICATION_BODY]);
 
@@ -295,14 +328,18 @@ class WebCallController implements CallsPlatformBridge {
         return true;
       case CallState.missed:
         _end(callId);
-        if (call[CallKeys.missedNotification] == true) await _createMissed(entry);
+        if (call[CallKeys.missedNotification] == true) {
+          await _createMissed(entry);
+        }
         return true;
       case CallState.incoming:
         // A call already ringing keeps its timer: an update doesn't ring longer.
-        final ringing = previous?.state == CallState.incoming ? previous!.ringTimer : null;
+        final ringing =
+            previous?.state == CallState.incoming ? previous!.ringTimer : null;
         if (ringing == null) previous?.ringTimer?.cancel();
         entry.ringTimer = ringing ??
-            _timer(Duration(milliseconds: call[CallKeys.ringTimeout] as int), () => _onTimeout(callId));
+            _timer(Duration(milliseconds: call[CallKeys.ringTimeout] as int),
+                () => _onTimeout(callId));
       case CallState.outgoing:
       case CallState.ongoing:
       case CallState.held:
@@ -316,11 +353,15 @@ class WebCallController implements CallsPlatformBridge {
     final texts = call.texts;
     switch (call.state) {
       case CallState.incoming:
-        return texts[call.video ? CallKeys.textIncomingVideo : CallKeys.textIncoming] as String;
+        return texts[call.video
+            ? CallKeys.textIncomingVideo
+            : CallKeys.textIncoming] as String;
       case CallState.outgoing:
         return texts[CallKeys.textOutgoing] as String;
       case CallState.missed:
-        return texts[call.video ? CallKeys.textMissedVideo : CallKeys.textMissed] as String;
+        return texts[call.video
+            ? CallKeys.textMissedVideo
+            : CallKeys.textMissed] as String;
       case CallState.held:
         return texts[CallKeys.textHeld] as String;
       case CallState.ongoing:
@@ -332,8 +373,10 @@ class WebCallController implements CallsPlatformBridge {
   List<WebCallButton> _buttonsOf(_Call call) {
     final texts = call.texts;
     final pairs = call.state == CallState.incoming
-        ? [(CallControl.accept, CallAction.accept, CallKeys.textAccept),
-           (CallControl.decline, CallAction.decline, CallKeys.textDecline)]
+        ? [
+            (CallControl.accept, CallAction.accept, CallKeys.textAccept),
+            (CallControl.decline, CallAction.decline, CallKeys.textDecline)
+          ]
         : [(CallControl.hangUp, CallAction.hangUp, CallKeys.textHangUp)];
     return [
       for (final (control, action, text) in pairs)
@@ -348,7 +391,8 @@ class WebCallController implements CallsPlatformBridge {
       _tagOf(callId),
       title: call.appTitle ?? call.name,
       body: call.appBody ?? _textOf(call),
-      icon: webImageUrlOf(call.caller[NotificationPerson.keyAvatar] as String?, assetUrl),
+      icon: webImageUrlOf(
+          call.caller[NotificationPerson.keyAvatar] as String?, assetUrl),
       requireInteraction: true,
       buttons: _buttonsOf(call),
       onClick: (action) => _onClick(callId, action),
@@ -364,7 +408,8 @@ class WebCallController implements CallsPlatformBridge {
     // the action event without a button (not a call command).
     api.focusPage();
     await dispatchAction(call.model,
-        buttonKey: '', button: {NOTIFICATION_ACTION_TYPE: ActionType.Default.name});
+        buttonKey: '',
+        button: {NOTIFICATION_ACTION_TYPE: ActionType.Default.name});
   }
 
   /// A command of the user or the system: applied to the call first, then
@@ -380,7 +425,8 @@ class WebCallController implements CallsPlatformBridge {
         call.call = {
           ...call.call,
           CallKeys.state: CallState.ongoing.name,
-          CallKeys.startedAt: call.call[CallKeys.startedAt] ?? _now().toUtc().millisecondsSinceEpoch,
+          CallKeys.startedAt: call.call[CallKeys.startedAt] ??
+              _now().toUtc().millisecondsSinceEpoch,
         };
         _show(call);
       case CallAction.decline:
@@ -388,7 +434,9 @@ class WebCallController implements CallsPlatformBridge {
         _end(callId);
       case CallAction.timeout:
         _end(callId);
-        if (call.call[CallKeys.missedNotification] == true) await _createMissed(call);
+        if (call.call[CallKeys.missedNotification] == true) {
+          await _createMissed(call);
+        }
       default:
         // No mute / hold on the web.
         return;
@@ -398,8 +446,10 @@ class WebCallController implements CallsPlatformBridge {
 
   Future<void> _deliver(_Call call, CallAction action) async {
     final target = call.call[CallKeys.commandTarget] as String;
-    final toStream = target == CallCommandTarget.stream.name || target == CallCommandTarget.both.name;
-    final toAction = target == CallCommandTarget.actionEvent.name || target == CallCommandTarget.both.name;
+    final toStream = target == CallCommandTarget.stream.name ||
+        target == CallCommandTarget.both.name;
+    final toAction = target == CallCommandTarget.actionEvent.name ||
+        target == CallCommandTarget.both.name;
     if (toStream) {
       _events.add({
         CallKeys.kind: CallKeys.kindCommand,
@@ -410,8 +460,9 @@ class WebCallController implements CallsPlatformBridge {
     if (toAction) {
       await dispatchAction(call.model, buttonKey: action.key, button: {
         'key': action.key,
-        NOTIFICATION_ACTION_TYPE:
-            action == CallAction.accept ? ActionType.Default.name : ActionType.SilentAction.name,
+        NOTIFICATION_ACTION_TYPE: action == CallAction.accept
+            ? ActionType.Default.name
+            : ActionType.SilentAction.name,
         'autoDismissible': false,
       });
     }
@@ -442,8 +493,8 @@ class WebCallController implements CallsPlatformBridge {
         NOTIFICATION_ID: missedNotificationIdOf(callId),
         NOTIFICATION_CHANNEL_KEY: content[NOTIFICATION_CHANNEL_KEY],
         NOTIFICATION_TITLE: call.name,
-        NOTIFICATION_BODY:
-            call.texts[call.video ? CallKeys.textMissedVideo : CallKeys.textMissed],
+        NOTIFICATION_BODY: call
+            .texts[call.video ? CallKeys.textMissedVideo : CallKeys.textMissed],
         if (call.caller[NotificationPerson.keyAvatar] case final String avatar)
           NOTIFICATION_LARGE_ICON: avatar,
         NOTIFICATION_PAYLOAD: {CallKeys.payloadCallId: callId},
@@ -453,7 +504,8 @@ class WebCallController implements CallsPlatformBridge {
   }
 
   bool _showMissed(Map<String, dynamic> model) {
-    final content = (model[NOTIFICATION_CONTENT] as Map).cast<String, dynamic>();
+    final content =
+        (model[NOTIFICATION_CONTENT] as Map).cast<String, dynamic>();
     final id = content[NOTIFICATION_ID] as int;
     _missed[id] = model;
     if (!api.available) return false;
@@ -461,7 +513,8 @@ class WebCallController implements CallsPlatformBridge {
       _missedTagOf(id),
       title: content[NOTIFICATION_TITLE] as String? ?? '',
       body: content[NOTIFICATION_BODY] as String? ?? '',
-      icon: webImageUrlOf(content[NOTIFICATION_LARGE_ICON] as String?, assetUrl),
+      icon:
+          webImageUrlOf(content[NOTIFICATION_LARGE_ICON] as String?, assetUrl),
       requireInteraction: false,
       buttons: const [],
       onClick: (_) async {
@@ -469,7 +522,8 @@ class WebCallController implements CallsPlatformBridge {
         api.close(_missedTagOf(id));
         _missed.remove(id);
         await dispatchAction(model,
-            buttonKey: '', button: {NOTIFICATION_ACTION_TYPE: ActionType.Default.name});
+            buttonKey: '',
+            button: {NOTIFICATION_ACTION_TYPE: ActionType.Default.name});
       },
     );
     return true;
@@ -518,7 +572,12 @@ class WebCallController implements CallsPlatformBridge {
       case CallKeys.methodCapabilities:
         // A page notification: no system call UI, no lock screen, no mute /
         // hold, no ringing with the page closed.
-        return {'systemCallUI': false, 'lockScreen': false, 'muteAndHold': false, 'push': false};
+        return {
+          'systemCallUI': false,
+          'lockScreen': false,
+          'muteAndHold': false,
+          'push': false
+        };
     }
     throw MissingPluginException('No web implementation for $method');
   }

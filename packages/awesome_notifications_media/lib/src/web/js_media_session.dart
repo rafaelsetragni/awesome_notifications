@@ -28,7 +28,11 @@ class JsMediaSession implements MediaSessionApi {
   bool get available => _session != null;
 
   @override
-  void setMetadata({required String title, String? artist, String? album, String? artworkUrl}) {
+  void setMetadata(
+      {required String title,
+      String? artist,
+      String? album,
+      String? artworkUrl}) {
     _session?.metadata = _MediaMetadata({
       'title': title,
       'artist': artist ?? '',
@@ -46,7 +50,10 @@ class JsMediaSession implements MediaSessionApi {
   void setPlaybackState(String state) => _session?.playbackState = state;
 
   @override
-  void setPositionState({required double duration, required double playbackRate, required double position}) {
+  void setPositionState(
+      {required double duration,
+      required double playbackRate,
+      required double position}) {
     try {
       _session?.setPositionState({
         'duration': duration,
@@ -68,15 +75,19 @@ class JsMediaSession implements MediaSessionApi {
   }
 
   @override
-  void setActionHandler(String action, void Function(double? seekTime)? handler) {
+  void setActionHandler(
+      String action, void Function(double? seekTime)? handler) {
     try {
       _session?.setActionHandler(
           action,
           handler == null
               ? null
               : ((JSObject? details) {
-                  final seekTime = details?.getProperty<JSAny?>('seekTime'.toJS);
-                  handler(seekTime.isA<JSNumber>() ? (seekTime as JSNumber).toDartDouble : null);
+                  final seekTime =
+                      details?.getProperty<JSAny?>('seekTime'.toJS);
+                  handler(seekTime.isA<JSNumber>()
+                      ? (seekTime as JSNumber).toDartDouble
+                      : null);
                 }).toJS);
     } catch (_) {
       // This browser doesn't support the action.

@@ -11,19 +11,27 @@ abstract class MediaSessionApi {
   /// The browser has a media session.
   bool get available;
 
-  void setMetadata({required String title, String? artist, String? album, String? artworkUrl});
+  void setMetadata(
+      {required String title,
+      String? artist,
+      String? album,
+      String? artworkUrl});
   void clearMetadata();
 
   /// 'playing', 'paused' or 'none'.
   void setPlaybackState(String state);
 
   /// Seconds.
-  void setPositionState({required double duration, required double playbackRate, required double position});
+  void setPositionState(
+      {required double duration,
+      required double playbackRate,
+      required double position});
   void clearPositionState();
 
   /// [action] is a MediaSessionAction ('play', 'seekto'…); the handler gets
   /// the `seekTime` (seconds) of a `seekto`. A null handler removes it.
-  void setActionHandler(String action, void Function(double? seekTime)? handler);
+  void setActionHandler(
+      String action, void Function(double? seekTime)? handler);
 }
 
 /// Emits the core's action event of a model.
@@ -92,16 +100,21 @@ String webPlaybackStateOf(String? state) {
 /// [assetUrl]; null for sources a page can't load (file://, resource://).
 String? webArtworkUrlOf(String? artwork, String Function(String key) assetUrl) {
   if (artwork == null || artwork.isEmpty) return null;
-  if (artwork.startsWith('http://') || artwork.startsWith('https://')) return artwork;
+  if (artwork.startsWith('http://') || artwork.startsWith('https://')) {
+    return artwork;
+  }
   const asset = 'asset://';
-  if (artwork.startsWith(asset)) return assetUrl(artwork.substring(asset.length));
+  if (artwork.startsWith(asset)) {
+    return assetUrl(artwork.substring(asset.length));
+  }
   return null;
 }
 
 /// The web media layer: builds the page's media session from the models the
 /// package owns, answers the media methods and delivers the commands.
 class WebMediaController implements MediaPlatformBridge {
-  WebMediaController(this.api, {required this.dispatchAction, required this.assetUrl});
+  WebMediaController(this.api,
+      {required this.dispatchAction, required this.assetUrl});
 
   final MediaSessionApi api;
   final WebActionDispatcher dispatchAction;
@@ -118,13 +131,15 @@ class WebMediaController implements MediaPlatformBridge {
   @override
   Stream<Object?> get commandEvents => _commands.stream;
 
-  static PlatformException _invalid(String message, String detail) => PlatformException(
-      code: 'INVALID_ARGUMENTS', message: message, details: detail);
+  static PlatformException _invalid(String message, String detail) =>
+      PlatformException(
+          code: 'INVALID_ARGUMENTS', message: message, details: detail);
 
   /// The core's web builder: null when the model is not a media one.
   Future<bool?> build(Map<String, dynamic> model) async {
     final content = model['content'];
-    final isMediaLayout = content is Map && content['notificationLayout'] == 'MediaPlayer';
+    final isMediaLayout =
+        content is Map && content['notificationLayout'] == 'MediaPlayer';
     final rawMedia = model[MediaKeys.media];
     if (rawMedia == null && !isMediaLayout) return null;
     final source = content is Map ? content['createdSource'] : null;
@@ -148,11 +163,14 @@ class WebMediaController implements MediaPlatformBridge {
     final sessionId = media[MediaKeys.sessionId];
     final title = media[MediaKeys.title];
     if (sessionId is! String || sessionId.isEmpty || title is! String) {
-      throw _invalid('The media needs a sessionId and a title', 'arguments.invalid.notificationMedia');
+      throw _invalid('The media needs a sessionId and a title',
+          'arguments.invalid.notificationMedia');
     }
 
     final newContent = Map<String, dynamic>.from(content);
-    if ((newContent['title'] as String?)?.isNotEmpty != true) newContent['title'] = title;
+    if ((newContent['title'] as String?)?.isNotEmpty != true) {
+      newContent['title'] = title;
+    }
     final artist = media[MediaKeys.artist] as String?;
     if ((newContent['body'] as String?)?.isNotEmpty != true && artist != null) {
       newContent['body'] = artist;
@@ -188,7 +206,8 @@ class WebMediaController implements MediaPlatformBridge {
       title: media[MediaKeys.title] as String,
       artist: media[MediaKeys.artist] as String?,
       album: media[MediaKeys.album] as String?,
-      artworkUrl: webArtworkUrlOf(media[MediaKeys.artwork] as String?, assetUrl),
+      artworkUrl:
+          webArtworkUrlOf(media[MediaKeys.artwork] as String?, assetUrl),
     );
     api.setPlaybackState(webPlaybackStateOf(media[MediaKeys.state] as String?));
     _applyPosition(media);
@@ -214,7 +233,8 @@ class WebMediaController implements MediaPlatformBridge {
       api.clearPositionState();
       return;
     }
-    final position = ((media[MediaKeys.position] as int?) ?? 0).clamp(0, duration);
+    final position =
+        ((media[MediaKeys.position] as int?) ?? 0).clamp(0, duration);
     final speed = (media[MediaKeys.playbackSpeed] as num?)?.toDouble() ?? 0;
     api.setPositionState(
       duration: duration / 1000,
@@ -224,27 +244,35 @@ class WebMediaController implements MediaPlatformBridge {
     );
   }
 
-  Future<void> _onCommand(String sessionId, MediaControl control, double? seekTime) async {
+  Future<void> _onCommand(
+      String sessionId, MediaControl control, double? seekTime) async {
     final model = _sessions[sessionId];
     if (model == null) return;
     final media = model[MediaKeys.media] as Map<String, dynamic>;
     final position = control == MediaControl.seekTo && seekTime != null
         ? (seekTime * 1000).round()
         : null;
-    final target = media[MediaKeys.commandTarget] as String? ?? MediaCommandTarget.actionEvent.name;
-    if (target == MediaCommandTarget.stream.name || target == MediaCommandTarget.both.name) {
+    final target = media[MediaKeys.commandTarget] as String? ??
+        MediaCommandTarget.actionEvent.name;
+    if (target == MediaCommandTarget.stream.name ||
+        target == MediaCommandTarget.both.name) {
       _commands.add({
         MediaKeys.control: control.name,
         MediaKeys.sessionId: sessionId,
         if (position != null) MediaKeys.position: position,
       });
     }
-    if (target == MediaCommandTarget.actionEvent.name || target == MediaCommandTarget.both.name) {
+    if (target == MediaCommandTarget.actionEvent.name ||
+        target == MediaCommandTarget.both.name) {
       await dispatchAction(
         model,
         buttonKey: control.key,
         input: position?.toString(),
-        button: {'key': control.key, 'actionType': 'SilentAction', 'autoDismissible': false},
+        button: {
+          'key': control.key,
+          'actionType': 'SilentAction',
+          'autoDismissible': false
+        },
       );
     }
   }
@@ -257,11 +285,17 @@ class WebMediaController implements MediaPlatformBridge {
         return null;
       case MediaKeys.methodUpdatePosition:
         final map = (arguments as Map).cast<String, dynamic>();
-        _updatePosition(map[MediaKeys.sessionId] as String, map[MediaKeys.position] as int);
+        _updatePosition(
+            map[MediaKeys.sessionId] as String, map[MediaKeys.position] as int);
         return null;
       case MediaKeys.methodCapabilities:
         final on = api.available;
-        return {'seekBar': on, 'artwork': on, 'customButtons': false, 'lockScreen': false};
+        return {
+          'seekBar': on,
+          'artwork': on,
+          'customButtons': false,
+          'lockScreen': false
+        };
     }
     throw MissingPluginException('No web implementation for $method');
   }

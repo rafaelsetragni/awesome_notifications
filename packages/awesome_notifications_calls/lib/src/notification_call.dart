@@ -148,11 +148,13 @@ class NotificationCall implements NotificationExtension {
   /// Throws [AwesomeNotificationsException] when the model is invalid. Whether
   /// it suits the notification (a schedule, for example) is checked natively.
   void validate() {
-    void fail(String message) => throw AwesomeNotificationsException(message: message);
+    void fail(String message) =>
+        throw AwesomeNotificationsException(message: message);
     if (callId.trim().isEmpty) fail('The call needs a non-empty callId');
     caller.validate('caller');
     if (handle != null && handle!.trim().isEmpty) {
-      fail('The call handle can\'t be empty (leave it out to use the caller\'s key)');
+      fail(
+          'The call handle can\'t be empty (leave it out to use the caller\'s key)');
     }
     if (groupName != null && groupName!.trim().isEmpty) {
       fail('The call groupName can\'t be empty');

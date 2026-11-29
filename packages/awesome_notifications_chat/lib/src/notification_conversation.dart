@@ -29,14 +29,16 @@ class NotificationMessage {
         ChatKeys.sender: sender.toMap(),
         ChatKeys.text: text,
         if (timestamp != null)
-          ChatKeys.timestamp: AwesomeDateUtils.parseDateToString(timestamp!.toUtc()),
+          ChatKeys.timestamp:
+              AwesomeDateUtils.parseDateToString(timestamp!.toUtc()),
         if (image != null) ChatKeys.image: image,
       };
 
   void validate() {
     sender.validate('message sender');
     if (text.trim().isEmpty) {
-      throw const AwesomeNotificationsException(message: 'The message needs a non-empty text');
+      throw const AwesomeNotificationsException(
+          message: 'The message needs a non-empty text');
     }
   }
 }
@@ -117,7 +119,8 @@ class NotificationConversation implements NotificationExtension {
   /// checked too).
   void validate() {
     if (id.trim().isEmpty) {
-      throw const AwesomeNotificationsException(message: 'The conversation needs a non-empty id');
+      throw const AwesomeNotificationsException(
+          message: 'The conversation needs a non-empty id');
     }
     me.validate('conversation me');
     message.validate();
@@ -126,7 +129,8 @@ class NotificationConversation implements NotificationExtension {
       person.validate('participant');
       if (!keys.add(person.key)) {
         throw AwesomeNotificationsException(
-            message: 'The person key "${person.key}" is repeated in the conversation');
+            message:
+                'The person key "${person.key}" is repeated in the conversation');
       }
     }
   }

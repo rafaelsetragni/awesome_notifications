@@ -81,7 +81,8 @@ class LiveActivityProgress {
     this.endIcon,
   });
 
-  int get _total => segments.isEmpty ? 100 : segments.fold(0, (sum, s) => sum + s.length);
+  int get _total =>
+      segments.isEmpty ? 100 : segments.fold(0, (sum, s) => sum + s.length);
 
   Map<String, dynamic> toMap() => {
         LiveActivityKeys.segments: [for (final s in segments) s.toMap()],
@@ -105,13 +106,16 @@ class LiveActivityTimer {
       : this._(start: start, end: end);
 
   /// Counts up from [start].
-  const LiveActivityTimer.elapsed({required DateTime start}) : this._(start: start);
+  const LiveActivityTimer.elapsed({required DateTime start})
+      : this._(start: start);
 
   bool get countDown => end != null;
 
   Map<String, dynamic> toMap() => {
-        if (start != null) LiveActivityKeys.start: start!.toUtc().millisecondsSinceEpoch,
-        if (end != null) LiveActivityKeys.end: end!.toUtc().millisecondsSinceEpoch,
+        if (start != null)
+          LiveActivityKeys.start: start!.toUtc().millisecondsSinceEpoch,
+        if (end != null)
+          LiveActivityKeys.end: end!.toUtc().millisecondsSinceEpoch,
         LiveActivityKeys.countDown: countDown,
       };
 }
@@ -129,7 +133,8 @@ class LiveActivityMetric {
   /// `largeIcon`. The standard layout doesn't draw it.
   final String? image;
 
-  const LiveActivityMetric({required this.label, required this.value, this.unit, this.image});
+  const LiveActivityMetric(
+      {required this.label, required this.value, this.unit, this.image});
 
   Map<String, dynamic> toMap() => {
         LiveActivityKeys.label: label,
@@ -147,10 +152,12 @@ class LiveActivityDismissal {
 
   /// The system's default: iOS keeps it up to 4 hours; elsewhere it stays
   /// until the user dismisses it.
-  static const system = LiveActivityDismissal._(LiveActivityKeys.dismissalDefault);
+  static const system =
+      LiveActivityDismissal._(LiveActivityKeys.dismissalDefault);
 
   /// Right away.
-  static const immediate = LiveActivityDismissal._(LiveActivityKeys.dismissalImmediate);
+  static const immediate =
+      LiveActivityDismissal._(LiveActivityKeys.dismissalImmediate);
 
   const LiveActivityDismissal._(this._kind) : _at = null;
 
@@ -265,22 +272,28 @@ class NotificationLiveActivity implements NotificationExtension {
   /// it suits the notification (a schedule, the iOS 4 KB limit) is checked
   /// natively.
   void validate() {
-    void fail(String message) => throw AwesomeNotificationsException(message: message);
+    void fail(String message) =>
+        throw AwesomeNotificationsException(message: message);
     if (activityId != null && activityId!.trim().isEmpty) {
-      fail('The live activity\'s activityId can\'t be empty (leave it out to use the notification id)');
+      fail(
+          'The live activity\'s activityId can\'t be empty (leave it out to use the notification id)');
     }
     if (metrics.length > 3) fail('A live activity has at most 3 metrics');
     if (layout == LiveActivityLayout.versus && metrics.length != 2) {
       fail('A versus live activity needs exactly 2 metrics, one per side');
     }
     for (final metric in metrics) {
-      if (metric.label.trim().isEmpty) fail('A live activity metric needs a label');
+      if (metric.label.trim().isEmpty) {
+        fail('A live activity metric needs a label');
+      }
     }
     if (shortText != null && shortText!.trim().isEmpty) {
       fail('The live activity\'s shortText can\'t be empty');
     }
-    if (customLayout != null && !RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(customLayout!)) {
-      fail('The live activity\'s customLayout must be a resource name: lowercase letters, digits and _');
+    if (customLayout != null &&
+        !RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(customLayout!)) {
+      fail(
+          'The live activity\'s customLayout must be a resource name: lowercase letters, digits and _');
     }
     if (pushChannel != null && pushChannel!.trim().isEmpty) {
       fail('The live activity\'s pushChannel can\'t be empty');
@@ -288,11 +301,14 @@ class NotificationLiveActivity implements NotificationExtension {
     final progress = this.progress;
     if (progress != null) {
       for (final segment in progress.segments) {
-        if (segment.length <= 0) fail('A live activity segment needs a positive length');
+        if (segment.length <= 0) {
+          fail('A live activity segment needs a positive length');
+        }
       }
       for (final point in progress.points) {
         if (point.position < 0 || point.position > progress._total) {
-          fail('A live activity point must sit within the segments (0 to ${progress._total})');
+          fail(
+              'A live activity point must sit within the segments (0 to ${progress._total})');
         }
       }
     }
@@ -317,10 +333,13 @@ class NotificationLiveActivity implements NotificationExtension {
         if (progress != null) LiveActivityKeys.progress: progress!.toMap(),
         if (timer != null) LiveActivityKeys.timer: timer!.toMap(),
         LiveActivityKeys.metrics: [for (final m in metrics) m.toMap()],
-        if (layout != LiveActivityLayout.standard) LiveActivityKeys.layout: layout.name,
+        if (layout != LiveActivityLayout.standard)
+          LiveActivityKeys.layout: layout.name,
         if (shortText != null) LiveActivityKeys.shortText: shortText,
-        if (accentColor != null) LiveActivityKeys.accentColor: accentColor!.toARGB32(),
-        if (staleAt != null) LiveActivityKeys.staleAt: staleAt!.toUtc().millisecondsSinceEpoch,
+        if (accentColor != null)
+          LiveActivityKeys.accentColor: accentColor!.toARGB32(),
+        if (staleAt != null)
+          LiveActivityKeys.staleAt: staleAt!.toUtc().millisecondsSinceEpoch,
         if (relevance != null) LiveActivityKeys.relevance: relevance,
         LiveActivityKeys.alert: alert,
         LiveActivityKeys.dismissal: dismissal.toValue(),

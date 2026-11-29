@@ -1,6 +1,7 @@
 import 'dart:ui';
 
-import 'package:awesome_notifications/awesome_notifications.dart' show NOTIFICATION_ID;
+import 'package:awesome_notifications/awesome_notifications.dart'
+    show NOTIFICATION_ID;
 import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
 import 'package:awesome_notifications_fcm/src/fcm_definitions.dart';
 import 'package:awesome_notifications_fcm/src/isolates/silent_push_isolate_main.dart';
@@ -22,8 +23,8 @@ void main() {
 
   group('receiveSilentData', () {
     test('resolves the registered handler and delivers the data', () async {
-      final handle =
-          PluginUtilities.getCallbackHandle(topLevelSilentHandler)!.toRawHandle();
+      final handle = PluginUtilities.getCallbackHandle(topLevelSilentHandler)!
+          .toRawHandle();
 
       final handled = await receiveSilentData({
         SILENT_HANDLE: handle,
@@ -54,8 +55,8 @@ void main() {
     });
 
     test('delivers the data for a valid handle', () async {
-      final handle =
-          PluginUtilities.getCallbackHandle(topLevelSilentHandler)!.toRawHandle();
+      final handle = PluginUtilities.getCallbackHandle(topLevelSilentHandler)!
+          .toRawHandle();
       await channelMethodSilentCallbackHandle(
         MethodCall(CHANNEL_METHOD_SILENT_CALLBACK, {
           SILENT_HANDLE: handle,
@@ -83,8 +84,8 @@ void main() {
       expect(outgoing, contains(CHANNEL_METHOD_PUSH_NEXT_DATA));
 
       // A silent callback dispatched over the reverse channel is handled.
-      final handle =
-          PluginUtilities.getCallbackHandle(topLevelSilentHandler)!.toRawHandle();
+      final handle = PluginUtilities.getCallbackHandle(topLevelSilentHandler)!
+          .toRawHandle();
       await messenger.handlePlatformMessage(
         reverse.name,
         reverse.codec.encodeMethodCall(

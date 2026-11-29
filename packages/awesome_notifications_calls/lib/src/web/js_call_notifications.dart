@@ -39,7 +39,8 @@ class JsCallNotifications implements CallNotificationApi {
     final constructor = _constructor;
     if (constructor == null) return false;
     final permission = constructor.getProperty<JSAny?>('permission'.toJS);
-    return permission.isA<JSString>() && (permission as JSString).toDart == 'granted';
+    return permission.isA<JSString>() &&
+        (permission as JSString).toDart == 'granted';
   }
 
   @override
@@ -63,7 +64,8 @@ class JsCallNotifications implements CallNotificationApi {
     }.jsify();
     final _Notification notification;
     try {
-      notification = (constructor as JSFunction).callAsConstructor<_Notification>(title.toJS, options);
+      notification = (constructor as JSFunction)
+          .callAsConstructor<_Notification>(title.toJS, options);
     } catch (_) {
       // The browser refused it (no permission, an insecure page…).
       return;
