@@ -12,7 +12,8 @@ repo="${1:-$HOME/.m2/repository}"
 central="https://repo1.maven.org/maven2"
 group="org/robolectric/android-all-instrumented"
 
-# One per `@Config(sdk = [...])` level the tests use (Robolectric 4.14 / 4.16).
+# One per `@Config(sdk = [...])` level the tests use (Robolectric 4.14 / 4.16),
+# plus 15 (API 35): the default of Robolectric 4.14 for tests without one.
 for version in \
   7.1.0_r7-robolectric-r1-i7 \
   8.0.0_r4-robolectric-r1-i7 \
@@ -22,6 +23,7 @@ for version in \
   12.1-robolectric-8229987-i7 \
   13-robolectric-9030017-i7 \
   14-robolectric-10818077-i7 \
+  15-robolectric-12650502-i7 \
   16-robolectric-13921718-i7
 do
   dir="$repo/$group/$version"

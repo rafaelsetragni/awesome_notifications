@@ -76,8 +76,8 @@ jobs:
           disable_search: true
           files: packages/${{ matrix.package }}/coverage/lcov.info
 
-  # Downloads the Android SDK jars the Robolectric tests run on (9 jars, about
-  # 1.2 GB) once, into a cache every Android job restores. Without it each job
+  # Downloads the Android SDK jars the Robolectric tests run on (10 jars, about
+  # 1.4 GB) once, into a cache every Android job restores. Without it each job
   # fetched its own from Maven Central: 19 downloads, about 2.6 GB per run.
   # Maven Central is asked again only when the jar list in the script changes.
   robolectric-sdks:
