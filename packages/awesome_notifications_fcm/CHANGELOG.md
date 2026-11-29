@@ -1,3 +1,8 @@
+## 1.0.0-dev.4
+
+* The pub.dev screenshot is square, so the search thumbnail shows it whole.
+* Depends on `awesome_notifications: ^1.0.0-dev.4`.
+
 ## 1.0.0-dev.3
 
 * pub.dev shows a screenshot of the final notification on iOS and on Android.
