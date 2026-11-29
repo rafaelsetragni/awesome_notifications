@@ -1,3 +1,13 @@
+## 1.0.0-dev.5
+
+* Web: the core shows the browser's notifications while the app is open in a tab (JavaScript and WebAssembly):
+  * the permission prompt, `isNotificationAllowed` and the permission statuses (Alert and Sound; the rest is notSupported, as on desktop);
+  * title and body, the large icon, the big picture (also the large icon when there's none), the progress bar written into the body, silent channels, locked notifications kept on screen;
+  * the four events with the whole content: a tap on the body opens the app, closing it is a dismissal;
+  * dismiss / cancel by id, channel, group and all, the status bar list, and the badge.
+* Web: action buttons and taps with the tab closed are planned next (service worker).
+* The example runs in the browser.
+
 ## 1.0.0-dev.4
 
 * The pub.dev screenshot is square, so the search thumbnail shows it whole.
