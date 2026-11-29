@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names
 /// One of the predefined notification categories that best describes this Notification. May be used by the system for ranking and filtering.
 ///
 /// [Alarm] Alarm or timer.

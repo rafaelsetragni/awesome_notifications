@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names
 /// Determines the importance to show immeadetly the notification to the user
 /// [Default]: shows everywhere, makes noise, but does not visually intrude.
 /// [Higher]: shows everywhere, makes noise and peeks. May use full screen intents.

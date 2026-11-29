@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names
 /// Application life cycle at new notification change state
 enum NotificationLifeCycle {
   Foreground,

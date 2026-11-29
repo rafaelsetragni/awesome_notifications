@@ -1,7 +1,9 @@
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:awesome_notifications/src/models/model.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' show CupertinoDynamicColor;
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show MaterialColor, MaterialAccentColor;
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
 const String _dateFormatTimezone = "yyyy-MM-dd HH:mm:ss Z";
@@ -38,11 +40,11 @@ class AwesomeAssertUtils {
         break;
 
       case MaterialAccentColor:
-        value = Color((value as MaterialAccentColor).value);
+        value = Color((value as MaterialAccentColor).toARGB32());
         break;
 
       case CupertinoDynamicColor:
-        value = Color((value as CupertinoDynamicColor).value);
+        value = Color((value as CupertinoDynamicColor).toARGB32());
         break;
     }
 
@@ -135,11 +137,11 @@ class AwesomeAssertUtils {
             break;
 
           case MaterialAccentColor:
-            value = Color((value as MaterialAccentColor).value);
+            value = Color((value as MaterialAccentColor).toARGB32());
             break;
 
           case CupertinoDynamicColor:
-            value = Color((value as CupertinoDynamicColor).value);
+            value = Color((value as CupertinoDynamicColor).toARGB32());
             break;
         }
         break;
@@ -204,7 +206,9 @@ class AwesomeAssertUtils {
       String enumValue, List<T> values, T? defaultValue) {
     for (final enumerator in values) {
       if (AwesomeAssertUtils.toSimpleEnumString(enumerator)!.toLowerCase() ==
-          enumValue.toLowerCase()) return enumerator;
+          enumValue.toLowerCase()) {
+        return enumerator;
+      }
     }
     return defaultValue;
   }

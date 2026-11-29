@@ -1,13 +1,12 @@
 import 'package:awesome_notifications/src/enumerators/media_source.dart';
 import 'package:awesome_notifications/src/utils/resource_image.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 // File-backed images depend on dart:io, which is unavailable on the web. The
 // conditional import swaps in a web stub (loadFileImage -> null) so the core
 // stays web-safe without duplicating this whole class per platform.
 import 'package:awesome_notifications/src/utils/image_file_loader.dart'
-    if (dart.library.html)
-        'package:awesome_notifications/src/utils/image_file_loader_web.dart';
+    if (dart.library.js_interop) 'package:awesome_notifications/src/utils/image_file_loader_web.dart';
 
 /// Resolves notification media paths (asset/file/network/resource) into Flutter
 /// [ImageProvider]s. This is the only media helper the core needs; audio and
@@ -62,7 +61,8 @@ class AwesomeBitmapUtils {
   ImageProvider? getFromMediaFile(String mediaPath) =>
       loadFileImage(cleanMediaPath(mediaPath));
 
-  ImageProvider getFromMediaNetwork(String mediaPath) => NetworkImage(mediaPath);
+  ImageProvider getFromMediaNetwork(String mediaPath) =>
+      NetworkImage(mediaPath);
 
   ImageProvider getFromMediaResource(String mediaPath) =>
       ResourceImage(mediaPath);

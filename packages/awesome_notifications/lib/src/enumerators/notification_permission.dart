@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names
 /// Constants for requesting authorization to interact with the user thought notifications
 /// [Alert] Alerts are notifications with high priority that pops up on the user screen. Notifications with normal priority only shows the icon on status bar.
 /// [Sound] Sound allows the ability to play sounds for new displayed notifications. The notification sounds are limited to a few seconds and if you pretend to play a sound for more time, you must consider to play a background sound to do it simultaneously with the notification.

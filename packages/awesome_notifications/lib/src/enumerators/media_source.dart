@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names
 /// A reference to where load the media (Image or Sound) to build a notification.
 /// There's 4 media types available:
 ///

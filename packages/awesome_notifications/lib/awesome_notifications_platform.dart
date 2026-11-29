@@ -1,7 +1,5 @@
-import 'dart:io';
-
 import 'package:awesome_notifications/i_awesome_notifications.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'awesome_notifications_empty.dart';
@@ -17,7 +15,10 @@ abstract class AwesomeNotificationsPlatform extends PlatformInterface
   static AwesomeNotificationsPlatform? _instance;
 
   @visibleForTesting
-  static String operatingSystem = Platform.operatingSystem;
+  // From `defaultTargetPlatform`, not `dart:io`'s `Platform`, so this file
+  // also compiles for the web (WASM included). Same values: android, ios,
+  // macos, windows, linux, fuchsia.
+  static String operatingSystem = defaultTargetPlatform.name.toLowerCase();
 
   /// The default instance of [AwesomeNotificationsPlatform] to use.
   ///
