@@ -1,3 +1,8 @@
+## 1.0.0-dev.5
+
+* iOS: validated on a real device, now listed as supported.
+* Depends on `awesome_notifications: ^1.0.0-dev.5`, which shows notifications on the web.
+
 ## 1.0.0-dev.4
 
 * The pub.dev screenshot is square, so the search thumbnail shows it whole.
