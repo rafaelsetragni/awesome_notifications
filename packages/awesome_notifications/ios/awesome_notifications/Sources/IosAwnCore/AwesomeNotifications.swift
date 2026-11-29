@@ -423,6 +423,20 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         center.removeDeliveredNotifications(withIdentifiers: identifiers)
     }
 
+    /// The ids of the app's notifications shown in Notification Center (as
+    /// Android's status bar); answered on the main thread.
+    public func activeIdsOnStatusBar(completion: @escaping ([Int]) -> Void) {
+        center.getDeliveredNotifications { delivered in
+            let ids = delivered.compactMap { Int($0.request.identifier) }
+            DispatchQueue.main.async { completion(ids) }
+        }
+    }
+
+    /// Whether the notification [id] is shown in Notification Center.
+    public func isActiveOnStatusBar(id: Int, completion: @escaping (Bool) -> Void) {
+        activeIdsOnStatusBar { completion($0.contains(id)) }
+    }
+
     public func dismissAllNotifications() {
         NotificationRemovalRegistry.shared.notify(.all, cancel: false)
         displayedTracker.forgetAll()

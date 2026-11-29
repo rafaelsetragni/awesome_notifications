@@ -294,6 +294,14 @@ void AwesomeNotifications::cancelByGroupKey(const std::string& key) {
   cancelIds(store_->idsWhereContent(defs::NOTIFICATION_GROUP_KEY, key));
 }
 
+std::vector<int64_t> AwesomeNotifications::activeIdsOnStatusBar() {
+  return presenter_->deliveredIds();
+}
+
+bool AwesomeNotifications::isActiveOnStatusBar(int64_t id) {
+  return contains(presenter_->deliveredIds(), id);
+}
+
 void AwesomeNotifications::dismissAll() {
   auto known = store_->ids();
   presenter_->removeAllDelivered();

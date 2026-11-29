@@ -151,6 +151,10 @@ abstract class CompatApi {
   Future<void> cancelAll();
   Future<void> dismiss(int id);
 
+  /// `isNotificationActiveOnStatusBar` / `getAllActiveNotificationIdsOnStatusBar`.
+  Future<bool> isActiveOnStatusBar(int id);
+  Future<List<int>> activeIdsOnStatusBar();
+
   /// `getPermissionStatusList` (0.12.1), as permission name → status name.
   Future<Map<String, String>> permissionStatuses(List<String> permissions);
 }
@@ -236,9 +240,9 @@ void defineCompatTests(CompatApi api) {
         reason: 'run the suite with the device in $deviceTimeZone (run_compat.sh)');
     await api.initialize();
     // The runner script grants the notification permission right after the
-    // app is installed; wait for it instead of prompting. macOS can't be
-    // pre-granted: ask once (the answer persists for the app).
-    if (Platform.isMacOS && !await api.isNotificationAllowed()) {
+    // app is installed; wait for it instead of prompting. macOS and a real
+    // iPhone can't be pre-granted: ask once (the answer persists for the app).
+    if ((Platform.isMacOS || Platform.isIOS) && !await api.isNotificationAllowed()) {
       await api.requestPermission();
     }
     for (var i = 0; i < 60 && !await api.isNotificationAllowed(); i++) {
@@ -484,6 +488,23 @@ void defineCompatTests(CompatApi api) {
       await api.dismiss(id);
       // Nothing to observe but that dismiss completes without an exception.
       expect(true, isTrue);
+    });
+  });
+
+  group('status bar', () {
+    test('a displayed notification is active until dismissed', () async {
+      final id = _id();
+      await _displayedEvent(api, NotificationSpec(id: id, body: 'status bar $id'));
+      final shown = await _outcome(() => api.isActiveOnStatusBar(id));
+      final listed = await _outcome(() async => (await api.activeIdsOnStatusBar()).contains(id));
+      await api.dismiss(id);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final gone = await _outcome(() => api.isActiveOnStatusBar(id));
+      // 0.12 always threw: Android hit a NullPointerException in its
+      // StatusBarManager (a null Context) and iOS had no native method. 1.0
+      // answers on every platform: a deliberate fix, approved 2026-11-28.
+      expect('$shown $listed $gone',
+          api.name.contains('0.12') ? 'exception exception exception' : 'true true false');
     });
   });
 

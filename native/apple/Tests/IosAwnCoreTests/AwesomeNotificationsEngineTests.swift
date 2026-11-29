@@ -759,6 +759,23 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
         XCTAssertNil(call("getInitialAction", true))
     }
 
+    func testRouterAnswersTheNotificationsInNotificationCenter() {
+        seedCenter()
+        XCTAssertEqual(call("isNotificationActive", 71) as? Bool, true)
+        XCTAssertEqual(call("isNotificationActive", "72") as? Bool, true)
+        XCTAssertEqual(call("isNotificationActive", 73) as? Bool, false, "pending isn't shown")
+        XCTAssertEqual(Set(call("getAllActiveNotificationIds") as? [Int] ?? []), [70, 71, 72],
+                       "a foreign (non-numeric) identifier is left out")
+
+        fake.delivered = []
+        XCTAssertEqual(call("isNotificationActive", 71) as? Bool, false)
+        XCTAssertEqual(call("getAllActiveNotificationIds") as? [Int], [])
+
+        let missing = call("isNotificationActive", nil) as? AwesomeNotificationsException
+        XCTAssertEqual(missing?.code, AwesomeNotificationsException.CODE_MISSING_ARGUMENTS)
+        XCTAssertEqual(missing?.message, "Id is required")
+    }
+
     func testRouterRemovals() {
         XCTAssertEqual(call("dismissNotification", 90) as? Bool, true)
         XCTAssertEqual(call("cancelNotification", "91") as? Bool, true)

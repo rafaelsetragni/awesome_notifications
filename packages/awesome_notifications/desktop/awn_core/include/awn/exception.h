@@ -28,6 +28,7 @@ class AWN_API AwesomeNotificationsException : public std::runtime_error {
 /// The exception codes of 0.12 (ExceptionCode), shared by the decorators.
 namespace exception_code {
 inline constexpr const char* INVALID_ARGUMENTS = "INVALID_ARGUMENTS";
+inline constexpr const char* MISSING_ARGUMENTS = "MISSING_ARGUMENTS";
 inline constexpr const char* INSUFFICIENT_PERMISSIONS = "INSUFFICIENT_PERMISSIONS";
 inline constexpr const char* UNKNOWN_EXCEPTION = "UNKNOWN_EXCEPTION";
 inline constexpr const char* DETAILED_INVALID_ARGUMENTS = "arguments.invalid";

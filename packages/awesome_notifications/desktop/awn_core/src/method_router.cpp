@@ -1,6 +1,7 @@
 #include "awn/method_router.h"
 
 #include "awn/definitions.h"
+#include "awn/exception.h"
 
 namespace awn {
 
@@ -102,6 +103,19 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
   } else if (method == "cancelNotificationsByGroupKey") {
     if (auto key = arguments.asString()) core_.cancelByGroupKey(*key);
     result(Value(true));
+  } else if (method == "isNotificationActive") {
+    if (auto id = arguments.asInt()) {
+      result(Value(core_.isActiveOnStatusBar(*id)));
+    } else if (error) {
+      error(exception_code::MISSING_ARGUMENTS, "Id is required",
+            Value(exception_code::DETAILED_REQUIRED_ARGUMENTS));
+    } else {
+      result(Value(false));
+    }
+  } else if (method == "getAllActiveNotificationIds") {
+    ValueList ids;
+    for (auto id : core_.activeIdsOnStatusBar()) ids.emplace_back(id);
+    result(Value(std::move(ids)));
   } else if (method == "dismissAllNotifications") {
     core_.dismissAll();
     result(Value(true));

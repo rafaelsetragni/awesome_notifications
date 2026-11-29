@@ -87,6 +87,11 @@ class AWN_API AwesomeNotifications {
   void dismissAll();
   void cancelAll();
 
+  /// The ids of the app's notifications the OS shows (Action Center on
+  /// Windows), as Android's status bar.
+  std::vector<int64_t> activeIdsOnStatusBar();
+  bool isActiveOnStatusBar(int64_t id);
+
   /// Observes the notifications removed by the dismiss / cancel calls above
   /// (every variant): a decorator that delivers a notification itself
   /// (`BuiltNotification::deliver`, e.g. a system media session) releases what

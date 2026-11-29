@@ -144,6 +144,12 @@ class V1Api implements CompatApi {
   Future<void> dismiss(int id) => _awn.dismiss(id);
 
   @override
+  Future<bool> isActiveOnStatusBar(int id) => _awn.isNotificationActiveOnStatusBar(id: id);
+
+  @override
+  Future<List<int>> activeIdsOnStatusBar() => _awn.getAllActiveNotificationIdsOnStatusBar();
+
+  @override
   Future<Map<String, String>> permissionStatuses(List<String> permissions) async {
     final statuses = await _awn.getPermissionStatusList(
         channelKey: compatChannelKey,

@@ -194,6 +194,14 @@ class AwesomeNotifications(
         }
     }
 
+    /** Whether the app's notification [id] is shown in the status bar (0.12.1). */
+    fun isActiveOnStatusBar(id: Int): Boolean =
+        notificationManager().activeNotifications.any { it.id == id }
+
+    /** The ids of the app's notifications shown in the status bar (0.12.1). */
+    fun activeIdsOnStatusBar(): List<Int> =
+        notificationManager().activeNotifications.map { it.id }
+
     private fun notificationManager(): NotificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
