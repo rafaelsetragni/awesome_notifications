@@ -1,3 +1,11 @@
+## 1.0.0-dev.3
+
+* pub.dev shows a screenshot of the final notification on iOS and on Android.
+* README: the iOS Notification Service Extension and App Group steps show the Xcode screenshots again, as in 0.12, and a new section shows how to send a push from the Firebase console.
+* Depends on `awesome_notifications: ^1.0.0-dev.3`, compatible with WebAssembly.
+* The README opens with the key features and the whole package family.
+* Code formatted for the current Dart formatter, with no analyzer warnings.
+
 ## 1.0.0-dev.2
 
 * Android: every push goes through the plugin again (as 0.12), also one with a `notification` block while the app is in background or killed, so the four events carry its `data` as the payload.

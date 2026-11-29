@@ -1,3 +1,9 @@
+## 1.0.0-dev.3
+
+* pub.dev shows a screenshot of the final notification on iOS and on Android.
+* Depends on `awesome_notifications: ^1.0.0-dev.3`, compatible with WebAssembly.
+* The README opens with the key features and the whole package family.
+
 ## 1.0.0-dev.2
 
 * Depends on `awesome_notifications: ^1.0.0-dev.2`, with the event delivery fixes below.

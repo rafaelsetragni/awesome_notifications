@@ -1,3 +1,11 @@
+## 1.0.0-dev.3
+
+* pub.dev shows a screenshot of the final notification on iOS and on Android.
+* Web: compatible with WebAssembly (`flutter build web --wasm`). The web build no longer reaches `dart:io`.
+* No analyzer warnings with the current Flutter: the deprecated `material` / `cupertino` imports and `Color.value` were replaced, with the same values.
+* The example runs on the Web.
+* Every add-on README lists the whole package family, after its key features.
+
 ## 1.0.0-dev.2
 
 * The four notification events (created, displayed, action, dismissed) reach the app with the full payload in every app state, as in 0.12:
