@@ -115,7 +115,9 @@ class NotificationBuilderTest {
 
     @Test fun registerDismissedStamps() {
         val out = builder.registerDismissedEvent(emptyMap(), NotificationLifeCycle.Foreground)
-        assertEquals("Foreground", out[Definitions.NOTIFICATION_ACTION_LIFECYCLE])
+        // 0.12: the dismissal's own lifecycle, not the action's.
+        assertEquals("Foreground", out[Definitions.NOTIFICATION_DISMISSED_LIFECYCLE])
+        assertEquals(null, out[Definitions.NOTIFICATION_ACTION_LIFECYCLE])
         assertNotNull(out[Definitions.NOTIFICATION_DISMISSED_DATE])
     }
 

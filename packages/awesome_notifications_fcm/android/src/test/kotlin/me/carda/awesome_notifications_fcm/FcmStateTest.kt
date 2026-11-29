@@ -126,10 +126,19 @@ class FcmStateTest {
         shadowOf(am).setProcesses(processes)
     }
 
-    @Test fun aForegroundOrVisibleProcessIsForeground() {
+    /** An app listening: its main isolate initialized the plugin. */
+    private val app = object : me.carda.android_awn_core.AwesomeEventListener {
+        override fun onNewAwesomeEvent(eventType: String, content: Map<String, Any?>) {}
+    }
+
+    private fun <T> listening(block: () -> T): T {
+        me.carda.android_awn_core.AwesomeEventsReceiver.subscribe(app)
+        try { return block() } finally { me.carda.android_awn_core.AwesomeEventsReceiver.unsubscribe(app) }
+    }
+
+    @Test fun aVisibleListeningAppIsForeground() = listening {
         for (importance in listOf(
             ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND,
-            ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE,
             ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
         )) {
             setImportance(importance)
@@ -137,22 +146,28 @@ class FcmStateTest {
         }
     }
 
-    @Test fun aLiveBackgroundProcessIsBackground() {
-        setImportance(ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED)
-        assertEquals(NotificationLifeCycle.Background, FcmLifecycle.current(context))
-    }
-
-    @Test fun noProcessRecordIsTerminated() {
+    @Test fun aListeningAppNotVisibleIsBackground() = listening {
+        for (importance in listOf(
+            ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED,
+            ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE
+        )) {
+            setImportance(importance)
+            assertEquals(NotificationLifeCycle.Background, FcmLifecycle.current(context))
+        }
+        // Without a process record or ActivityManager it is still running.
         setImportance(null)
-        assertEquals(NotificationLifeCycle.Terminated, FcmLifecycle.current(context))
-        setImportance(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND, pid = -1)
-        assertEquals(NotificationLifeCycle.Terminated, FcmLifecycle.current(context))
-    }
-
-    @Test fun noActivityManagerIsTerminated() {
+        assertEquals(NotificationLifeCycle.Background, FcmLifecycle.current(context))
         val noServices = object : ContextWrapper(context) {
             override fun getSystemService(name: String): Any? = null
         }
-        assertEquals(NotificationLifeCycle.Terminated, FcmLifecycle.current(noServices))
+        assertEquals(NotificationLifeCycle.Background, FcmLifecycle.current(noServices))
+    }
+
+    @Test fun withoutAnAppListeningItIsTerminated() {
+        // 0.12: a push that started the process with the app killed.
+        setImportance(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND)
+        assertEquals(NotificationLifeCycle.Terminated, FcmLifecycle.current(context))
+        setImportance(ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED)
+        assertEquals(NotificationLifeCycle.Terminated, FcmLifecycle.current(context))
     }
 }

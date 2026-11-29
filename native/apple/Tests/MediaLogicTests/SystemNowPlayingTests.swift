@@ -181,6 +181,9 @@ final class SystemNowPlayingTests: XCTestCase {
     }
 
     func testTheDefaultSessionsUseTheSystemAndTheCore() {
+        // The app set its listeners: events are delivered, not kept.
+        _ = LostEventsManager.shared.takeAll()
+        AwesomeNotifications.shared.setEventHandles(actionHandle: 1)
         final class Recorder: AwesomeEventListener {
             var events: [(String, [String: Any])] = []
             func onNewAwesomeEvent(eventType: String, content: [String: Any]) {

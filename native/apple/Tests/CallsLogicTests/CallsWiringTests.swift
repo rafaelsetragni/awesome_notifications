@@ -84,6 +84,9 @@ final class CallsWiringTests: XCTestCase {
         let recorder = EventRecorder()
         AwesomeEventsReceiver.shared.subscribe(listener: recorder)
         defer { AwesomeEventsReceiver.shared.unsubscribe(listener: recorder) }
+        // The app set its listeners: events are delivered, not kept.
+        _ = LostEventsManager.shared.takeAll()
+        AwesomeNotifications.shared.setEventHandles(actionHandle: 1)
 
         let prepared = try XCTUnwrap(CallNotifications.prepare(model(401, callMap("wired"))))
         manager.apply(prepared)

@@ -98,13 +98,16 @@ class AwesomeNotifications(
                         NotificationManagerCompat.from(context)
                             .notify(outcome.id, outcome.notification)
                         val content = builder.contentMap(outcome.model)
+                        val lifeCycle = AppLifeCycle.current(context)
                         AwesomeEventsReceiver.notifyAwesomeEvent(
                             Definitions.EVENT_NOTIFICATION_CREATED,
-                            builder.registerCreatedEvent(content, NotificationLifeCycle.Foreground)
+                            builder.registerCreatedEvent(content, lifeCycle),
+                            context
                         )
                         AwesomeEventsReceiver.notifyAwesomeEvent(
                             Definitions.EVENT_NOTIFICATION_DISPLAYED,
-                            builder.registerDisplayedEvent(content, NotificationLifeCycle.Foreground)
+                            builder.registerDisplayedEvent(content, lifeCycle),
+                            context
                         )
                         true
                     }

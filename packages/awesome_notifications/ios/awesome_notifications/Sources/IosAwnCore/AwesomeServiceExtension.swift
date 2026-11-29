@@ -127,6 +127,13 @@ open class AwesomeServiceExtension: UNNotificationServiceExtension {
             if let category = builder.actionCategory(forModel: built.model) {
                 registerCategory(category)
             }
+            // No app to tell here: the app delivers these once it listens (0.12).
+            let content = builder.contentMap(fromModel: built.model)
+            LostEventsManager.shared.save(
+                eventType: Definitions.EVENT_NOTIFICATION_CREATED,
+                content: builder.registerCreatedEvent(content, lifeCycle: .terminated))
+            LostEventsManager.shared.save(
+                eventType: Definitions.EVENT_NOTIFICATION_DISPLAYED, content: content)
             return built.content
         } catch let exception as AwesomeNotificationsException {
             NSLog("[AwesomeNotifications] service extension: %@ (%@)",

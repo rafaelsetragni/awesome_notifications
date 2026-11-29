@@ -56,6 +56,8 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
   @objc private func appDidBecomeActive() {
     DispatchQueue.main.async {
       AwesomeNotifications.shared.finishLaunching()
+      // Pushes a service extension showed while the app was away (0.12).
+      AwesomeNotifications.shared.recoverLostEvents()
     }
   }
 

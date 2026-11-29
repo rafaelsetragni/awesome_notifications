@@ -56,6 +56,8 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
     AppLifeCycle.current = .foreground
     DispatchQueue.main.async {
       AwesomeNotifications.shared.finishLaunching()
+      // Pushes the extension showed while the app was away (0.12).
+      AwesomeNotifications.shared.recoverLostEvents()
     }
   }
 

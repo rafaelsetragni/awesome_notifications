@@ -121,7 +121,8 @@ ValueMap NotificationBuilder::registerDismissedEvent(const ValueMap& eventConten
                                                      LifeCycle lifeCycle) {
   ValueMap map = eventContent;
   map[defs::NOTIFICATION_DISMISSED_DATE] = DateUtils::nowUtc();
-  map[defs::NOTIFICATION_ACTION_LIFECYCLE] = toWire(lifeCycle);
+  // 0.12: a dismissal fills its own lifecycle (dismissedLifeCycle).
+  map[defs::NOTIFICATION_DISMISSED_LIFECYCLE] = toWire(lifeCycle);
   return map;
 }
 

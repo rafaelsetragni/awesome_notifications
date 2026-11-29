@@ -11,24 +11,46 @@ public final class ChannelManager {
 
     private let lock = NSLock()
     private var channels: [String: [String: Any]] = [:]
+    private var loaded = false
+    private static let key = "awn.channels"
 
-    /// Registers (or replaces) a channel by its `channelKey`.
+    /// Registers (or replaces) a channel by its `channelKey`. Kept in the App
+    /// Group, so the Notification Service Extension builds a push with it too.
     public func setChannel(_ channel: [String: Any]) {
         guard let key = channel[Definitions.NOTIFICATION_CHANNEL_KEY] as? String else { return }
         lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
         channels[key] = channel
+        AwesomeAppGroup.shared.set(channels, forKey: Self.key)
     }
 
     /// The channel registered with [key], or nil.
     public func channel(forKey key: String?) -> [String: Any]? {
         guard let key = key else { return nil }
         lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
         return channels[key]
+    }
+
+    /// The channels the app stored (another process, e.g. the extension, sees
+    /// them only there).
+    private func loadIfNeeded() {
+        // An extension rereads them: the app may have changed them meanwhile.
+        if loaded && !AwesomeAppGroup.shared.isExtension { return }
+        loaded = true
+        let stored = AwesomeAppGroup.shared.value(forKey: Self.key) as? [String: [String: Any]] ?? [:]
+        if AwesomeAppGroup.shared.isExtension {
+            channels = stored
+        } else {
+            channels.merge(stored) { current, _ in current }
+        }
     }
 
     /// Test-only: forgets every channel.
     func clearForTest() {
         lock.lock(); defer { lock.unlock() }
         channels.removeAll()
+        loaded = false
+        AwesomeAppGroup.shared.remove(forKey: Self.key)
     }
 }

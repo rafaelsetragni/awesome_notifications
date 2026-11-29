@@ -93,6 +93,7 @@ object Definitions {
     const val NOTIFICATION_DISPLAYED_DATE = "displayedDate"
     const val NOTIFICATION_ACTION_DATE = "actionDate"
     const val NOTIFICATION_DISMISSED_DATE = "dismissedDate"
+    const val NOTIFICATION_DISMISSED_LIFECYCLE = "dismissedLifeCycle"
 
     // Event method names sent back to Dart.
     const val EVENT_NOTIFICATION_CREATED = "notificationCreated"
