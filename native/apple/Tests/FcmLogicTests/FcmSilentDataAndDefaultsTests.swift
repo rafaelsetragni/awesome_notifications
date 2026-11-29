@@ -21,6 +21,10 @@ final class FcmSilentDataAndDefaultsTests: XCTestCase {
             Definitions.NOTIFICATION_CREATED_LIFECYCLE: "Background",
             FcmDefinitions.SILENT_HANDLE: "123",
             FcmDefinitions.APS: ["content-available": 1],
+            // FCM's own keys, stripped from the data on Android.
+            "gcm.message_id": "1700000000000000",
+            "google.c.sender.id": "123456789",
+            "fcm_options": ["image": "https://example.com/i.png"],
             "orderId": "9",
             "nested": ["a": 1]
         ])

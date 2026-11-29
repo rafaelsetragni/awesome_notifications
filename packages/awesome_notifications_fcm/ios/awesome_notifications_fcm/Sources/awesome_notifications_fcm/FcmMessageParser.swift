@@ -119,15 +119,17 @@ final class FcmMessageParser {
         return content
     }
 
-    /// `aps` and the awesome sections — whole (structured) or dot-flattened.
+    /// `aps`, FCM's own keys and the awesome sections — whole (structured) or
+    /// dot-flattened — so the payload matches the Android one.
     private func isReservedKey(_ key: String) -> Bool {
-        if key == FcmDefinitions.APS { return true }
+        if FcmDefinitions.isTransportKey(key) { return true }
         let root = key.split(separator: ".", maxSplits: 1).first.map(String.init) ?? key
         return root == FcmDefinitions.MODEL_CONTENT ||
             root == FcmDefinitions.MODEL_SCHEDULE ||
             root == FcmDefinitions.MODEL_BUTTONS ||
             root == FcmDefinitions.MODEL_LOCALIZATIONS ||
             root == FcmDefinitions.MODEL_CONVERSATION ||
+            root == FcmDefinitions.MODEL_CALL ||
             root == FcmDefinitions.MODEL_ANDROID ||
             root == FcmDefinitions.MODEL_IOS
     }

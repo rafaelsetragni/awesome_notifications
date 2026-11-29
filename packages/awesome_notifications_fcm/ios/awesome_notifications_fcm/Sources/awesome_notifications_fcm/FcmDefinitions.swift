@@ -38,6 +38,8 @@ enum FcmDefinitions {
     static let MODEL_LOCALIZATIONS = "localizations"
     /// The chat block (awesome_notifications_chat).
     static let MODEL_CONVERSATION = "conversation"
+    /// The call block (awesome_notifications_calls), read on Android only.
+    static let MODEL_CALL = "call"
     static let MODEL_ANDROID = "Android"
     static let MODEL_IOS = "iOS"
 
@@ -47,6 +49,16 @@ enum FcmDefinitions {
     static let APS = "aps"
     /// The id FCM gives every message (in the push's userInfo).
     static let GCM_MESSAGE_ID = "gcm.message_id"
+    /// FCM's own keys in the push's userInfo: `gcm.*`, `google.c.*` and
+    /// `fcm_options`. The Android SDK strips them from the message data, so
+    /// they are left out of the payload here too.
+    static let FCM_KEY_PREFIXES = ["gcm.", "google."]
+    static let FCM_OPTIONS = "fcm_options"
+
+    /// Whether [key] belongs to the push transport (APNs / FCM), not the sender's data.
+    static func isTransportKey(_ key: String) -> Bool {
+        key == APS || key == FCM_OPTIONS || FCM_KEY_PREFIXES.contains(where: { key.hasPrefix($0) })
+    }
     static let APS_ALERT = "alert"
     static let APS_TITLE = "title"
     static let APS_BODY = "body"

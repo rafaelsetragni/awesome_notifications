@@ -51,6 +51,29 @@ final class FcmMessageParserTests: XCTestCase {
         XCTAssertEqual((model[Definitions.NOTIFICATION_BUTTONS] as? [Any])?.count, 2)
     }
 
+    func testAPlainPushCarriesOnlyTheSendersDataAsOnAndroid() {
+        // A plain FCM message: the Android SDK strips FCM's own keys from the
+        // data, so the iOS payload must hold only the sender's keys too.
+        let model = build([
+            "aps": ["alert": ["title": "Title", "body": "Body"], "mutable-content": 1],
+            "gcm.message_id": "1700000000000000",
+            "google.c.a.e": "1",
+            "google.c.sender.id": "123456789",
+            "google.c.fid": "fid",
+            "fcm_options": ["image": "https://example.com/i.png"],
+            "call": "{\"id\":\"c1\"}",
+            "message_id": "flow_42",
+            "screen": "home"
+        ])
+        let c = content(model)
+        XCTAssertEqual(c[Definitions.NOTIFICATION_TITLE] as? String, "Title")
+        XCTAssertEqual(c[Definitions.NOTIFICATION_BODY] as? String, "Body")
+        XCTAssertEqual(
+            c[Definitions.NOTIFICATION_PAYLOAD] as? [String: String],
+            ["message_id": "flow_42", "screen": "home"]
+        )
+    }
+
     func testStructuredPayloadStillWorks() {
         let model = build([
             "content": "{\"id\":3,\"channelKey\":\"push\",\"bigPicture\":\"https://example.com/big.jpg\"}",
