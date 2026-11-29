@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/icons/awesome_notifications_fcm.png" width="40" height="40" align="top" alt=""> awesome_notifications_fcm
+# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/icons/awesome_notifications_fcm.png" width="40" height="40" align="top" alt=""> awesome_notifications_fcm
 
 ![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/30bf59533a2d324f2de0ded285511bef6ede2e98/assets/readme/awesome-notifications-banner.jpg)
 
@@ -20,7 +20,7 @@ Firebase message into a core notification and hands it to `createNotification`
 natively, so `onNotificationCreated` / `onActionReceived` fire exactly as they do
 for local notifications. The core stays push‑agnostic.
 
-![A Firebase push on the iOS lock screen, the app and the Android notification shade](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/awesome-notifications-fcm.jpg)
+![A Firebase push on the iOS lock screen, the app and the Android notification shade](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-fcm.jpg)
 
 *A Firebase push displayed by the Awesome Notifications engine on the iOS lock screen (left)
 and in the Android notification shade (right), next to the example app (center).*

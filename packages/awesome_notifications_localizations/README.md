@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/icons/awesome_notifications_localizations.png" width="40" height="40" align="top" alt=""> awesome_notifications_localizations
+# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/icons/awesome_notifications_localizations.png" width="40" height="40" align="top" alt=""> awesome_notifications_localizations
 
 ![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/30bf59533a2d324f2de0ded285511bef6ede2e98/assets/readme/awesome-notifications-banner.jpg)
 
@@ -17,7 +17,7 @@ Show your notifications in the user's language: translate the title, body,
 summary, large icon, big picture and action button labels — all from a single
 `createNotification` call.
 
-![The same notification in German on iOS and in Chinese on Android](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/awesome-notifications-localizations.jpg)
+![The same notification in German on iOS and in Chinese on Android](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-localizations.jpg)
 
 *The same notification, declared once in the example app (center), shown in German on iOS
 (left) and in Chinese on Android (right), with its picture and buttons translated too.*

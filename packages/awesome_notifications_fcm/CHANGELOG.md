@@ -1,3 +1,11 @@
+## 1.0.0-dev.2
+
+* Android: every push goes through the plugin again (as 0.12), also one with a `notification` block while the app is in background or killed, so the four events carry its `data` as the payload.
+* iOS: the payload holds only the sender's data (FCM's own `gcm.*` / `google.c.*` keys are left out), as on Android.
+* iOS: the Notification Service Extension is a required setup step, documented step by step in the README; the example ships one.
+* Depends on `awesome_notifications: ^1.0.0-dev.2`, with the event delivery fixes below.
+* The README shows the example app's icon, the community badges and a showcase image from real devices; its images load from a fixed commit, so they show on pub.dev.
+
 ## 1.0.0-dev.1
 
 * firebase_core ^5.2.0: Firebase Apple SDK 13 (macOS 11+ with Swift Package Manager) and Firebase Android BoM 35.2.0.

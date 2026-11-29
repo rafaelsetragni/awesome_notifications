@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/icons/awesome_notifications_chat.png" width="40" height="40" align="top" alt=""> awesome_notifications_chat
+# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/icons/awesome_notifications_chat.png" width="40" height="40" align="top" alt=""> awesome_notifications_chat
 
 ![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/30bf59533a2d324f2de0ded285511bef6ede2e98/assets/readme/awesome-notifications-banner.jpg)
 
@@ -21,7 +21,7 @@ notification. You describe the people of a conversation once, in Dart, and the
 package turns them into an `androidx.core.app.Person` on Android and an `INPerson`
 on iOS and macOS.
 
-![Ana's message on the iOS lock screen, in the app and as Android conversations](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/awesome-notifications-chat.jpg)
+![Ana's message on the iOS lock screen, in the app and as Android conversations](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-chat.jpg)
 
 *The example app (center), Ana's message as an iOS communication notification (left) and as
 Android conversations, direct and in a group, with an inline reply (right).*
