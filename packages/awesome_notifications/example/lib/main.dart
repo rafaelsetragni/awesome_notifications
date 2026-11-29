@@ -10,6 +10,7 @@
 import 'dart:io';
 
 import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
@@ -87,10 +88,12 @@ class NotificationController {
   static Future<void> handleInitialAction() async {
     final ReceivedAction? action = await AwesomeNotifications()
         .getInitialNotificationAction(removeFromActionEvents: true);
-    debugPrint('getInitialNotificationAction -> '
-        '${action == null ? 'null (no launch action)' : 'id=${action.id} '
-            'channelKey=${action.channelKey} '
-            'buttonKeyPressed=${action.buttonKeyPressed}'}');
+    debugPrint(
+      'getInitialNotificationAction -> '
+      '${action == null ? 'null (no launch action)' : 'id=${action.id} '
+                'channelKey=${action.channelKey} '
+                'buttonKeyPressed=${action.buttonKeyPressed}'}',
+    );
     if (action == null) return;
     navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => NotificationPage(action: action)),
@@ -102,13 +105,15 @@ class NotificationController {
 
   @pragma('vm:entry-point')
   static Future<void> onNotificationCreatedMethod(
-      ReceivedNotification received) async {
+    ReceivedNotification received,
+  ) async {
     _showEventSnackBar('Created #${received.id}', Colors.green);
   }
 
   @pragma('vm:entry-point')
   static Future<void> onNotificationDisplayedMethod(
-      ReceivedNotification received) async {
+    ReceivedNotification received,
+  ) async {
     _showEventSnackBar('Displayed #${received.id}', Colors.blue);
   }
 
@@ -124,7 +129,8 @@ class NotificationController {
 
   @pragma('vm:entry-point')
   static Future<void> onDismissActionReceivedMethod(
-      ReceivedAction action) async {
+    ReceivedAction action,
+  ) async {
     _showEventSnackBar('Dismissed #${action.id}', Colors.red);
   }
 
@@ -269,6 +275,15 @@ class NotificationController {
   // Local file (file://) — download an image to a temp file first, using only
   // dart:io (no extra dependencies), then show it from disk.
   static Future<void> createImageFromFile() async {
+    // A browser has no file system: a page can't save the image nor read a
+    // file:// path.
+    if (kIsWeb) {
+      _showEventSnackBar(
+        'Files on disk aren\'t available on the web',
+        Colors.grey,
+      );
+      return;
+    }
     if (!await _ensureAllowed()) return;
     final filePath = '${Directory.systemTemp.path}/awesome_bigpicture.jpg';
     final request = await HttpClient().getUrl(Uri.parse(_networkImage));
@@ -369,10 +384,7 @@ class MyApp extends StatelessWidget {
       title: 'Awesome Notifications - Simple Example',
       navigatorKey: NotificationController.navigatorKey,
       scaffoldMessengerKey: NotificationController.scaffoldMessengerKey,
-      theme: ThemeData(
-        colorSchemeSeed: mainColor,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorSchemeSeed: mainColor, useMaterial3: true),
       // Show a simple splash until the plugin finished initializing.
       home: FutureBuilder<bool>(
         future: awesomeNotificationsInitialization,
@@ -454,15 +466,15 @@ class _HomePageState extends State<HomePage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                _allowed
-                    ? Icons.notifications_active
-                    : Icons.notifications_off,
+                _allowed ? Icons.notifications_active : Icons.notifications_off,
                 color: mainColor,
               ),
               const SizedBox(width: 8),
-              Text(_allowed
-                  ? 'Notifications are allowed.'
-                  : 'Notifications are not allowed yet.'),
+              Text(
+                _allowed
+                    ? 'Notifications are allowed.'
+                    : 'Notifications are not allowed yet.',
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -594,7 +606,9 @@ class _WideButton extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14,
-            color: enabled ? (labelColor ?? Colors.black87) : Colors.grey.shade500,
+            color: enabled
+                ? (labelColor ?? Colors.black87)
+                : Colors.grey.shade500,
           ),
         ),
       ),
@@ -644,7 +658,8 @@ class _NotificationPageState extends State<NotificationPage> {
   }
 
   void _scrollListener() {
-    final pastLimit = _scrollController.position.pixels >=
+    final pastLimit =
+        _scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 240;
     if (!hasBigPicture) return;
     if (_isCollapsed != pastLimit) {
@@ -670,8 +685,9 @@ class _NotificationPageState extends State<NotificationPage> {
             stretch: true,
             centerTitle: true,
             backgroundColor: Colors.transparent,
-            systemOverlayStyle:
-                overImage ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+            systemOverlayStyle: overImage
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
             leading: IconButton(
               onPressed: () => Navigator.pop(context),
               icon: Icon(
@@ -682,8 +698,8 @@ class _NotificationPageState extends State<NotificationPage> {
             expandedHeight: hasBigPicture
                 ? bigPictureSize + (hasLargeIcon ? 40 : 0)
                 : (hasLargeIcon
-                    ? largeIconSize + 10
-                    : MediaQuery.of(context).padding.top + 28),
+                      ? largeIconSize + 10
+                      : MediaQuery.of(context).padding.top + 28),
             flexibleSpace: FlexibleSpaceBar(
               stretchModes: const [StretchMode.zoomBackground],
               centerTitle: true,
@@ -706,11 +722,13 @@ class _NotificationPageState extends State<NotificationPage> {
                                 height: largeIconSize,
                                 width: largeIconSize,
                                 child: ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(largeIconSize),
+                                  borderRadius: BorderRadius.circular(
+                                    largeIconSize,
+                                  ),
                                   child: FadeInImage(
-                                    placeholder:
-                                        const NetworkImage(_placeholder),
+                                    placeholder: const NetworkImage(
+                                      _placeholder,
+                                    ),
                                     image: action.largeIconImage!,
                                     fit: BoxFit.cover,
                                   ),
@@ -724,8 +742,7 @@ class _NotificationPageState extends State<NotificationPage> {
               background: !hasBigPicture
                   ? null
                   : Padding(
-                      padding:
-                          EdgeInsets.only(bottom: hasLargeIcon ? 60 : 20),
+                      padding: EdgeInsets.only(bottom: hasLargeIcon ? 60 : 20),
                       child: FadeInImage(
                         placeholder: const NetworkImage(_placeholder),
                         image: action.bigPictureImage!,
@@ -739,8 +756,7 @@ class _NotificationPageState extends State<NotificationPage> {
           SliverList(
             delegate: SliverChildListDelegate([
               Padding(
-                padding:
-                    const EdgeInsets.only(bottom: 20, left: 20, right: 20),
+                padding: const EdgeInsets.only(bottom: 20, left: 20, right: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
