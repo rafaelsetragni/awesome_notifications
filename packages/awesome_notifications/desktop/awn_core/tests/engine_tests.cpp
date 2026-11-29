@@ -355,6 +355,40 @@ TEST(RouterAnswersCoreMethods) {
   EXPECT_TRUE(h.store->ids().empty());
 }
 
+TEST(RouterAnswersTheNotificationsTheOsShows) {
+  Harness h;
+  AwesomeMethodRouter router(h.engine);
+  h.presenter->delivered = {7, 9};
+  h.presenter->pending = {8};
+  Value answer;
+  router.handle("isNotificationActive", Value(7), [&](const Value& v) { answer = v; });
+  EXPECT_EQ(answer.asBool().value_or(false), true);
+  router.handle("isNotificationActive", Value(8), [&](const Value& v) { answer = v; });
+  EXPECT_EQ(answer.asBool().value_or(true), false);
+  router.handle("getAllActiveNotificationIds", Value(), [&](const Value& v) { answer = v; });
+  EXPECT_TRUE(answer.isList());
+  EXPECT_EQ(answer.list().size(), size_t(2));
+  EXPECT_EQ(answer.list()[0].asInt().value_or(0), int64_t(7));
+  EXPECT_EQ(answer.list()[1].asInt().value_or(0), int64_t(9));
+
+  h.presenter->delivered.clear();
+  router.handle("getAllActiveNotificationIds", Value(), [&](const Value& v) { answer = v; });
+  EXPECT_TRUE(answer.isList() && answer.list().empty());
+
+  std::string code, detail;
+  router.handle(
+      "isNotificationActive", Value(), [&](const Value& v) { answer = v; },
+      [&](const std::string& c, const std::string&, const Value& d) {
+        code = c;
+        detail = d.asString().value_or("");
+      });
+  EXPECT_EQ(code, std::string("MISSING_ARGUMENTS"));
+  EXPECT_EQ(detail, std::string("arguments.required"));
+  answer = Value(true);
+  router.handle("isNotificationActive", Value("x"), [&](const Value& v) { answer = v; });
+  EXPECT_EQ(answer.asBool().value_or(true), false);
+}
+
 TEST(RouterReportsMissingPermissions) {
   Harness h;
   AwesomeMethodRouter router(h.engine);

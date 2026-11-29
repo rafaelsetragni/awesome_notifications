@@ -118,6 +118,19 @@ public final class AwesomeMethodRouter {
             if let key = arguments as? String { core.cancelByGroupKey(key) }
             result(true)
 
+        case "isNotificationActive":
+            if let id = mapUtils.getInt(arguments) {
+                core.isActiveOnStatusBar(id: id) { result($0) }
+            } else {
+                result(AwesomeNotificationsException(
+                    code: AwesomeNotificationsException.CODE_MISSING_ARGUMENTS,
+                    message: "Id is required",
+                    detailedCode: AwesomeNotificationsException.DETAILED_REQUIRED_ARGUMENTS))
+            }
+
+        case "getAllActiveNotificationIds":
+            core.activeIdsOnStatusBar { result($0) }
+
         case "dismissAllNotifications":
             core.dismissAllNotifications()
             result(true)

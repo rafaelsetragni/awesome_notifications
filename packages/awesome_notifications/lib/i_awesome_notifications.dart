@@ -239,12 +239,13 @@ abstract class IAwesomeNotifications {
   /// to take appropriate action, such as re-creating the notification or displaying a message
   /// to the user.
   ///
-  /// Note: In order to use this method, you need to have the appropriate permissions
-  /// set in your AndroidManifest.xml file. Specifically, you need to have the
-  /// [android.permission.ACCESS_NOTIFICATION_POLICY] permission declared in your manifest
-  /// in order to access the device's notification policy.
+  /// The status bar is the system's list of shown notifications: Android's
+  /// status bar, Notification Center on iOS and macOS, Action Center on
+  /// Windows and the notification server on Linux.
   Future<bool> isNotificationActiveOnStatusBar({required int id});
 
+  /// The ids of the app's notifications currently shown in the status bar
+  /// (see [isNotificationActiveOnStatusBar]).
   Future<List<int>> getAllActiveNotificationIdsOnStatusBar();
 
   /// Requests permission from the user to send notifications from the app.

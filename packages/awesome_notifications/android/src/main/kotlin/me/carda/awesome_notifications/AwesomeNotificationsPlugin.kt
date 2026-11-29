@@ -175,6 +175,16 @@ class AwesomeNotificationsPlugin :
                 result.success(true)
             }
 
+            "isNotificationActive" -> {
+                val id = MapUtils.getInstance().getInt(call.arguments)
+                if (id == null) result.error(
+                    Definitions.CODE_MISSING_ARGUMENTS,
+                    "Id is required",
+                    Definitions.DETAILED_REQUIRED_ARGUMENTS)
+                else result.success(core.isActiveOnStatusBar(id))
+            }
+            "getAllActiveNotificationIds" -> result.success(core.activeIdsOnStatusBar())
+
             "dismissAllNotifications" -> { core.dismissAll(); result.success(true) }
             "cancelAllNotifications" -> { core.cancelAll(); result.success(true) }
 

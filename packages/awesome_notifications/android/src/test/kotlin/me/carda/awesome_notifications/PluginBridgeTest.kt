@@ -332,6 +332,31 @@ class PluginBridgeTest {
         assertTrue(calls.isEmpty())
     }
 
+    // MARK: - Status bar
+
+    @Test fun theStatusBarQueriesAnswerTheAppsActiveNotifications() {
+        val notification = androidx.core.app.NotificationCompat.Builder(context, "c")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .build()
+        manager().notify(7, notification)
+        manager().notify(9, notification)
+
+        Mockito.verify(call("isNotificationActive", 7)).success(true)
+        Mockito.verify(call("isNotificationActive", 8L)).success(false)
+        val ids = org.mockito.ArgumentCaptor.forClass(Any::class.java)
+        Mockito.verify(call("getAllActiveNotificationIds")).success(ids.capture())
+        assertEquals(setOf(7, 9), (ids.value as List<*>).toSet())
+
+        manager().cancelAll()
+        Mockito.verify(call("isNotificationActive", 7)).success(false)
+        Mockito.verify(call("getAllActiveNotificationIds")).success(emptyList<Int>())
+    }
+
+    @Test fun isNotificationActiveWithoutAnIdFailsAsMissingArguments() {
+        Mockito.verify(call("isNotificationActive", null)).error(
+            "MISSING_ARGUMENTS", "Id is required", "arguments.required")
+    }
+
     // MARK: - Permissions
 
     @Test fun getPermissionStatusesFailsUnexpectedErrorsAsUnknown() {
