@@ -16,9 +16,12 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = sys.argv[1].rstrip('/') + '/'
 spec = importlib.util.spec_from_file_location('ms', REPO + '/tool/readme_banner/make_showcase.py')
 ms = importlib.util.module_from_spec(spec); spec.loader.exec_module(ms)
-W, H = 1600, 1000
+# Square: pub.dev shows the first screenshot as a square thumbnail.
+W, H = 1200, 1200
 ms.W, ms.H = W, H
-COL_W, TOP, BOT, GAP = 660, 150, 960, 28
+COL_W, GAP = 560, 28
+CHIP_H, CHIP_GAP = 56, 64
+MAX_H = H - 2 * 60 - CHIP_H - CHIP_GAP
 FONT = '/System/Library/Fonts/SFNS.ttf'
 
 def rounded(img, r):
@@ -81,12 +84,16 @@ def chip(canvas, cx, y, text, icon):
     d.rounded_rectangle([c0, y, c0 + chip_w, y + h], h / 2, fill=(255, 255, 255, 235))
     d.text((c0 + chip_w / 2, y + h / 2), text, font=f, fill=PURPLE, anchor='mm')
 
-def column(canvas, cx, items):
-    # every item of a column shares one scale, so their relative sizes stay true
+def fit(items):
+    """Every item of a column shares one scale, so their relative sizes stay
+    true; the column fits COL_W wide and the space below the chips high."""
     s = min(COL_W / max(i.width for i in items),
-            (BOT - TOP - GAP * (len(items) - 1)) / sum(i.height for i in items))
+            (MAX_H - GAP * (len(items) - 1)) / sum(i.height for i in items))
     items = [i.resize((round(i.width * s), round(i.height * s)), Image.LANCZOS) for i in items]
-    y = TOP + (BOT - TOP - sum(i.height for i in items) - GAP * (len(items) - 1)) / 2
+    return items, sum(i.height for i in items) + GAP * (len(items) - 1)
+
+def column(canvas, cx, top, items, height):
+    y = top + 0.0
     for i in items:
         x = round(cx - i.width / 2)
         sh = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
@@ -135,8 +142,13 @@ def media():
 def build(name):
     ios, android = media() if name == 'awesome_notifications_media' else PKGS[name]
     canvas = ms.background().convert('RGBA')
-    chip(canvas, W / 4, 62, 'iOS', 'apple'); chip(canvas, 3 * W / 4, 62, 'Android', 'android')
-    column(canvas, W / 4, ios); column(canvas, 3 * W / 4, android)
+    ios, hi = fit(ios); android, ha = fit(android)
+    # chips and notifications centered together, each column on the same top
+    block = CHIP_H + CHIP_GAP + max(hi, ha)
+    y0 = (H - block) / 2
+    chip(canvas, W / 4, y0, 'iOS', 'apple'); chip(canvas, 3 * W / 4, y0, 'Android', 'android')
+    top = y0 + CHIP_H + CHIP_GAP
+    column(canvas, W / 4, top, ios, hi); column(canvas, 3 * W / 4, top, android, ha)
     return canvas.convert('RGB')
 
 if __name__ == '__main__':

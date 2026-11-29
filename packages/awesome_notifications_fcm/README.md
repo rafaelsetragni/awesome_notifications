@@ -63,8 +63,8 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.3
-  awesome_notifications_fcm: ^1.0.0-dev.3
+  awesome_notifications: ^1.0.0-dev.4
+  awesome_notifications_fcm: ^1.0.0-dev.4
   firebase_core: ^5.2.0
 ```
 
