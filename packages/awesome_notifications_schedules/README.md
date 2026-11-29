@@ -54,7 +54,7 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 <br>
 
@@ -64,8 +64,8 @@ Add both the core and this decorator to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.5
-  awesome_notifications_schedules: ^1.0.0-dev.5
+  awesome_notifications: ^1.0.0-dev.6
+  awesome_notifications_schedules: ^1.0.0-dev.6
 ```
 
 ## Usage
@@ -115,7 +115,7 @@ See the `example/` app for a runnable, single‑file demo.
 | List / cancel / `getNextDate` | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
 | Delivered while the app is closed | ✅ | ✅ | ✅ | 🧪 | ⏳ | ❌ |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 - **Web:** browsers have no API to schedule a local notification (the
   Notification Triggers proposal was abandoned), and a page's timers stop when

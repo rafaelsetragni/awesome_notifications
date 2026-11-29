@@ -83,7 +83,7 @@ void main() {
     test('toListMap maps each model, or null when empty', () {
       expect(AwesomeAssertUtils.toListMap<NotificationChannel>(null), isNull);
       expect(AwesomeAssertUtils.toListMap<NotificationChannel>([]), isNull);
-      // Only models whose map has no null values (as in 0.12).
+      // Only models whose map has no null values (as in 0.12.1).
       final maps = AwesomeAssertUtils.toListMap([
         NotificationChannelGroup(channelGroupKey: 'g', channelGroupName: 'G')
       ]);

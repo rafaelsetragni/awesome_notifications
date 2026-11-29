@@ -254,7 +254,7 @@ class PluginBridgeTest {
 
     @Test fun timeZoneIdentifiers() {
         Mockito.verify(call("getLocalTimeZoneIdentifier")).success(TimeZone.getDefault().id)
-        Mockito.verify(call("getUtcTimeZoneIdentifier")).success("UTC")
+        Mockito.verify(call("getUtcTimeZoneIdentifier")).success("GMT")
     }
 
     @Test fun isNotificationAllowedFollowsTheSystem() {
@@ -329,6 +329,7 @@ class PluginBridgeTest {
     }
 
     @Test fun createNewNotificationRejectedByADecoratorFails() {
+        call("setNotificationChannel", mapOf("channelKey" to "ch", "channelName" to "Ch"))
         useSyncCore()
         NotificationBuilderRegistry.register(10) { inner ->
             object : NotificationBuilder(inner) {
@@ -338,7 +339,7 @@ class PluginBridgeTest {
         }
         val result = call(
             "createNewNotification",
-            mapOf(Definitions.NOTIFICATION_CONTENT to mapOf(Definitions.NOTIFICATION_ID to 1))
+            mapOf(Definitions.NOTIFICATION_CONTENT to mapOf(Definitions.NOTIFICATION_ID to 1, "channelKey" to "ch"))
         )
         Mockito.verify(result).error("INVALID_ARGUMENTS", "bad schedule", "arguments.invalid.schedule")
         Mockito.verify(result, Mockito.never()).success(Mockito.any())
@@ -686,5 +687,194 @@ class PluginBridgeTest {
         plugin.onDetachedFromActivity()
         val afterDetach = call("requestNotifications", mapOf(Definitions.NOTIFICATION_PERMISSIONS to listOf("Alert")))
         Mockito.verify(afterDetach).success(emptyList<String>())
+    }
+
+    // MARK: - Badge (0.12.1)
+
+    @Test fun theBadgeCounterIsReadSetAddedSubtractedAndReset() {
+        Mockito.verify(call("getBadgeCount")).success(0)
+        Mockito.verify(call("setBadgeCount", 5)).success(true)
+        Mockito.verify(call("getBadgeCount")).success(5)
+        Mockito.verify(call("incBadgeCount")).success(6)
+        Mockito.verify(call("decBadgeCount")).success(5)
+        Mockito.verify(call("resetBadge")).success(null)
+        Mockito.verify(call("getBadgeCount")).success(0)
+        // Never below zero.
+        Mockito.verify(call("decBadgeCount")).success(0)
+    }
+
+    @Test fun anInvalidBadgeIsRejected() {
+        for (value in listOf(-1, null)) {
+            Mockito.verify(call("setBadgeCount", value)).error(
+                "INVALID_ARGUMENTS", "Invalid Badge value", "arguments.invalid.badge.value")
+        }
+    }
+
+    @Test fun theBadgeOfAnAppUpdatedFrom012IsKept() {
+        context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
+            .edit().putInt("badgeCount", 9).commit()
+        Mockito.verify(call("getBadgeCount")).success(9)
+    }
+
+    // MARK: - 0.12.1 calls
+
+    private fun permissionArgs(vararg names: String, channel: String? = null) =
+        mapOf(Definitions.NOTIFICATION_CHANNEL_KEY to channel,
+            Definitions.NOTIFICATION_PERMISSIONS to names.toList())
+
+    @Test fun checkPermissionsAnswersTheAllowedOnes() {
+        Mockito.verify(call("checkPermissions", permissionArgs("Alert", "Vibration")))
+            .success(listOf("Alert", "Vibration"))
+        shadowOf(manager()).setNotificationsEnabled(false)
+        Mockito.verify(call("checkPermissions", permissionArgs("Alert"))).success(emptyList<String>())
+    }
+
+    @Test fun shouldShowRationaleAnswersTheMissingOnes() {
+        Mockito.verify(call("shouldShowRationale", permissionArgs("Alert"))).success(emptyList<String>())
+        shadowOf(manager()).setNotificationsEnabled(false)
+        Mockito.verify(call("shouldShowRationale", permissionArgs("Alert", "Sound")))
+            .success(listOf("Alert", "Sound"))
+    }
+
+    @Test fun permissionCallsRequireTheListAndAKnownChannel() {
+        for (method in listOf("checkPermissions", "shouldShowRationale")) {
+            Mockito.verify(call(method)).error("MISSING_ARGUMENTS", "Arguments are missing", "arguments.required")
+            Mockito.verify(call(method, permissionArgs())).error(
+                "INVALID_ARGUMENTS", "Permission list is required", "arguments.required.permissionList")
+            Mockito.verify(call(method, permissionArgs("Alert", channel = "nope"))).error(
+                "INVALID_ARGUMENTS", "Channel nope does not exist.", "arguments.invalid.channel.key")
+        }
+    }
+
+    @Test fun theSettingsPagesAnswerWhenTheUserIsBack() {
+        val pages = mapOf(
+            "showNotificationPage" to android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+            "showAlarmPage" to android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+            "showGlobalDndPage" to android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        for ((method, action) in pages) {
+            val info = android.content.pm.ResolveInfo().apply {
+                activityInfo = android.content.pm.ActivityInfo().apply {
+                    packageName = "com.android.settings"; name = "Page"
+                }
+            }
+            val intent = Intent(action)
+            if (method == "showAlarmPage") intent.data = android.net.Uri.parse("package:" + context.packageName)
+            shadowOf(context.packageManager).addResolveInfoForIntent(intent, info)
+            val component = android.content.ComponentName("com.android.settings", "Page")
+            shadowOf(context.packageManager).addActivityIfNotPresent(component)
+            shadowOf(context.packageManager).addIntentFilterForActivity(component,
+                android.content.IntentFilter(action).apply {
+                    addCategory(Intent.CATEGORY_DEFAULT)
+                    if (method == "showAlarmPage") addDataScheme("package")
+                })
+            val result = call(method)
+            Mockito.verifyNoInteractions(result)
+            val started = shadowOf(context as android.app.Application).nextStartedActivity
+            assertEquals(action, started.action)
+            PermissionManager.onForeground()
+            Mockito.verify(result).success(emptyList<String>())
+        }
+    }
+
+    @Test fun aSettingsPageNothingOpensAnswersRightAway() {
+        Mockito.verify(call("showNotificationPage")).success(emptyList<String>())
+    }
+
+    @Test fun getAppLifeCycleAnswersTheCurrentOne() {
+        Mockito.verify(call("getAppLifeCycle")).success("Terminated") // nothing initialized
+        listen()
+        Mockito.verify(call("getAppLifeCycle")).success("Foreground")
+    }
+
+    @Test fun getDrawableDataAnswersThePngOrTheError() {
+        useSyncCore()
+        Mockito.verify(call("getDrawableData")).error(
+            "INVALID_ARGUMENTS", "Bitmap reference is required", "arguments.invalid.bitmapReference")
+        Mockito.verify(call("getDrawableData", "resource://drawable/none")).error(
+            "BACKGROUND_EXECUTION_EXCEPTION", "File 'resource://drawable/none' not found or invalid",
+            "arguments.invalid.bitmap.reference")
+    }
+
+    @Test fun removeChannelForgetsItAndDeletesTheAndroidChannel() {
+        call("setNotificationChannel", mapOf("channelKey" to "gone", "channelName" to "Gone"))
+        assertNotNull(manager().getNotificationChannel("gone"))
+        Mockito.verify(call("removeNotificationChannel", "gone")).success(true)
+        assertNull(manager().getNotificationChannel("gone"))
+        // Nothing left to remove: 0.12.1 answers true all the same.
+        Mockito.verify(call("removeNotificationChannel", "gone")).success(true)
+        Mockito.verify(call("removeNotificationChannel", "")).error(
+            "INVALID_ARGUMENTS", "Empty channel key", "arguments.invalid.channel.key")
+    }
+
+    @Test fun displayOnForegroundFalseIsNotShownButEmitsItsEvents() {
+        call("setNotificationChannel", mapOf("channelKey" to "ch", "channelName" to "Ch"))
+        useSyncCore(); listen()
+        val content = mapOf("id" to 41, "channelKey" to "ch", "title" to "T", "displayOnForeground" to false)
+        Mockito.verify(call("createNewNotification", mapOf("content" to content))).success(true)
+        assertEquals(0, manager().activeNotifications.size)
+        assertTrue(messenger.sent.any { it.method == "notificationCreated" })
+        assertTrue(messenger.sent.any { it.method == "notificationDisplayed" })
+    }
+
+    @Test fun withoutTitleAndBodyItIsCreatedButNeverShown() {
+        call("setNotificationChannel", mapOf("channelKey" to "ch", "channelName" to "Ch"))
+        useSyncCore(); listen()
+        Mockito.verify(call("createNewNotification",
+            mapOf("content" to mapOf("id" to 42, "channelKey" to "ch")))).success(true)
+        assertEquals(0, manager().activeNotifications.size)
+        assertTrue(messenger.sent.any { it.method == "notificationCreated" })
+        assertFalse(messenger.sent.any { it.method == "notificationDisplayed" })
+    }
+
+    // MARK: - Creation validation and stored channels (0.12.1)
+
+    private fun createError(content: Map<String, Any?>?, buttons: List<Any>? = null): MethodChannel.Result {
+        useSyncCore()
+        return call("createNewNotification", mapOf("content" to content, "actionButtons" to buttons))
+    }
+
+    @Test fun creatingOnAnUnknownChannelFails() {
+        Mockito.verify(createError(mapOf("id" to 1, "channelKey" to "none", "title" to "T"))).error(
+            "INVALID_ARGUMENTS", "Notification channel 'none' does not exist.",
+            "arguments.invalid.notificationContent.none")
+    }
+
+    @Test fun creatingOnADisabledChannelFails() {
+        call("setNotificationChannel", mapOf("channelKey" to "off", "channelName" to "Off", "importance" to "None"))
+        Mockito.verify(createError(mapOf("id" to 1, "channelKey" to "off", "title" to "T"))).error(
+            "INSUFFICIENT_PERMISSIONS", "Channel 'off' is disabled",
+            "insufficientPermissions.channel.disabled.off")
+    }
+
+    @Test fun creatingWithNotificationsDisabledFails() {
+        shadowOf(manager()).setNotificationsEnabled(false)
+        Mockito.verify(createError(mapOf("id" to 1, "channelKey" to "ch", "title" to "T"))).error(
+            "INSUFFICIENT_PERMISSIONS", "Notifications are disabled", "insufficientPermissions.global")
+    }
+
+    @Test fun creatingWithoutContentIdOrButtonFieldsFails() {
+        Mockito.verify(createError(null)).error(
+            "INVALID_ARGUMENTS", "Notification content is invalid",
+            "arguments.required.notificationModel.data")
+        Mockito.verify(createError(mapOf("channelKey" to "ch"))).error(
+            "MISSING_ARGUMENTS", "Notification id is required", "arguments.required.notificationContent.id")
+        call("setNotificationChannel", mapOf("channelKey" to "ch", "channelName" to "Ch"))
+        val content = mapOf("id" to 1, "channelKey" to "ch", "title" to "T")
+        Mockito.verify(createError(content, listOf(mapOf("label" to "L")))).error(
+            "MISSING_ARGUMENTS", "Button key is required", "arguments.invalid.button.actionKey")
+        Mockito.verify(createError(content, listOf(mapOf("key" to "K")))).error(
+            "MISSING_ARGUMENTS", "Button label is required", "arguments.invalid.button.label")
+    }
+
+    @Test fun theChannelsOutliveTheProcess() {
+        call("setNotificationChannel", mapOf("channelKey" to "kept", "channelName" to "Kept",
+            "channelShowBadge" to true, "groupKey" to "g", "vibrationPattern" to longArrayOf(0, 10)))
+        ChannelManager.clearForTest() // a new process
+        assertNull(ChannelManager.getChannel("kept"))
+        ChannelManager.load(context)
+        val channel = ChannelManager.getChannel("kept")!!
+        assertEquals("g", channel["groupKey"])
+        assertTrue(ChannelManager.showBadge(channel))
+        assertEquals(listOf(0L, 10L), ChannelManager.vibrationPattern(channel)!!.toList())
     }
 }

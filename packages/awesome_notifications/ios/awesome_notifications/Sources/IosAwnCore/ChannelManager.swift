@@ -24,6 +24,17 @@ public final class ChannelManager {
         AwesomeAppGroup.shared.set(channels, forKey: Self.key)
     }
 
+    /// Forgets the channel. 0.12.1 answers true even when it wasn't registered,
+    /// and false for an empty key.
+    public func removeChannel(_ key: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
+        if key.isEmpty { return false }
+        channels.removeValue(forKey: key)
+        AwesomeAppGroup.shared.set(channels, forKey: Self.key)
+        return true
+    }
+
     /// The channel registered with [key], or nil.
     public func channel(forKey key: String?) -> [String: Any]? {
         guard let key = key else { return nil }

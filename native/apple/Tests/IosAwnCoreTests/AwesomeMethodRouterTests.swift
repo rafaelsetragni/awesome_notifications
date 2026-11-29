@@ -22,7 +22,7 @@ final class AwesomeMethodRouterTests: XCTestCase {
     }
 
     func testTimeZoneIdentifiers() {
-        XCTAssertEqual(call("getUtcTimeZoneIdentifier").value as? String, Definitions.UTC_TIMEZONE)
+        XCTAssertEqual(call("getUtcTimeZoneIdentifier").value as? String, "GMT")
         XCTAssertEqual(call("getLocalTimeZoneIdentifier").value as? String, TimeZone.current.identifier)
     }
 

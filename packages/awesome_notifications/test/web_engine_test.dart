@@ -1,5 +1,6 @@
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications/src/web/web_notifications_engine.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class ShownNotification {
@@ -89,6 +90,8 @@ void main() {
     engine = WebNotificationsEngine(api,
         assetUrl: (key) => 'assets/$key',
         now: () => DateTime.utc(2026, 11, 29, 12));
+    engine.setChannel({NOTIFICATION_CHANNEL_KEY: 'basic'});
+    engine.setChannel({NOTIFICATION_CHANNEL_KEY: 'other'});
     created = [];
     displayed = [];
     actions = [];
@@ -214,11 +217,60 @@ void main() {
       expect(created.single.createdLifeCycle, NotificationLifeCycle.Terminated);
     });
 
-    test('without the permission it answers false, with no event', () async {
+    Future<String?> rejection(Map<String, dynamic> content) async {
+      try {
+        await engine.present(model(content));
+      } on PlatformException catch (e) {
+        return '${e.code} ${e.details}';
+      }
+      return null;
+    }
+
+    test('is rejected as in 0.12.1, with no event', () async {
+      expect(await rejection({NOTIFICATION_CHANNEL_KEY: 'none'}),
+          'INVALID_ARGUMENTS arguments.invalid.notificationContent.none');
+      engine.setChannel({
+        NOTIFICATION_CHANNEL_KEY: 'off',
+        NOTIFICATION_IMPORTANCE: NotificationImportance.None.name,
+      });
+      expect(
+          await rejection({NOTIFICATION_CHANNEL_KEY: 'off'}),
+          'INSUFFICIENT_PERMISSIONS '
+          'insufficientPermissions.channel.disabled.off');
       api.permission = 'denied';
-      expect(await engine.present(model({})), isFalse);
+      expect(await rejection({}),
+          'INSUFFICIENT_PERMISSIONS insufficientPermissions.global');
       expect(api.shown, isEmpty);
       expect(created, isEmpty);
+      expect(displayed, isEmpty);
+    });
+
+    test('displayOnForeground / displayOnBackground hide it, not its events',
+        () async {
+      expect(
+          await engine
+              .present(model({NOTIFICATION_DISPLAY_ON_FOREGROUND: false})),
+          isTrue);
+      expect(api.shown, isEmpty);
+      expect(created, hasLength(1));
+      expect(displayed, hasLength(1));
+      api.pageVisible = false;
+      expect(
+          await engine
+              .present(model({NOTIFICATION_DISPLAY_ON_BACKGROUND: false})),
+          isTrue);
+      expect(api.shown, isEmpty);
+      await engine.present(model({NOTIFICATION_DISPLAY_ON_FOREGROUND: false}));
+      expect(api.shown, hasLength(1));
+    });
+
+    test('without title and body it is created but never shown', () async {
+      expect(
+          await engine.present(
+              model({NOTIFICATION_TITLE: null, NOTIFICATION_BODY: ''})),
+          isTrue);
+      expect(api.shown, isEmpty);
+      expect(created, hasLength(1));
       expect(displayed, isEmpty);
     });
 
@@ -232,6 +284,23 @@ void main() {
     test('without an id it answers false', () async {
       expect(await engine.present({NOTIFICATION_CONTENT: {}}), isFalse);
       expect(await engine.present({}), isFalse);
+    });
+
+    test('a schedule is never shown immediately: answers false', () async {
+      final scheduled = {
+        ...model({}),
+        NOTIFICATION_SCHEDULE: {'interval': 3600},
+      };
+      expect(await engine.present(scheduled), isFalse);
+      expect(api.shown, isEmpty);
+      expect(created, isEmpty);
+      expect(displayed, isEmpty);
+      expect(engine.activeIds, isEmpty);
+    });
+
+    test('an empty schedule entry is no schedule', () async {
+      expect(await engine.present({...model({}), NOTIFICATION_SCHEDULE: null}),
+          isTrue);
     });
 
     test('the same id replaces it', () async {
@@ -455,6 +524,21 @@ void main() {
       expect(engine.lifeCycle, NotificationLifeCycle.Foreground);
       api.pageVisible = false;
       expect(engine.lifeCycle, NotificationLifeCycle.Background);
+    });
+
+    test('a channel showing badges adds one; the content sets it', () async {
+      engine.setChannel({
+        NOTIFICATION_CHANNEL_KEY: 'basic',
+        NOTIFICATION_CHANNEL_SHOW_BADGE: true,
+      });
+      await engine.present(model({}));
+      await engine.present(model({NOTIFICATION_ID: 2}));
+      expect(engine.badge, 2);
+      await engine.present(model({NOTIFICATION_ID: 3, NOTIFICATION_BADGE: 7}));
+      expect(engine.badge, 7);
+      engine.setChannel({NOTIFICATION_CHANNEL_KEY: 'basic'});
+      await engine.present(model({NOTIFICATION_ID: 4}));
+      expect(engine.badge, 7);
     });
 
     test('the badge is kept across reloads and never negative', () {

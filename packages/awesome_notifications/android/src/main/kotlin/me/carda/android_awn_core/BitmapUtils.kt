@@ -160,6 +160,15 @@ class BitmapUtils private constructor() {
     }
 
     /** `resource://type/name`, e.g. `resource://drawable/app_icon`. */
+    /** 0.12.1 `BitmapResourceDecoder`: a resource image as PNG, null when there's none. */
+    fun getResourcePng(context: Context, reference: String): ByteArray? {
+        val bitmap = bitmapFromResource(context, reference) ?: return null
+        return java.io.ByteArrayOutputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            it.toByteArray()
+        }
+    }
+
     private fun bitmapFromResource(context: Context, reference: String): Bitmap? {
         val parts = reference.split("/")
         if (parts.size < 2) return null

@@ -134,7 +134,7 @@ class AwesomeNotificationsLiveActivities {
   final MethodChannel _channel;
   final EventChannel _eventChannel;
 
-  /// Every platform of the 1.0 line.
+  /// Every platform of the 1.0.0 line.
   static bool get isPlatformSupported =>
       kIsWeb ||
       defaultTargetPlatform == TargetPlatform.android ||

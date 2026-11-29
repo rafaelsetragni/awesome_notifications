@@ -52,6 +52,59 @@ object ChannelManager {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             notificationManager(context).notificationChannelGroups.any { it.id == key }
 
+    private const val PREFERENCES = "awesome_notifications_channels"
+    private const val KEY_CHANNELS = "channels"
+
+    /**
+     * Reads back the channels the app set in an earlier process (0.12.1 kept
+     * them in its `SharedManager`), so a notification built with the app killed
+     * (a push, a schedule) has its channel. Called at process start; channels
+     * set since then win.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun load(context: Context) {
+        val json = preferences(context).getString(KEY_CHANNELS, null) ?: return
+        val stored = try {
+            JsonUtils.getInstance().fromJson(json)
+        } catch (_: org.json.JSONException) {
+            return
+        }
+        for ((key, value) in stored) {
+            (value as? Map<String, Any?>)?.let { channels.putIfAbsent(key, it) }
+        }
+    }
+
+    private fun store(context: Context) {
+        val plain = channels.mapValues { (_, data) ->
+            data.mapValues { (_, value) ->
+                when (value) { // JSON has no primitive arrays
+                    is LongArray -> value.toList()
+                    is IntArray -> value.toList()
+                    else -> value
+                }
+            }
+        }
+        preferences(context).edit()
+            .putString(KEY_CHANNELS, JsonUtils.getInstance().toJson(plain)).apply()
+    }
+
+    private fun preferences(context: Context) =
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+
+    /** 0.12.1 `getChannelByKey != null`. */
+    fun exists(context: Context, channelKey: String?): Boolean =
+        getChannel(channelKey) != null ||
+            (!channelKey.isNullOrEmpty() && getAndroidChannel(context, channelKey) != null)
+
+    /** 0.12.1 `isChannelEnabled`: its importance isn't None. */
+    fun isEnabled(context: Context, channelKey: String): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = getAndroidChannel(context, channelKey) ?: return true
+            return channel.importance != NotificationManager.IMPORTANCE_NONE
+        }
+        return importance(getChannel(channelKey)) != NotificationImportance.None
+    }
+
     /** The channel data the app set for [channelKey], if any. */
     fun getChannel(channelKey: String?): Map<String, Any?>? =
         channelKey?.let { channels[it] }
@@ -60,9 +113,27 @@ object ChannelManager {
     fun setChannel(context: Context, channelData: Map<String, Any?>) {
         val key = channelData[Definitions.NOTIFICATION_CHANNEL_KEY] as? String ?: return
         channels[key] = channelData
+        store(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             createAndroidChannel(context, key, channelData)
         }
+    }
+
+    /**
+     * 0.12.1 `removeChannel`: forgets the channel and deletes its Android channel.
+     * Answers true even when there was none (0.12.1 quirk).
+     */
+    fun removeChannel(context: Context, channelKey: String): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val forceUpdated = getAndroidChannel(context, channelKey)?.id
+            notificationManager(context).deleteNotificationChannel(channelKey)
+            if (forceUpdated != null && forceUpdated != channelKey) {
+                notificationManager(context).deleteNotificationChannel(forceUpdated)
+            }
+        }
+        channels.remove(channelKey)
+        store(context)
+        return true
     }
 
     private fun createAndroidChannel(context: Context, key: String, channelData: Map<String, Any?>) {

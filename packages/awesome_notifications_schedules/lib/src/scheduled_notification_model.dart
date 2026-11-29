@@ -8,7 +8,7 @@ import 'notification_schedule.dart';
 /// `AwesomeNotificationsSchedules().listScheduledNotifications()`.
 ///
 /// It is the core [NotificationModel] plus the [schedule] it was created with —
-/// the same shape 0.12's `NotificationModel` had: [toMap] carries the
+/// the same shape 0.12.1's `NotificationModel` had: [toMap] carries the
 /// `schedule` block next to `content` / `actionButtons`.
 class ScheduledNotificationModel extends NotificationModel {
   NotificationSchedule? _schedule;
@@ -34,7 +34,7 @@ class ScheduledNotificationModel extends NotificationModel {
     return this;
   }
 
-  // Same type resolution as 0.12's NotificationModel.
+  // Same type resolution as 0.12.1's NotificationModel.
   NotificationSchedule? _extractScheduleFromMap(Map<String, dynamic> mapData) {
     if (mapData[NOTIFICATION_SCHEDULE] is! Map) return null;
     if (mapData[NOTIFICATION_SCHEDULE].isEmpty) return null;

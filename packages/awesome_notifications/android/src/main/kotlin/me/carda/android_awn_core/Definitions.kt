@@ -63,6 +63,9 @@ object Definitions {
     const val NOTIFICATION_ENABLE_LIGHTS = "enableLights"
     const val NOTIFICATION_LED_COLOR = "ledColor"
     const val NOTIFICATION_CHANNEL_SHOW_BADGE = "channelShowBadge"
+    const val NOTIFICATION_BADGE = "badge"
+    const val NOTIFICATION_DISPLAY_ON_FOREGROUND = "displayOnForeground"
+    const val NOTIFICATION_DISPLAY_ON_BACKGROUND = "displayOnBackground"
     const val NOTIFICATION_SOUND_SOURCE = "soundSource"
     const val NOTIFICATION_DEFAULT_RINGTONE_TYPE = "defaultRingtoneType"
     const val NOTIFICATION_CHANNEL_CRITICAL_ALERTS = "criticalAlerts"
@@ -109,8 +112,11 @@ object Definitions {
     const val NOTIFICATION_JSON = "notificationJson"
 
     // 0.12 exception codes / detailed codes (the PlatformException code + details).
+    const val CODE_INSUFFICIENT_PERMISSIONS = "INSUFFICIENT_PERMISSIONS"
+    const val DETAILED_INSUFFICIENT_PERMISSIONS = "insufficientPermissions"
     const val CODE_MISSING_ARGUMENTS = "MISSING_ARGUMENTS"
     const val CODE_INVALID_ARGUMENTS = "INVALID_ARGUMENTS"
+    const val CODE_BACKGROUND_EXECUTION_EXCEPTION = "BACKGROUND_EXECUTION_EXCEPTION"
     const val CODE_UNKNOWN_EXCEPTION = "UNKNOWN_EXCEPTION"
     const val CODE_NOTIFICATION_THREAD_EXCEPTION = "NOTIFICATION_THREAD_EXCEPTION"
     const val DETAILED_REQUIRED_ARGUMENTS = "arguments.required"

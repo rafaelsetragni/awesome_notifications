@@ -47,3 +47,10 @@ melos:
       exec: sh "$MELOS_ROOT_PATH/tool/coverage.sh"
       packageFilters:
         dirExists: test
+
+# No app lives at the workspace root. Flutter 3.50.1 copies every plugin (its
+# build/ included) into build/*/SourcePackages for Swift Package Manager: a
+# package would be copied into itself, endlessly.
+flutter:
+  config:
+    enable-swift-package-manager: false

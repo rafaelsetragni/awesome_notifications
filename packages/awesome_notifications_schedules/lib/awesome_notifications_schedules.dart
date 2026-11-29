@@ -144,12 +144,12 @@ class AwesomeNotificationsSchedules {
     final String? nextDate =
         await _channel.invokeMethod(CHANNEL_METHOD_GET_NEXT_DATE, parameters);
     if (nextDate == null) return null;
-    // Like 0.12: the reply is the wall clock of the resulting date, read as a
+    // Like 0.12.1: the reply is the wall clock of the resulting date, read as a
     // local DateTime.
     return AwesomeDateUtils.parseStringToDate(nextDate)!;
   }
 
-  // Same check as the core's createNotification / 0.12's cancelSchedule.
+  // Same check as the core's createNotification / 0.12.1's cancelSchedule.
   void _validateId(int id) {
     if (id > 0x7FFFFFFF || id < -0x80000000) {
       throw ArgumentError(

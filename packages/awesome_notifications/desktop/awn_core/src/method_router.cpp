@@ -29,7 +29,7 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
   } else if (method == "getLocalTimeZoneIdentifier") {
     result(Value(core_.localTimeZone()));
   } else if (method == "getUtcTimeZoneIdentifier") {
-    result(Value(defs::UTC_TIMEZONE));
+    result(Value("GMT"));  // 0.12.1's name for it
   } else if (method == "setEventHandles") {
     // Background isolate handles; events are delivered live through the
     // channel, so just acknowledge.
@@ -69,6 +69,57 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
       }
       result(Value(statuses));
     });
+  } else if (method == "shouldShowRationale") {
+    // The requested permissions the user must allow in the system's settings.
+    ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
+    core_.isNotificationAllowed([result, requested](bool allowed) {
+      ValueList needed;
+      if (!allowed)
+        for (const auto& permission : requested)
+          if (isDesktopPermission(permission.asString().value_or(""))) needed.push_back(permission);
+      result(Value(needed));
+    });
+  } else if (method == "showNotificationPage" || method == "showAlarmPage" ||
+             method == "showGlobalDndPage") {
+    core_.presenter()->openSettings();
+    result(Value(ValueList{}));
+  } else if (method == "getAppLifeCycle") {
+    result(Value(std::string(toWire(core_.currentLifeCycle()))));
+  } else if (method == "getDrawableData") {
+    result(Value());  // Android resources don't exist on desktop.
+  } else if (method == "removeNotificationChannel") {
+    auto key = arguments.asString();
+    if (key && !key->empty()) {
+      core_.removeChannel(*key);
+      result(Value(true));  // 0.12.1: even when there was none
+    } else if (error) {
+      error(exception_code::INVALID_ARGUMENTS, "Empty channel key",
+            Value(std::string(exception_code::DETAILED_INVALID_ARGUMENTS) + ".channel.key"));
+    } else {
+      result(Value(false));
+    }
+  } else if (method == "getBadgeCount") {
+    result(Value(core_.badge()));
+  } else if (method == "setBadgeCount") {
+    auto count = arguments.asInt();
+    if (count && *count >= 0) {
+      core_.setBadge(*count);
+      result(Value(true));
+    } else if (error) {
+      error(exception_code::INVALID_ARGUMENTS, "Invalid Badge value",
+            Value(std::string(exception_code::DETAILED_INVALID_ARGUMENTS) + ".badge.value"));
+    } else {
+      result(Value(false));
+    }
+  } else if (method == "incBadgeCount") {
+    core_.setBadge(core_.badge() + 1);
+    result(Value(core_.badge()));
+  } else if (method == "decBadgeCount") {
+    core_.setBadge(core_.badge() - 1);
+    result(Value(core_.badge()));
+  } else if (method == "resetBadge") {
+    core_.setBadge(0);
+    result(Value());
   } else if (method == "setNotificationChannel") {
     if (arguments.isMap()) core_.setChannel(arguments.map());
     result(Value(true));

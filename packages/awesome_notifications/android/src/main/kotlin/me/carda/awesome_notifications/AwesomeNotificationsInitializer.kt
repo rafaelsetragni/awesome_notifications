@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import me.carda.android_awn_core.BackgroundActions
+import me.carda.android_awn_core.ChannelManager
 
 /**
  * Installs the background action executor when the app's process starts,
@@ -14,6 +15,8 @@ import me.carda.android_awn_core.BackgroundActions
 class AwesomeNotificationsInitializer : ContentProvider() {
     override fun onCreate(): Boolean {
         BackgroundActions.executor = ActionBackgroundExecutor
+        // The channels of the last run, for what is built with the app killed.
+        context?.let { ChannelManager.load(it) }
         return true
     }
 

@@ -1,4 +1,4 @@
-// awesome_notifications_media example: the media player screen of the 0.12
+// awesome_notifications_media example: the media player screen of the 0.12.1
 // example app, in one file. The player is simulated (a timer plays the track):
 // the package never plays audio, it shows the system's media controls for the
 // app's player and sends the user's commands back.
@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
-/// The album covers of the 0.12 example, pinned to a commit so they never move.
+/// The album covers of the 0.12.1 example, pinned to a commit so they never move.
 const _covers =
     'https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/'
     '46032aae60fb47f3c372676c77bb59e470956339/example/assets/images';
@@ -142,7 +142,7 @@ class MediaModel {
   final Duration length;
   final String cover;
 
-  /// The screen's color for this album (the 0.12 example took it from the cover).
+  /// The screen's color for this album (the 0.12.1 example took it from the cover).
   final Color color;
 
   const MediaModel(this.band, this.track, this.length, this.cover, this.color);
@@ -154,7 +154,7 @@ class CloseCaption {
   const CloseCaption(this.start, this.end, this.subtitle);
 }
 
-/// "la la la" every 15 s, as in the 0.12 example.
+/// "la la la" every 15 s, as in the 0.12.1 example.
 final List<CloseCaption> closeCaptions = [
   for (var s = 15; s <= 225; s += 15)
     CloseCaption(
@@ -210,7 +210,7 @@ const playlist = [
 ];
 
 ///  *********************************************
-///     SIMULATED PLAYER (0.12 MediaPlayerCentral)
+///     SIMULATED PLAYER (0.12.1 MediaPlayerCentral)
 ///  *********************************************
 
 enum MediaLifeCycle { stopped, paused, playing }
@@ -346,7 +346,7 @@ class MediaPlayerCentral {
 }
 
 ///  *********************************************
-///     SCREEN (0.12 MediaDetailsPage)
+///     SCREEN (0.12.1 MediaDetailsPage)
 ///  *********************************************
 
 class MediaExampleApp extends StatelessWidget {

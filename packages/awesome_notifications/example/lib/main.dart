@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 const String channelKey = 'alerts';
+const String badgeChannelKey = 'badges';
 const Color mainColor = Color(0xFF9D50DD);
 
 void main() {
@@ -63,6 +64,15 @@ class NotificationController {
           defaultColor: mainColor,
           ledColor: mainColor,
           importance: NotificationImportance.High,
+        ),
+        // Every notification of this channel adds one to the app's badge.
+        NotificationChannel(
+          channelKey: badgeChannelKey,
+          channelName: 'Badges',
+          channelDescription: 'Notifications that add to the app badge',
+          defaultColor: mainColor,
+          importance: NotificationImportance.High,
+          channelShowBadge: true,
         ),
       ],
       debug: true,
@@ -148,7 +158,7 @@ class NotificationController {
       );
   }
 
-  /// Checks the permission before each notification (as the 0.12 example):
+  /// Checks the permission before each notification (as the 0.12.1 example):
   /// asks for it, with the rationale first, when it isn't granted yet.
   static Future<bool> _ensureAllowed() async {
     if (await AwesomeNotifications().isNotificationAllowed()) return true;
@@ -356,6 +366,205 @@ class NotificationController {
   }
 
   ///  *********************************************
+  ///     CREATE — LAYOUTS, ACTION TYPES AND DISPLAY RULES
+  ///  *********************************************
+  static Future<void> _create(
+    int id,
+    String title,
+    String body, {
+    String channel = channelKey,
+    NotificationLayout layout = NotificationLayout.Default,
+    ActionType actionType = ActionType.Default,
+    String? summary,
+    double? progress,
+    int? badge,
+    bool locked = false,
+    bool autoDismissible = true,
+    bool displayOnForeground = true,
+    bool displayOnBackground = true,
+  }) async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
+      content: NotificationContent(
+        id: id,
+        channelKey: channel,
+        title: title,
+        body: body,
+        summary: summary,
+        notificationLayout: layout,
+        actionType: actionType,
+        progress: progress,
+        badge: badge,
+        locked: locked,
+        autoDismissible: autoDismissible,
+        displayOnForeground: displayOnForeground,
+        displayOnBackground: displayOnBackground,
+        payload: {'uuid': 'uuid-test'},
+      ),
+    );
+  }
+
+  static Future<void> createBigText() => _create(
+    41,
+    'Big text',
+    'A long text that the notification shows in full when expanded. ' * 4,
+    summary: 'Summary',
+    layout: NotificationLayout.BigText,
+  );
+
+  static Future<void> createInbox() => _create(
+    42,
+    'Inbox',
+    'First message\nSecond message\nThird message',
+    summary: '3 messages',
+    layout: NotificationLayout.Inbox,
+  );
+
+  // The same id updates the notification on screen.
+  static Future<void> createProgressBar() async {
+    for (var progress = 0; progress <= 100; progress += 20) {
+      await _create(
+        43,
+        progress < 100 ? 'Downloading' : 'Download complete',
+        '$progress%',
+        layout: NotificationLayout.ProgressBar,
+        progress: progress.toDouble(),
+        locked: progress < 100,
+      );
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+  }
+
+  static Future<void> createSilentAction() => _create(
+    51,
+    'Silent action',
+    'A tap runs the action without opening the app.',
+    actionType: ActionType.SilentAction,
+  );
+
+  static Future<void> createKeepOnTop() => _create(
+    52,
+    'Keep on top',
+    'A tap fires the action and the notification stays.',
+    actionType: ActionType.KeepOnTop,
+    autoDismissible: false,
+  );
+
+  static Future<void> createDismissAction() => _create(
+    53,
+    'Dismiss action',
+    'A tap dismisses it, as a swipe does.',
+    actionType: ActionType.DismissAction,
+  );
+
+  static Future<void> createLocked() => _create(
+    54,
+    'Locked',
+    'The user can\'t swipe it away: dismiss it from the app.',
+    locked: true,
+    autoDismissible: false,
+  );
+
+  // Not shown now; its created and displayed events still arrive.
+  static Future<void> createOnlyInBackground() => _create(
+    61,
+    'Only in background',
+    'Never shown while the app is open.',
+    displayOnForeground: false,
+  );
+
+  static Future<void> createOnlyInForeground() => _create(
+    62,
+    'Only in foreground',
+    'Shown because the app is open.',
+    displayOnBackground: false,
+  );
+
+  ///  *********************************************
+  ///     BADGE
+  ///  *********************************************
+  static int _badgeId = 100;
+
+  // Its channel has channelShowBadge: adds one to the badge.
+  static Future<void> createAddingToBadge() => _create(
+    _badgeId++,
+    'New notification',
+    'This channel adds one to the app badge.',
+    channel: badgeChannelKey,
+  );
+
+  // The content's badge replaces the counter.
+  static Future<void> createSettingBadge() =>
+      _create(71, 'Badge 10', 'This notification sets the badge.', badge: 10);
+
+  ///  *********************************************
+  ///     PERMISSIONS, SETTINGS, CHANNELS AND STATE
+  ///  *********************************************
+  static void _show(String message) =>
+      _showEventSnackBar(message, Colors.black87);
+
+  static Future<void> checkPermissions() async {
+    final allowed = await AwesomeNotifications().checkPermissionList();
+    _show('Allowed: ${allowed.map((p) => p.name).join(', ')}');
+  }
+
+  static Future<void> checkRationale() async {
+    final missing = await AwesomeNotifications().shouldShowRationaleToRequest();
+    _show('To ask again: ${missing.map((p) => p.name).join(', ')}');
+  }
+
+  static Future<void> checkStatuses() async {
+    final statuses = await AwesomeNotifications().getPermissionStatusList();
+    _show(
+      statuses.entries.map((e) => '${e.key.name}: ${e.value.name}').join('\n'),
+    );
+  }
+
+  static Future<void> openNotificationPage() =>
+      AwesomeNotifications().showNotificationConfigPage();
+
+  static Future<void> openChannelPage() =>
+      AwesomeNotifications().showNotificationConfigPage(channelKey: channelKey);
+
+  static Future<void> openAlarmPage() => AwesomeNotifications().showAlarmPage();
+
+  static Future<void> openDndPage() =>
+      AwesomeNotifications().showGlobalDndOverridePage();
+
+  static Future<void> createChannel() async {
+    await AwesomeNotifications().setChannel(
+      NotificationChannel(
+        channelKey: 'temporary',
+        channelName: 'Temporary',
+        channelDescription: 'A channel created and removed by the app',
+      ),
+    );
+    _show('Channel created');
+  }
+
+  static Future<void> removeChannel() async {
+    final removed = await AwesomeNotifications().removeChannel('temporary');
+    _show(removed ? 'Channel removed' : 'No such channel');
+  }
+
+  static Future<void> showActiveNotifications() async {
+    final ids = await AwesomeNotifications()
+        .getAllActiveNotificationIdsOnStatusBar();
+    _show('On the status bar: $ids');
+  }
+
+  static Future<void> showLifeCycle() async {
+    final lifeCycle = await AwesomeNotifications().getAppLifeCycle();
+    _show('Life cycle: ${lifeCycle.name}');
+  }
+
+  static Future<void> showTimeZones() async {
+    final local = await AwesomeNotifications().getLocalTimeZoneIdentifier();
+    final utc = await AwesomeNotifications().getUtcTimeZoneIdentifier();
+    _show('Local: $local, UTC: $utc');
+  }
+
+  ///  *********************************************
   ///     DISMISS / CANCEL
   ///  *********************************************
   // Dismiss removes the notifications from the status bar (keeps any schedule).
@@ -520,6 +729,91 @@ class _HomePageState extends State<HomePage> {
             'Notification with action buttons',
             onPressed: NotificationController.createWithActionButtons,
           ),
+          const _SectionDivisor('Badge'),
+          const _BadgeCounter(),
+          const _SectionDivisor('Layouts'),
+          _WideButton(
+            'Big text',
+            onPressed: NotificationController.createBigText,
+          ),
+          _WideButton('Inbox', onPressed: NotificationController.createInbox),
+          _WideButton(
+            'Progress bar',
+            onPressed: NotificationController.createProgressBar,
+          ),
+          const _SectionDivisor('Action types'),
+          _WideButton(
+            'Silent action',
+            onPressed: NotificationController.createSilentAction,
+          ),
+          _WideButton(
+            'Keep on top',
+            onPressed: NotificationController.createKeepOnTop,
+          ),
+          _WideButton(
+            'Dismiss action',
+            onPressed: NotificationController.createDismissAction,
+          ),
+          _WideButton('Locked', onPressed: NotificationController.createLocked),
+          const _SectionDivisor('Display rules'),
+          _WideButton(
+            'Only in background',
+            onPressed: NotificationController.createOnlyInBackground,
+          ),
+          _WideButton(
+            'Only in foreground',
+            onPressed: NotificationController.createOnlyInForeground,
+          ),
+          const _SectionDivisor('Permissions and settings'),
+          _WideButton(
+            'Check permissions',
+            onPressed: NotificationController.checkPermissions,
+          ),
+          _WideButton(
+            'Permissions to ask again',
+            onPressed: NotificationController.checkRationale,
+          ),
+          _WideButton(
+            'Permission statuses',
+            onPressed: NotificationController.checkStatuses,
+          ),
+          _WideButton(
+            'App notification settings',
+            onPressed: NotificationController.openNotificationPage,
+          ),
+          _WideButton(
+            'Channel settings',
+            onPressed: NotificationController.openChannelPage,
+          ),
+          _WideButton(
+            'Alarm settings',
+            onPressed: NotificationController.openAlarmPage,
+          ),
+          _WideButton(
+            'Do Not Disturb settings',
+            onPressed: NotificationController.openDndPage,
+          ),
+          const _SectionDivisor('Channels and state'),
+          _WideButton(
+            'Create a channel',
+            onPressed: NotificationController.createChannel,
+          ),
+          _WideButton(
+            'Remove the channel',
+            onPressed: NotificationController.removeChannel,
+          ),
+          _WideButton(
+            'Notifications on the status bar',
+            onPressed: NotificationController.showActiveNotifications,
+          ),
+          _WideButton(
+            'App life cycle',
+            onPressed: NotificationController.showLifeCycle,
+          ),
+          _WideButton(
+            'Time zones',
+            onPressed: NotificationController.showTimeZones,
+          ),
           const _SectionDivisor('Dismiss vs Cancel'),
           Text(
             'Dismiss only removes the notification from the status bar. '
@@ -547,6 +841,67 @@ class _HomePageState extends State<HomePage> {
 ///     REUSABLE WIDGETS (inlined to keep this a single-file example)
 ///  *********************************************
 ///
+/// The app's badge counter and the calls that move it.
+class _BadgeCounter extends StatefulWidget {
+  const _BadgeCounter();
+
+  @override
+  State<_BadgeCounter> createState() => _BadgeCounterState();
+}
+
+class _BadgeCounterState extends State<_BadgeCounter> {
+  int? _badge;
+
+  @override
+  void initState() {
+    super.initState();
+    _run(() async {});
+  }
+
+  // Runs [change], then reads the counter back from the platform.
+  Future<void> _run(Future<void> Function() change) async {
+    await change();
+    final badge = await AwesomeNotifications().getGlobalBadgeCounter();
+    if (mounted) setState(() => _badge = badge);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plugin = AwesomeNotifications();
+    return Column(
+      children: [
+        Text(
+          'Current badge: ${_badge ?? '…'}',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        _WideButton('Read', onPressed: () => _run(() async {})),
+        _WideButton(
+          'Set to 5',
+          onPressed: () => _run(() => plugin.setGlobalBadgeCounter(5)),
+        ),
+        _WideButton(
+          'Increment',
+          onPressed: () => _run(plugin.incrementGlobalBadgeCounter),
+        ),
+        _WideButton(
+          'Decrement',
+          onPressed: () => _run(plugin.decrementGlobalBadgeCounter),
+        ),
+        _WideButton('Reset', onPressed: () => _run(plugin.resetGlobalBadge)),
+        _WideButton(
+          'Notification that adds one',
+          onPressed: () => _run(NotificationController.createAddingToBadge),
+        ),
+        _WideButton(
+          'Notification that sets 10',
+          onPressed: () => _run(NotificationController.createSettingBadge),
+        ),
+      ],
+    );
+  }
+}
+
 /// A section title between two divider lines.
 class _SectionDivisor extends StatelessWidget {
   final String title;

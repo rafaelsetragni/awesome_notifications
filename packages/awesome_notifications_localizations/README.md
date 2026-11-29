@@ -51,7 +51,7 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 <br>
 
@@ -61,8 +61,8 @@ Add this package together with `awesome_notifications` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.5
-  awesome_notifications_localizations: ^1.0.0-dev.5
+  awesome_notifications: ^1.0.0-dev.6
+  awesome_notifications_localizations: ^1.0.0-dev.6
 ```
 
 Initialize Awesome Notifications as usual (see the
@@ -239,7 +239,7 @@ field it provides.
 | Translated action button labels                    |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | ⏳  |
 | `titleLocKey` / `bodyLocKey` from string resources |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | ⏳  |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 On macOS, add the strings to `macos/Runner/<language>.lproj/Localizable.strings`
 just like on iOS. On Windows and Linux, the strings come from the JSON assets

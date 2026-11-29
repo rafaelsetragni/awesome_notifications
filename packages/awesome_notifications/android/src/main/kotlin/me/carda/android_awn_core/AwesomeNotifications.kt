@@ -57,7 +57,39 @@ class AwesomeNotifications(
         ChannelManager.setChannel(context, channelData)
     }
 
+    /** 0.12.1 `removeChannel`. */
+    fun removeChannel(channelKey: String): Boolean = ChannelManager.removeChannel(context, channelKey)
+
+    /**
+     * 0.12.1 `getDrawableData`: the resource's image as PNG, decoded off the
+     * main thread and answered on it.
+     */
+    fun getDrawableData(
+        reference: String,
+        onError: (code: String, message: String, details: String) -> Unit,
+        callback: (ByteArray) -> Unit
+    ) {
+        executor.execute {
+            val bytes = BitmapUtils.getInstance().getResourcePng(context, reference)
+            mainHandler.post {
+                if (bytes != null) callback(bytes)
+                else onError(
+                    Definitions.CODE_BACKGROUND_EXECUTION_EXCEPTION,
+                    "File '$reference' not found or invalid",
+                    "${Definitions.DETAILED_INVALID_ARGUMENTS}.bitmap.reference")
+            }
+        }
+    }
+
     // MARK: - Permissions
+
+    /** 0.12.1 `arePermissionsAllowed`: the [permissions] allowed now. */
+    fun checkPermissions(channelKey: String?, permissions: List<String>): List<String> =
+        PermissionManager.arePermissionsAllowed(context, channelKey, permissions)
+
+    /** 0.12.1 `shouldShowRationale`: the [permissions] the user must be asked for again. */
+    fun shouldShowRationale(channelKey: String?, permissions: List<String>): List<String> =
+        PermissionManager.shouldShowRationale(context, channelKey, ArrayList(permissions))
 
     fun isNotificationAllowed(): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -92,8 +124,8 @@ class AwesomeNotifications(
                 // Run the builder decorator chain (localization transforms the
                 // model, scheduling may take over delivery, …). In the bare core
                 // this is just the base builder, which posts immediately.
-                when (val outcome =
-                    NotificationBuilderRegistry.makeBuilder().build(context, model)) {
+                when (val outcome = NotificationValidator.failureOf(context, model)
+                    ?: NotificationBuilderRegistry.makeBuilder().build(context, model)) {
                     is BuildOutcome.Post -> {
                         NotificationManagerCompat.from(context)
                             .notify(outcome.id, outcome.notification)
@@ -109,6 +141,23 @@ class AwesomeNotifications(
                             builder.registerDisplayedEvent(content, lifeCycle),
                             context
                         )
+                        true
+                    }
+                    is BuildOutcome.Hidden -> {
+                        val content = builder.contentMap(outcome.model)
+                        val lifeCycle = AppLifeCycle.current(context)
+                        AwesomeEventsReceiver.notifyAwesomeEvent(
+                            Definitions.EVENT_NOTIFICATION_CREATED,
+                            builder.registerCreatedEvent(content, lifeCycle),
+                            context
+                        )
+                        if (outcome.displayed) {
+                            AwesomeEventsReceiver.notifyAwesomeEvent(
+                                Definitions.EVENT_NOTIFICATION_DISPLAYED,
+                                builder.registerDisplayedEvent(content, lifeCycle),
+                                context
+                            )
+                        }
                         true
                     }
                     // A decorator took over delivery (e.g. scheduled it for later).

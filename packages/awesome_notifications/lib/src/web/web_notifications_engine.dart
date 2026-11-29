@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart' show PlatformException;
+
 import '../../awesome_notifications.dart';
 import 'web_notification_api.dart';
 
@@ -98,15 +100,30 @@ class WebNotificationsEngine {
   /// Shows [model]'s notification: false when the browser refused it (no
   /// permission, no notifications).
   Future<bool> present(Map<String, dynamic> model) async {
+    // A page can't schedule: never shown immediately by mistake.
+    if (model[NOTIFICATION_SCHEDULE] != null) return false;
+
     final content = Map<String, dynamic>.from(
         (model[NOTIFICATION_CONTENT] as Map?) ?? const {});
     final id = content[NOTIFICATION_ID];
     if (id is! int) return false;
 
+    validate(model, content);
     final channel = this.channel(content[NOTIFICATION_CHANNEL_KEY] as String?);
-    if (!isAllowed) return false;
 
     final stamped = {...model, NOTIFICATION_CONTENT: stampCreated(content)};
+    // 0.12.1: not shown in this lifecycle (or at all, without texts), but its
+    // events are emitted.
+    final hasText = [content[NOTIFICATION_TITLE], content[NOTIFICATION_BODY]]
+        .any((text) => text is String && text.isNotEmpty);
+    final shownHere = content[lifeCycle == NotificationLifeCycle.Foreground
+            ? NOTIFICATION_DISPLAY_ON_FOREGROUND
+            : NOTIFICATION_DISPLAY_ON_BACKGROUND] !=
+        false;
+    if (!hasText || !shownHere) {
+      await notifyShown(stamped, displayed: hasText);
+      return true;
+    }
     final shown = api.show(
       tagOf(id),
       optionsOf(content, channel),
@@ -115,8 +132,33 @@ class WebNotificationsEngine {
     );
     if (!shown) return false;
     _shown[id] = stamped;
+    _applyBadge(content, channel);
     await notifyShown(stamped);
     return true;
+  }
+
+  /// What 0.12.1 checked before creating a notification; throws its errors.
+  void validate(Map<String, dynamic> model, Map<String, dynamic> content) {
+    if (!isAllowed) {
+      throw PlatformException(
+          code: 'INSUFFICIENT_PERMISSIONS',
+          message: 'Notifications are disabled',
+          details: 'insufficientPermissions.global');
+    }
+    final key = content[NOTIFICATION_CHANNEL_KEY];
+    final channel = key is String ? _channels[key] : null;
+    if (channel == null) {
+      throw PlatformException(
+          code: 'INVALID_ARGUMENTS',
+          message: "Notification channel '$key' does not exist.",
+          details: 'arguments.invalid.notificationContent.$key');
+    }
+    if (channel[NOTIFICATION_IMPORTANCE] == NotificationImportance.None.name) {
+      throw PlatformException(
+          code: 'INSUFFICIENT_PERMISSIONS',
+          message: "Channel '$key' is disabled",
+          details: 'insufficientPermissions.channel.disabled.$key');
+    }
   }
 
   /// Fills the created date, lifecycle and source of [content], when missing
@@ -132,10 +174,12 @@ class WebNotificationsEngine {
       };
 
   /// Emits the created and displayed events of a shown [model].
-  Future<void> notifyShown(Map<String, dynamic> model) async {
+  Future<void> notifyShown(Map<String, dynamic> model,
+      {bool displayed = true}) async {
     final content = stampCreated(Map<String, dynamic>.from(
         (model[NOTIFICATION_CONTENT] as Map?) ?? const {}));
-    final created = createdHandler, displayed = displayedHandler;
+    final created = createdHandler;
+    final onDisplayed = displayed ? displayedHandler : null;
     if (created != null) await created(ReceivedNotification().fromMap(content));
     final current = lifeCycle;
     final displayedContent = {
@@ -147,8 +191,8 @@ class WebNotificationsEngine {
     if (id is int && _shown.containsKey(id)) {
       _shown[id] = {...model, NOTIFICATION_CONTENT: displayedContent};
     }
-    if (displayed != null) {
-      await displayed(ReceivedNotification().fromMap(displayedContent));
+    if (onDisplayed != null) {
+      await onDisplayed(ReceivedNotification().fromMap(displayedContent));
     }
   }
 
@@ -293,6 +337,18 @@ class WebNotificationsEngine {
   bool isActive(int id) => _shown.containsKey(id);
 
   // MARK: - Badge
+
+  /// 0.12.1: the content's `badge` is the app's badge; without it, a channel
+  /// showing badges adds one.
+  void _applyBadge(
+      Map<String, dynamic> content, Map<String, dynamic>? channel) {
+    final value = content[NOTIFICATION_BADGE];
+    if (value is int) {
+      badge = value;
+    } else if (channel?[NOTIFICATION_CHANNEL_SHOW_BADGE] == true) {
+      badge = badge + 1;
+    }
+  }
 
   int get badge => int.tryParse(api.read(badgeStorageKey) ?? '') ?? 0;
 

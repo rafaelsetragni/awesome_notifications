@@ -67,7 +67,7 @@ All notification types can be created locally or via remote push services, with 
 
 <br>
 
-# 📱 Platform support (1.0)
+# 📱 Platform support (1.0.0)
 
 | Package | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -80,7 +80,7 @@ All notification types can be created locally or via remote push services, with 
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 The same call has the same effect on every platform, as far as the platform allows. Where Android and iOS behave differently, macOS follows iOS, and Windows and Linux follow Android. Where a package or platform is not available yet, its calls answer "unavailable" instead of throwing, so one code base runs everywhere. Each package's README details its own gaps.
 
@@ -376,16 +376,16 @@ To use the `awesome_notifications`, follow these steps:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.5 # the core
+  awesome_notifications: ^1.0.0-dev.6 # the core
 
   # Add-ons: only the ones you use, on the same version line as the core
-  awesome_notifications_schedules: ^1.0.0-dev.5     # scheduled notifications
-  awesome_notifications_localizations: ^1.0.0-dev.5 # translated notifications
-  awesome_notifications_fcm: ^1.0.0-dev.5           # push notifications (Firebase Cloud Messaging)
-  awesome_notifications_chat: ^1.0.0-dev.5          # chat / communication notifications
-  awesome_notifications_media: ^1.0.0-dev.5         # media player controls
-  awesome_notifications_calls: ^1.0.0-dev.5         # calls (CallKit, CallStyle, VoIP pushes)
-  awesome_notifications_live_activities: ^1.0.0-dev.5 # live activities (iOS Live Activities, Android Live Updates)
+  awesome_notifications_schedules: ^1.0.0-dev.6     # scheduled notifications
+  awesome_notifications_localizations: ^1.0.0-dev.6 # translated notifications
+  awesome_notifications_fcm: ^1.0.0-dev.6           # push notifications (Firebase Cloud Messaging)
+  awesome_notifications_chat: ^1.0.0-dev.6          # chat / communication notifications
+  awesome_notifications_media: ^1.0.0-dev.6         # media player controls
+  awesome_notifications_calls: ^1.0.0-dev.6         # calls (CallKit, CallStyle, VoIP pushes)
+  awesome_notifications_live_activities: ^1.0.0-dev.6 # live activities (iOS Live Activities, Android Live Updates)
 
   # Only with awesome_notifications_fcm (firebase_messaging is NOT needed: the
   # FCM add-on replaces it)
@@ -1855,6 +1855,8 @@ NotificationContent (
 ### NotificationAndroidCrontab (Only for Android)("schedule" in Push data) - (optional)
 <br>
 
+> **Not available in 1.0.0-dev.6:** `NotificationAndroidCrontab` is still being ported from 0.12.1.
+
 * At least one *required attribute is necessary for scheduling the notification using a Cron expression.
 * The Cron expression must respect the format described in [this article](https://www.baeldung.com/cron-expressions), including seconds precision.
 
@@ -1985,6 +1987,8 @@ To see more information about each type, please go to https://github.com/rafaels
 <br>
 
 # Android Foreground Services (Optional)
+
+> **Not available in 1.0.0-dev.6:** the foreground service will come back as a separate package. The steps below are the ones of 0.12.1, kept for reference.
 
 This feature is necessary to use all features available to some notification's category, as call notifications, alarms, full screen intent, and to display background task progress to the user.
 

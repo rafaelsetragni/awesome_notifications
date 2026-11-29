@@ -143,7 +143,7 @@ void main() {
     test('getNextDate serializes the schedule and parses the reply', () async {
       final next = await schedules.getNextDate(
           NotificationCalendar(hour: 9, minute: 0, second: 0));
-      // Like 0.12: the reply's wall clock, read as a local DateTime.
+      // Like 0.12.1: the reply's wall clock, read as a local DateTime.
       expect(next, DateTime(2026, 7, 5, 9));
       expect(next!.isUtc, isFalse);
       final args = Map<String, dynamic>.from(calls.single.arguments as Map);
@@ -156,7 +156,7 @@ void main() {
       expect(list.first.content?.id, 1);
     });
 
-    test('listed models keep their schedule, like 0.12', () async {
+    test('listed models keep their schedule, like 0.12.1', () async {
       final list = await schedules.listScheduledNotifications();
 
       final calendar = list.first.schedule as NotificationCalendar;

@@ -42,6 +42,7 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         for channel in channels {
             registerChannel(channel)
         }
+        BadgeManager.shared.sync()
         // As 0.12: the App Group to give Runner and the service extension.
         NSLog("[AwesomeNotifications] App Group: %@", AwesomeAppGroup.shared.name)
     }
@@ -210,8 +211,20 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         // critical-alert availability is resolved (async, never blocking), so
         // the builder's synchronous check reads the real value (0.12.1).
         CriticalAlertUtils.ensureAvailabilityResolved { [weak self] in
-            DispatchQueue.global(qos: .userInitiated).async {
-                self?.buildAndDeliver(rawNotification, completion: completion, failure: failure)
+            self?.center.getNotificationSettings { settings in
+                // 0.12.1 rejects what it can't create before building it.
+                let rejected: AwesomeNotificationsException?
+                switch settings.authorizationStatus {
+                case .notDetermined, .denied: rejected = NotificationValidator.notificationsDisabled()
+                default: rejected = NotificationValidator.failure(of: rawNotification)
+                }
+                if let rejected = rejected {
+                    DispatchQueue.main.async { failure(rejected) }
+                    return
+                }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    self?.buildAndDeliver(rawNotification, completion: completion, failure: failure)
+                }
             }
         }
     }
@@ -323,6 +336,11 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
                 displayedTracker.recordDisplay(id: id, date: date, lifeCycle: lifeCycle)
             }
             emit(Definitions.EVENT_NOTIFICATION_DISPLAYED, displayed)
+            // 0.12.1: not presented when the content asks so for this lifecycle.
+            if !builder.shouldDisplay(content, in: lifeCycle) {
+                completionHandler([])
+                return
+            }
         }
         if #available(iOS 14.0, macOS 11.0, *) {
             completionHandler([.banner, .list, .sound, .badge])

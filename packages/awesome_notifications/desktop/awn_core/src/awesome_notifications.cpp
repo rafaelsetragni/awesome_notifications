@@ -1,9 +1,11 @@
 #include "awn/awesome_notifications.h"
 
 #include <algorithm>
+#include <fstream>
 #include <set>
 
 #include "awn/definitions.h"
+#include "awn/exception.h"
 #include "awn/registries.h"
 
 namespace awn {
@@ -11,6 +13,46 @@ namespace awn {
 namespace {
 bool contains(const std::vector<int64_t>& ids, int64_t id) {
   return std::find(ids.begin(), ids.end(), id) != ids.end();
+}
+/// What 0.12.1 checked before creating a notification; throws its errors.
+void validate(const AwesomeNotifications& core, bool allowed, const ValueMap& model) {
+  namespace code = exception_code;
+  const std::string invalid = code::DETAILED_INVALID_ARGUMENTS;
+  const std::string required = code::DETAILED_REQUIRED_ARGUMENTS;
+  const std::string insufficient = code::DETAILED_INSUFFICIENT_PERMISSIONS;
+  if (!allowed)
+    throw AwesomeNotificationsException(code::INSUFFICIENT_PERMISSIONS,
+                                        "Notifications are disabled", insufficient + ".global");
+  if (!has(model, defs::NOTIFICATION_CONTENT))
+    throw AwesomeNotificationsException(code::INVALID_ARGUMENTS, "Notification content is invalid",
+                                        required + ".notificationModel.data");
+  ValueMap content = NotificationBuilder::content(model);
+  if (!NotificationBuilder::readId(content))
+    throw AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Notification id is required",
+                                        required + ".notificationContent.id");
+  std::string key = getString(content, defs::NOTIFICATION_CHANNEL_KEY).value_or("null");
+  auto channel = core.channel(key);
+  if (!channel)
+    throw AwesomeNotificationsException(code::INVALID_ARGUMENTS,
+                                        "Notification channel '" + key + "' does not exist.",
+                                        invalid + ".notificationContent." + key);
+  for (const auto& button : NotificationBuilder::actionButtons(model)) {
+    if (getString(button.map(), defs::NOTIFICATION_BUTTON_KEY).value_or("").empty())
+      throw AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Button key is required",
+                                          invalid + ".button.actionKey");
+    if (getString(button.map(), defs::NOTIFICATION_BUTTON_LABEL).value_or("").empty())
+      throw AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Button label is required",
+                                          invalid + ".button.label");
+  }
+  if (getString(*channel, defs::NOTIFICATION_IMPORTANCE).value_or("") == "None")
+    throw AwesomeNotificationsException(code::INSUFFICIENT_PERMISSIONS,
+                                        "Channel '" + key + "' is disabled",
+                                        insufficient + ".channel.disabled." + key);
+}
+
+std::filesystem::path badgeFile(NotificationPresenter& presenter) {
+  auto directory = presenter.dataDirectory();
+  return directory.empty() ? directory : directory / "awesome_notifications_badge";
 }
 }  // namespace
 
@@ -34,6 +76,12 @@ void AwesomeNotifications::configure(std::shared_ptr<NotificationPresenter> pres
   didFinishLaunch_ = false;
   initialAction_ = Value();
   pendingInitialAction_ = nullptr;
+  badge_ = 0;
+  auto file = badgeFile(*presenter_);
+  if (!file.empty()) {
+    std::ifstream in(file);
+    if (!(in >> badge_) || badge_ < 0) badge_ = 0;
+  }
   // A normal launch has no launch action to wait for.
   if (!launchedByNotification_) didFinishLaunch_ = true;
 }
@@ -59,6 +107,40 @@ std::optional<ValueMap> AwesomeNotifications::channel(const std::string& key) co
   auto it = channels_.find(key);
   if (it == channels_.end()) return std::nullopt;
   return it->second;
+}
+
+bool AwesomeNotifications::removeChannel(const std::string& key) {
+  return channels_.erase(key) > 0;
+}
+
+// MARK: - Badge (0.12.1)
+
+void AwesomeNotifications::setBadge(int64_t count) {
+  badge_ = std::max<int64_t>(count, 0);
+  auto file = badgeFile(*presenter_);
+  if (!file.empty()) std::ofstream(file, std::ios::trunc) << badge_;
+  presenter_->setBadge(badge_);
+}
+
+void AwesomeNotifications::applyBadge(const ValueMap& content) {
+  if (auto value = getInt(content, defs::NOTIFICATION_BADGE)) {
+    setBadge(*value);
+    return;
+  }
+  auto config = channel(getString(content, defs::NOTIFICATION_CHANNEL_KEY).value_or(""));
+  if (config && getBool(*config, defs::NOTIFICATION_CHANNEL_SHOW_BADGE).value_or(false))
+    setBadge(badge_ + 1);
+}
+
+bool AwesomeNotifications::shouldDisplay(const ValueMap& content) const {
+  switch (currentLifeCycle()) {
+    case LifeCycle::Foreground:
+      return getBool(content, defs::NOTIFICATION_DISPLAY_ON_FOREGROUND).value_or(true);
+    case LifeCycle::Background:
+      return getBool(content, defs::NOTIFICATION_DISPLAY_ON_BACKGROUND).value_or(true);
+    default:
+      return true;
+  }
 }
 
 // MARK: - Permissions
@@ -111,6 +193,7 @@ void AwesomeNotifications::createNotification(
   auto builder = NotificationBuilderRegistry::shared().makeBuilder();
   std::optional<BuiltNotification> chained;
   try {
+    validate(*this, presenter_->isAllowed(), model);
     chained = builder->build(model);
   } catch (const AwesomeNotificationsException& exception) {
     if (fail)
@@ -125,6 +208,18 @@ void AwesomeNotifications::createNotification(
   }
   BuiltNotification built = NotificationBuilder::stampDisplayed(*chained);
 
+  // 0.12.1: the content may ask not to be shown in this lifecycle; its created
+  // and displayed events are emitted all the same.
+  ValueMap shownContent = NotificationBuilder::content(built.model);
+  if (!built.fireDate && !built.deliver && !shouldDisplay(shownContent)) {
+    emit(defs::EVENT_NOTIFICATION_CREATED,
+         NotificationBuilder::registerCreatedEvent(shownContent, currentLifeCycle()));
+    emit(defs::EVENT_NOTIFICATION_DISPLAYED,
+         NotificationBuilder::registerDisplayedEvent(shownContent, currentLifeCycle()));
+    done(true);
+    return;
+  }
+
   // A new notification reusing an id starts with no display record.
   tracker_.forget(built.id);
   store_->put(built.id, built.model);
@@ -138,6 +233,7 @@ void AwesomeNotifications::createNotification(
         return;
       }
       ValueMap content = NotificationBuilder::content(built.model);
+      applyBadge(content);
       emit(defs::EVENT_NOTIFICATION_CREATED,
            NotificationBuilder::registerCreatedEvent(content, LifeCycle::Foreground));
       if (!built.fireDate) onDisplayed(built.id);

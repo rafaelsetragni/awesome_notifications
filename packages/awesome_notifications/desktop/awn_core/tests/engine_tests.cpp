@@ -74,6 +74,11 @@ struct Harness {
     AwesomeMethodHandlerRegistry::shared().clearForTest();
     engine.configure(presenter, std::make_shared<InlineDispatcher>(), store,
                      launchedByNotification, [this] { return lifeCycle; });
+    for (const std::string key : {"basic", "a", "b"}) {
+      ValueMap channel;
+      channel["channelKey"] = Value(key);
+      engine.setChannel(channel);
+    }
     token = AwesomeEventsReceiver::shared().subscribe(
         [this](const std::string& name, const ValueMap& content) {
           events.push_back({name, content});
@@ -161,7 +166,7 @@ TEST(TapEmitsActionAndForgetsTheModel) {
 
 TEST(ButtonActivationCarriesKeyAndTypedText) {
   Harness h;
-  h.create(model(4, {}, ValueList{ValueMap{{"key", "REPLY"}, {"requireInputText", true}}}));
+  h.create(model(4, {}, ValueList{ValueMap{{"key", "REPLY"}, {"label", "Label"}, {"requireInputText", true}}}));
   h.engine.onActivated({LaunchArgs::encode(4, "REPLY"), {{"REPLY", "hello"}}});
   auto action = h.last("defaultAction");
   EXPECT_EQ(str(action->content, "buttonKeyPressed"), std::string("REPLY"));
@@ -170,7 +175,7 @@ TEST(ButtonActivationCarriesKeyAndTypedText) {
 
 TEST(DismissActionButtonEmitsDismissed) {
   Harness h;
-  h.create(model(5, {}, ValueList{ValueMap{{"key", "X"}, {"actionType", "DismissAction"}}}));
+  h.create(model(5, {}, ValueList{ValueMap{{"key", "X"}, {"label", "Label"}, {"actionType", "DismissAction"}}}));
   auto type = h.engine.onActivated({LaunchArgs::encode(5, "X"), {}});
   EXPECT_TRUE(type == ActionType::DismissAction);
   EXPECT_TRUE(h.last("notificationDismissed") != nullptr);
@@ -188,7 +193,7 @@ TEST(ActivationInterceptorTakesOverItsButtons) {
                   int64_t(6));
         return ActionType::SilentAction;
       });
-  h.create(model(6, {}, ValueList{ValueMap{{"key", "OWN"}}, ValueMap{{"key", "OTHER"}}}));
+  h.create(model(6, {}, ValueList{ValueMap{{"key", "OWN"}, {"label", "Label"}}, ValueMap{{"key", "OTHER"}, {"label", "Label"}}}));
   auto type = h.engine.onActivated({LaunchArgs::encode(6, "OWN"), {}});
   EXPECT_TRUE(type == ActionType::SilentAction);
   EXPECT_TRUE(h.last("defaultAction") == nullptr);
@@ -198,7 +203,7 @@ TEST(ActivationInterceptorTakesOverItsButtons) {
   EXPECT_EQ(str(h.last("defaultAction")->content, "buttonKeyPressed"), std::string("OTHER"));
   EXPECT_EQ(seen, (std::vector<std::string>{"OWN", "OTHER"}));
   h.engine.removeActivationInterceptor(token);
-  h.create(model(7, {}, ValueList{ValueMap{{"key", "OWN"}}}));
+  h.create(model(7, {}, ValueList{ValueMap{{"key", "OWN"}, {"label", "Label"}}}));
   h.engine.onActivated({LaunchArgs::encode(7, "OWN"), {}});
   EXPECT_EQ(seen.size(), size_t(2));
   EXPECT_EQ(str(h.last("defaultAction")->content, "buttonKeyPressed"), std::string("OWN"));
@@ -346,7 +351,7 @@ TEST(RouterAnswersCoreMethods) {
   AwesomeMethodRouter router(h.engine);
   Value answer;
   EXPECT_TRUE(router.handle("getUtcTimeZoneIdentifier", Value(), [&](const Value& v) { answer = v; }));
-  EXPECT_EQ(answer.asString().value_or(""), std::string("UTC"));
+  EXPECT_EQ(answer.asString().value_or(""), std::string("GMT"));
   router.handle("getLocalTimeZoneIdentifier", Value(), [&](const Value& v) { answer = v; });
   EXPECT_EQ(answer.asString().value_or(""), std::string("America/Sao_Paulo"));
   router.handle("createNewNotification", Value(model(1)), [&](const Value& v) { answer = v; });
@@ -620,4 +625,121 @@ TEST(RemovalObserverMayCancelMore) {
   h.engine.cancel(1);
   EXPECT_EQ(removed, (std::vector<int64_t>{1, 2}));
   EXPECT_TRUE(h.store->ids().empty());
+}
+
+// MARK: - 0.12.1 core calls
+
+namespace {
+Value ask(Harness& h, const char* method, const Value& arguments = Value(),
+          std::string* detail = nullptr) {
+  AwesomeMethodRouter router(h.engine);
+  Value answer;
+  EXPECT_TRUE(router.handle(
+      method, arguments, [&](const Value& v) { answer = v; },
+      [&](const std::string&, const std::string&, const Value& d) {
+        if (detail) *detail = d.asString().value_or("");
+      }));
+  return answer;
+}
+int64_t badgeOf(Harness& h) { return ask(h, "getBadgeCount").asInt().value_or(-1); }
+}  // namespace
+
+TEST(BadgeIsReadSetAddedSubtractedAndReset) {
+  Harness h;
+  EXPECT_EQ(badgeOf(h), int64_t(0));
+  ask(h, "setBadgeCount", Value(5));
+  EXPECT_EQ(badgeOf(h), int64_t(5));
+  EXPECT_EQ(ask(h, "incBadgeCount").asInt().value_or(0), int64_t(6));
+  EXPECT_EQ(ask(h, "decBadgeCount").asInt().value_or(0), int64_t(5));
+  ask(h, "resetBadge");
+  EXPECT_EQ(ask(h, "decBadgeCount").asInt().value_or(-1), int64_t(0));
+  std::string detail;
+  ask(h, "setBadgeCount", Value(-1), &detail);
+  EXPECT_EQ(detail, std::string("arguments.invalid.badge.value"));
+}
+
+TEST(NotificationsMoveTheBadge) {
+  Harness h;
+  h.engine.setChannel({{"channelKey", "basic"}, {"channelShowBadge", true}});
+  h.create(model(1));
+  h.create(model(2));
+  EXPECT_EQ(badgeOf(h), int64_t(2));
+  h.create(model(3, {{"badge", 7}}));
+  EXPECT_EQ(badgeOf(h), int64_t(7));
+}
+
+TEST(RemoveChannelAnswersWhetherItExisted) {
+  Harness h;
+  h.engine.setChannel({{"channelKey", "gone"}});
+  EXPECT_TRUE(ask(h, "removeNotificationChannel", Value("gone")).asBool().value_or(false));
+  EXPECT_FALSE(h.engine.channel("gone").has_value());
+  EXPECT_TRUE(ask(h, "removeNotificationChannel", Value("gone")).asBool().value_or(false));
+  std::string detail;
+  ask(h, "removeNotificationChannel", Value(), &detail);
+  EXPECT_EQ(detail, std::string("arguments.invalid.channel.key"));
+}
+
+TEST(AppLifeCycleIsAnswered) {
+  Harness h;
+  EXPECT_EQ(ask(h, "getAppLifeCycle").asString().value_or(""), std::string("Foreground"));
+  h.lifeCycle = LifeCycle::Background;
+  EXPECT_EQ(ask(h, "getAppLifeCycle").asString().value_or(""), std::string("Background"));
+}
+
+TEST(RationaleIsForTheMissingPermissions) {
+  Harness h;
+  ValueMap args{{"permissions", ValueList{Value("Alert"), Value("Light")}}};
+  EXPECT_TRUE(ask(h, "shouldShowRationale", Value(args)).list().empty());
+  h.presenter->allowed = false;
+  EXPECT_EQ(ask(h, "shouldShowRationale", Value(args)).list().size(), size_t(1));
+}
+
+TEST(SettingsPagesAndDrawablesAnswer) {
+  Harness h;
+  for (auto page : {"showNotificationPage", "showAlarmPage", "showGlobalDndPage"})
+    EXPECT_TRUE(ask(h, page).isList());
+  EXPECT_FALSE(ask(h, "getDrawableData", Value("resource://drawable/x")).isList());
+}
+
+TEST(DisplayOnForegroundFalseIsNotShownButEmitsItsEvents) {
+  Harness h;
+  EXPECT_TRUE(h.create(model(1, {{"displayOnForeground", false}})));
+  EXPECT_TRUE(h.presenter->presented.empty());
+  EXPECT_TRUE(h.last("notificationCreated") != nullptr);
+  EXPECT_TRUE(h.last("notificationDisplayed") != nullptr);
+  h.lifeCycle = LifeCycle::Background;
+  EXPECT_TRUE(h.create(model(2, {{"displayOnForeground", false}})));
+  EXPECT_EQ(h.presenter->presented.size(), size_t(1));
+}
+
+TEST(CreateIsRejectedAsIn0121) {
+  Harness h;
+  auto detail = [&](const ValueMap& m) {
+    std::string result;
+    h.engine.createNotification(
+        m, [](bool) {}, [&](const AwesomeNotificationsException& e) { result = e.details(); });
+    return result;
+  };
+  auto with = [](ValueMap content, ValueList buttons = {}) {
+    ValueMap m{{"content", content}};
+    if (!buttons.empty()) m["actionButtons"] = buttons;
+    return m;
+  };
+  EXPECT_EQ(detail(ValueMap()), std::string("arguments.required.notificationModel.data"));
+  ValueMap noId;
+  noId["channelKey"] = Value("basic");
+  EXPECT_EQ(detail(with(noId)),
+            std::string("arguments.required.notificationContent.id"));
+  EXPECT_EQ(detail(with({{"id", 1}, {"channelKey", "none"}})),
+            std::string("arguments.invalid.notificationContent.none"));
+  ValueMap content{{"id", 1}, {"channelKey", "basic"}};
+  EXPECT_EQ(detail(with(content, {Value(ValueMap{{"label", "L"}})})),
+            std::string("arguments.invalid.button.actionKey"));
+  EXPECT_EQ(detail(with(content, {Value(ValueMap{{"key", "K"}})})),
+            std::string("arguments.invalid.button.label"));
+  h.engine.setChannel({{"channelKey", "off"}, {"importance", "None"}});
+  EXPECT_EQ(detail(with({{"id", 1}, {"channelKey", "off"}})),
+            std::string("insufficientPermissions.channel.disabled.off"));
+  h.presenter->allowed = false;
+  EXPECT_EQ(detail(model(1)), std::string("insufficientPermissions.global"));
 }

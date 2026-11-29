@@ -16,7 +16,7 @@ void main() {
     expect(t.hashCode, const LiveActivityPushToken(activityId: 'a', token: 'x').hashCode);
   });
 
-  test('every platform of the 1.0 line is supported, others are not', () {
+  test('every platform of the 1.0.0 line is supported, others are not', () {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     for (final platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;

@@ -21,6 +21,7 @@ final class HandledNotificationTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        ChannelManager.shared.setChannel(["channelKey": "media"])
         NotificationBuilderRegistry.shared.clearForTest()
         // The test process has no notification center to read the
         // critical-alert availability from: resolve it beforehand.

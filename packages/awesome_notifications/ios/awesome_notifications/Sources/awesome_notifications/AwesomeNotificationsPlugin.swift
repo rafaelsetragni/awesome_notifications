@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 import IosAwnCore
 
 /// Thin Flutter bridge: translates method-channel calls into the Flutter-free
@@ -21,6 +22,22 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
     // Subscribe to core lifecycle events (created/displayed/tap/dismiss) and
     // forward them to Dart.
     AwesomeEventsReceiver.shared.subscribe(listener: instance)
+
+    // The app icon's badge (the core doesn't link UIKit).
+    BadgeManager.shared.readIcon = { UIApplication.shared.applicationIconBadgeNumber }
+    BadgeManager.shared.writeIcon = { value in
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(value)
+      } else {
+        UIApplication.shared.applicationIconBadgeNumber = value
+      }
+    }
+
+    PermissionManager.shared.openSettings = {
+      guard let url = URL(string: UIApplication.openSettingsURLString) else { return false }
+      UIApplication.shared.open(url)
+      return true
+    }
 
     // Claim the notification-center delegate now — Apple requires it before the
     // app finishes launching, so a notification that launched a killed app is
@@ -54,8 +71,10 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
   @objc private func appDidBecomeActive() {
     hasGoneForeground = true
     AppLifeCycle.current = .foreground
+    BadgeManager.shared.sync()
     DispatchQueue.main.async {
       AwesomeNotifications.shared.finishLaunching()
+      PermissionManager.shared.onForeground()
       // Pushes the extension showed while the app was away (0.12).
       AwesomeNotifications.shared.recoverLostEvents()
     }
@@ -63,6 +82,7 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
 
   @objc private func appDidEnterBackground() {
     AppLifeCycle.current = hasGoneForeground ? .background : .terminated
+    BadgeManager.shared.sync()
   }
 
   // MARK: - AwesomeEventListener
@@ -88,6 +108,8 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
       if let exception = value as? AwesomeNotificationsException {
         result(FlutterError(
           code: exception.code, message: exception.message, details: exception.detailedCode))
+      } else if let data = value as? Data {
+        result(FlutterStandardTypedData(bytes: data))
       } else {
         result(value)
       }

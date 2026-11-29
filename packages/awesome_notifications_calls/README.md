@@ -57,7 +57,7 @@ Every package of the family, and where each one runs:
 | `awesome_notifications_calls` (this package) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 <br>
 
@@ -111,8 +111,8 @@ platform.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.5        # the core
-  awesome_notifications_calls: ^1.0.0-dev.5  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0-dev.6        # the core
+  awesome_notifications_calls: ^1.0.0-dev.6  # this package (same version line as the core)
 ```
 
 2. Get the packages:

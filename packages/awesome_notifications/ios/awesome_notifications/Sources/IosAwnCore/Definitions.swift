@@ -45,6 +45,9 @@ public enum Definitions {
     public static let NOTIFICATION_ENABLE_VIBRATION = "enableVibration"
     public static let NOTIFICATION_ENABLE_LIGHTS = "enableLights"
     public static let NOTIFICATION_CHANNEL_SHOW_BADGE = "channelShowBadge"
+    public static let NOTIFICATION_BADGE = "badge"
+    public static let NOTIFICATION_DISPLAY_ON_FOREGROUND = "displayOnForeground"
+    public static let NOTIFICATION_DISPLAY_ON_BACKGROUND = "displayOnBackground"
     /// The only switch of a critical alert (0.12.1): a `criticalAlert` key in
     /// the content is not read.
     public static let NOTIFICATION_CHANNEL_CRITICAL_ALERTS = "criticalAlerts"

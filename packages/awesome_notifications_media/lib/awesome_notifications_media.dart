@@ -87,7 +87,7 @@ class AwesomeNotificationsMedia {
 
   final Map<String, StreamSubscription<Duration>> _bindings = {};
 
-  /// Every platform of the 1.0 line.
+  /// Every platform of the 1.0.0 line.
   static bool get isPlatformSupported =>
       kIsWeb ||
       defaultTargetPlatform == TargetPlatform.android ||

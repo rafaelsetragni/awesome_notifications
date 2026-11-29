@@ -1,8 +1,8 @@
-# Black-box compatibility suite (0.12 → 1.0)
+# Black-box compatibility suite (0.12.1 → 1.0.0)
 
 The same tests run, unchanged, against the published `awesome_notifications`
-0.12.1 and against the 1.0 monorepo packages. 0.12 is the reference: any
-difference is a breaking change and must be fixed in 1.0, never in the
+0.12.1 and against the 1.0.0 monorepo packages. 0.12.1 is the reference: any
+difference is a breaking change and must be fixed in 1.0.0, never in the
 expectations.
 
 | Folder | What it is |
@@ -12,9 +12,9 @@ expectations.
 | `app_v1/` | Host app with the monorepo packages (`path:`), plus its adapter. |
 
 The tests only use what an app sees: return values, returned dates (wall
-clock and the UTC flag), displayed events, and the scheduled list. Where 0.12
+clock and the UTC flag), displayed events, and the scheduled list. Where 0.12.1
 already behaved differently on Android and iOS, `p(android: …, ios: …)` keeps
-each platform's own reference. 0.12 had no desktop code, so `app_v1` holds
+each platform's own reference. 0.12.1 had no desktop code, so `app_v1` holds
 macOS to the iOS reference (same Apple code) and Windows and Linux to the
 Android one.
 
@@ -55,17 +55,17 @@ actually draws: both apps post the same raw notifications
 the script diffs `dumpsys notification` (flags, priority, color, visibility,
 group and its summary, ticker, timeout, chronometer, progress, the style's
 extras, the channel). `render_normalize.py` drops what changes on every run
-(addresses, times, uids, 0.12's random group summary ids).
+(addresses, times, uids, 0.12.1's random group summary ids).
 
 ```bash
 ./render_diff.sh <android-device-id>   # posts with both apps, then diffs
 ```
 
-It ends with `RENDER MATCH` when 1.0 shows what 0.12 shows. Dumps are in
+It ends with `RENDER MATCH` when 1.0.0 shows what 0.12.1 shows. Dumps are in
 `build/render_<app>.txt`.
 
 ## Adding a case
 
 1. Write the test in `suite/lib/awn_compat_suite.dart`.
-2. Run it with `app_v012` on Android and iOS, and record what 0.12 really does.
+2. Run it with `app_v012` on Android and iOS, and record what 0.12.1 really does.
 3. Make `app_v1` pass.

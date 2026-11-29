@@ -27,9 +27,11 @@ final class CallsWiringTests: XCTestCase {
         FakeNotificationCenter.install()
         CriticalAlertUtils.setCache(false)
         NotificationBuilderRegistry.shared.clearForTest()
+        ChannelManager.shared.setChannel(["channelKey": "calls"])
     }
 
     override func tearDown() {
+        _ = ChannelManager.shared.removeChannel("calls")
         NotificationBuilderRegistry.shared.clearForTest()
         CriticalAlertUtils.clearCache()
         super.tearDown()
