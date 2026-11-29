@@ -296,7 +296,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       await AwesomeNotifications().requestPermissionToSendNotifications();
     }
     final capabilities = await calls.capabilities();
-    final fullScreen = await calls.canUseFullScreenIntent();
+    // Incoming calls ring over the lock screen only with the full-screen
+    // permission, which Android 14+ doesn't grant by default: ask for it when
+    // the app opens, as the notification permission.
+    var fullScreen = await calls.canUseFullScreenIntent();
+    if (!fullScreen) fullScreen = await calls.requestFullScreenIntent();
     final token = await calls.voipToken();
     if (!mounted) return;
     setState(() {
