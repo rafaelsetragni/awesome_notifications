@@ -69,10 +69,12 @@ target_compile_definitions(${PLUGIN_NAME}
   PRIVATE FLUTTER_PLUGIN_IMPL AWN_BUILDING_CORE
   INTERFACE AWN_USING_CORE)
 
-# C4251: exported core classes hold std members (same compiler/CRT for every
-# plugin of the app, so it is safe). /bigobj: C++/WinRT headers.
+# C4251 / C4275: exported core classes hold std members, and the exported
+# exception derives from std::runtime_error (same compiler/CRT for every plugin
+# of the app, so it is safe; Flutter builds plugins with warnings as errors).
+# /bigobj: C++/WinRT headers.
 target_compile_options(${PLUGIN_NAME}
-  PUBLIC /wd4251 /utf-8
+  PUBLIC /wd4251 /wd4275 /utf-8
   PRIVATE /bigobj)
 
 target_include_directories(${PLUGIN_NAME}

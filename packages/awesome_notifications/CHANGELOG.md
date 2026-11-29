@@ -1,5 +1,6 @@
 ## 1.0.0-dev.3
 
+* Windows: apps using the plugin build again (MSVC C4275 stopped the build, as Flutter compiles plugins with warnings as errors).
 * pub.dev shows a screenshot of the final notification on iOS and on Android.
 * Web: compatible with WebAssembly (`flutter build web --wasm`). The web build no longer reaches `dart:io`.
 * No analyzer warnings with the current Flutter: the deprecated `material` / `cupertino` imports and `Color.value` were replaced, with the same values.
