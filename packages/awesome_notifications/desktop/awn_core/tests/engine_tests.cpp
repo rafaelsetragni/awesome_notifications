@@ -740,6 +740,10 @@ TEST(CreateIsRejectedAsIn0121) {
   h.engine.setChannel({{"channelKey", "off"}, {"importance", "None"}});
   EXPECT_EQ(detail(with({{"id", 1}, {"channelKey", "off"}})),
             std::string("insufficientPermissions.channel.disabled.off"));
+  // A schedule on a disabled channel is left to the scheduler's own error.
+  ValueMap scheduled = with({{"id", 1}, {"channelKey", "off"}});
+  scheduled["schedule"] = ValueMap{{"interval", 60}};
+  EXPECT_EQ(detail(scheduled), std::string());
   h.presenter->allowed = false;
   EXPECT_EQ(detail(model(1)), std::string("insufficientPermissions.global"));
 }

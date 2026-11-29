@@ -846,6 +846,14 @@ class PluginBridgeTest {
             "insufficientPermissions.channel.disabled.off")
     }
 
+    @Test fun aScheduleOnADisabledChannelIsLeftToTheScheduler() {
+        call("setNotificationChannel", mapOf("channelKey" to "off", "channelName" to "Off", "importance" to "None"))
+        val model = mapOf(
+            "content" to mapOf("id" to 1, "channelKey" to "off", "title" to "T"),
+            "schedule" to mapOf("interval" to 60))
+        assertNull(me.carda.android_awn_core.NotificationValidator.failureOf(context, model))
+    }
+
     @Test fun creatingWithNotificationsDisabledFails() {
         shadowOf(manager()).setNotificationsEnabled(false)
         Mockito.verify(createError(mapOf("id" to 1, "channelKey" to "ch", "title" to "T"))).error(

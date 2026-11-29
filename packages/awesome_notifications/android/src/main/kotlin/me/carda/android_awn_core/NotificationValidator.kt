@@ -39,7 +39,9 @@ object NotificationValidator {
             if ((button[Definitions.NOTIFICATION_BUTTON_LABEL] as? String).isNullOrEmpty())
                 return missing("Button label is required", "button.label")
         }
-        if (!ChannelManager.isEnabled(context, key!!)) {
+        // A schedule on a disabled channel has its own error, in the scheduler.
+        val scheduled = !(model["schedule"] as? Map<*, *>).isNullOrEmpty()
+        if (!scheduled && !ChannelManager.isEnabled(context, key!!)) {
             return BuildOutcome.Failed(
                 Definitions.CODE_INSUFFICIENT_PERMISSIONS,
                 "Channel '$key' is disabled",

@@ -41,7 +41,7 @@ class InlineDispatcher : public Dispatcher {
 
 ValueMap translatable() {
   return ValueMap{
-      {"content", ValueMap{{"id", 1}, {"title", "Hello"}, {"body", "World"}}},
+      {"content", ValueMap{{"id", 1}, {"channelKey", "basic"}, {"title", "Hello"}, {"body", "World"}}},
       {"actionButtons", ValueList{ValueMap{{"key", "OK"}, {"label", "Ok"}},
                                   ValueMap{{"key", "NO"}, {"label", "No"}}}},
       {"localizations",
@@ -64,6 +64,8 @@ struct Harness {
     AwesomeMethodHandlerRegistry::shared().clearForTest();
     engine.configure(presenter, std::make_shared<InlineDispatcher>(),
                      std::make_shared<NotificationStore>(), false);
+    // 0.12.1 only creates on an existing channel.
+    engine.setChannel(ValueMap{{"channelKey", "basic"}, {"importance", "Default"}});
     RegisterLocalizations(engine, std::move(strings));
   }
   ~Harness() {
@@ -231,6 +233,7 @@ std::filesystem::path writeStrings() {
 ValueMap shownContent(Harness& h, const char* language, ValueMap content) {
   h.call("setLocalization", Value(language));
   content["id"] = 1;
+  content["channelKey"] = "basic";
   if (!has(content, "title")) content["title"] = "Hello";
   ValueMap model{{"content", content}};
   if (auto block = content.find("localizations"); block != content.end()) {

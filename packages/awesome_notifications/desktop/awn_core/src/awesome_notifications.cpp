@@ -44,7 +44,9 @@ void validate(const AwesomeNotifications& core, bool allowed, const ValueMap& mo
       throw AwesomeNotificationsException(code::MISSING_ARGUMENTS, "Button label is required",
                                           invalid + ".button.label");
   }
-  if (getString(*channel, defs::NOTIFICATION_IMPORTANCE).value_or("") == "None")
+  // A schedule on a disabled channel has its own error, in the scheduler.
+  if (getMap(model, "schedule").empty() &&
+      getString(*channel, defs::NOTIFICATION_IMPORTANCE).value_or("") == "None")
     throw AwesomeNotificationsException(code::INSUFFICIENT_PERMISSIONS,
                                         "Channel '" + key + "' is disabled",
                                         insufficient + ".channel.disabled." + key);
