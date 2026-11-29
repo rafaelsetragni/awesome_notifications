@@ -1,15 +1,13 @@
-// In order to *not* need this ignore, consider extracting the "web" version
-// of your plugin as a separate package, instead of inlining it in the same
-// package as the core of your plugin.
-// ignore: avoid_web_libraries_in_flutter
-//import 'dart:html' as html show window;
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 
 import 'awesome_notifications.dart';
 import 'awesome_notifications_platform_web.dart';
+import 'src/web/js_web_notifications.dart';
+import 'src/web/web_notifications_engine.dart';
 
 /// Takes over `createNotification` on the web for the models an add-on owns:
 /// answers null when the model isn't its own, true / false when it handled
@@ -45,7 +43,13 @@ class WebNotificationRemoval {
 typedef WebRemovalListener = Future<void> Function(
     WebNotificationRemoval removal);
 
-/// A web implementation of the AwesomeNotificationsPlatform of the AwesomeNotifications plugin.
+/// The web implementation: the browser's page notifications through
+/// [WebNotificationsEngine], and the add-ons' own (media, calls, live
+/// activities) through the builders they register.
+///
+/// A page notification has no action buttons (only a service worker's has)
+/// and lives while the page is open: a tap on its body, its closing and the
+/// four events work while the app runs in a tab.
 class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   /// Constructs a AwesomeNotificationsWeb
   AwesomeNotificationsWeb();
@@ -56,9 +60,16 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
 
   static final List<WebNotificationBuilder> _builders = [];
   static final List<WebRemovalListener> _removalListeners = [];
-  static ActionHandler? _actionHandler;
-  static NotificationHandler? _createdHandler;
-  static NotificationHandler? _displayedHandler;
+
+  static WebNotificationsEngine? _engine;
+
+  /// The engine over the browser's notifications.
+  static WebNotificationsEngine get engine =>
+      _engine ??= WebNotificationsEngine(JsWebNotifications(),
+          assetUrl: ui_web.assetManager.getAssetUrl);
+
+  @visibleForTesting
+  static set engine(WebNotificationsEngine engine) => _engine = engine;
 
   /// Lets an add-on take over `createNotification` for the models it owns.
   /// [builder] receives the whole model map (content, actionButtons and every
@@ -74,6 +85,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   }
 
   static Future<void> _removed(WebNotificationRemoval removal) async {
+    engine.remove(removal.matches);
     for (final listener in List.of(_removalListeners)) {
       await listener(removal);
     }
@@ -87,7 +99,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     String? input,
     Map<String, dynamic>? button,
   }) async {
-    final handler = _actionHandler;
+    final handler = engine.actionHandler;
     if (handler == null) return;
     final content = Map<String, dynamic>.from(
         (model[NOTIFICATION_CONTENT] as Map?) ?? const {});
@@ -104,77 +116,111 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     await handler(action);
   }
 
-  /// Emits the created and displayed events of [model] (a model a builder
-  /// handled), stamped as the native side stamps a posted notification.
-  static Future<void> _notifyShown(Map<String, dynamic> model) async {
-    final created = _createdHandler, displayed = _displayedHandler;
-    if (created == null && displayed == null) return;
-    final content = Map<String, dynamic>.from(
-        (model[NOTIFICATION_CONTENT] as Map?) ?? const {});
-    final now = AwesomeDateUtils.parseDateToString(DateTime.now().toUtc());
-    final lifeCycle = NotificationLifeCycle.Foreground.name;
-    content[NOTIFICATION_CREATED_SOURCE] ??= NotificationSource.Local.name;
-    content[NOTIFICATION_CREATED_LIFECYCLE] ??= lifeCycle;
-    content[NOTIFICATION_CREATED_DATE] = now;
-    content[NOTIFICATION_DISPLAYED_LIFECYCLE] = lifeCycle;
-    content[NOTIFICATION_DISPLAYED_DATE] = now;
-    if (created != null) await created(ReceivedNotification().fromMap(content));
-    if (displayed != null) {
-      await displayed(ReceivedNotification().fromMap(content));
-    }
-  }
-
   /// Runs the builders: null when none took the model.
   static Future<bool?> _build(Map<String, dynamic> model) async {
     for (final builder in List.of(_builders)) {
       final handled = await builder(model);
       if (handled == null) continue;
-      if (handled) await _notifyShown(model);
+      if (handled) await engine.notifyShown(model);
       return handled;
     }
     return null;
   }
 
-  @override
-  Future<void> cancel(int id) => _removed(WebNotificationRemoval(id: id));
+  static const _allPermissions = [
+    NotificationPermission.Alert,
+    NotificationPermission.Sound,
+    NotificationPermission.Badge,
+    NotificationPermission.Vibration,
+    NotificationPermission.Light
+  ];
+
+  static List<String> _names(List<NotificationPermission> permissions) =>
+      [for (final permission in permissions) permission.name];
+
+  static List<NotificationPermission> _permissionsOf(List<String> names) => [
+        for (final name in names)
+          ...NotificationPermission.values.where((p) => p.name == name),
+      ];
+
+  // MARK: - Setup
 
   @override
-  Future<void> cancelAll() => _removed(const WebNotificationRemoval());
+  Future<bool> initialize(
+    String? defaultIcon,
+    List<NotificationChannel> channels, {
+    List<NotificationChannelGroup>? channelGroups,
+    bool debug = false,
+  }) async {
+    AwesomeNotifications.localTimeZoneIdentifier = engine.api.localTimeZone;
+    AwesomeNotifications.utcTimeZoneIdentifier = 'UTC';
+    return engine.initialize([for (final channel in channels) channel.toMap()]);
+  }
 
   @override
-  Future<void> cancelNotificationsByChannelKey(String channelKey) =>
-      _removed(WebNotificationRemoval(channelKey: channelKey));
+  Future<bool> setListeners(
+      {required ActionHandler onActionReceivedMethod,
+      NotificationHandler? onNotificationCreatedMethod,
+      NotificationHandler? onNotificationDisplayedMethod,
+      ActionHandler? onDismissActionReceivedMethod}) async {
+    engine
+      ..actionHandler = onActionReceivedMethod
+      ..createdHandler = onNotificationCreatedMethod
+      ..displayedHandler = onNotificationDisplayedMethod
+      ..dismissedHandler = onDismissActionReceivedMethod;
+    return true;
+  }
 
   @override
-  Future<void> cancelNotificationsByGroupKey(String groupKey) =>
-      _removed(WebNotificationRemoval(groupKey: groupKey));
+  Future<void> setChannel(NotificationChannel notificationChannel,
+          {bool forceUpdate = false}) async =>
+      engine.setChannel(notificationChannel.toMap());
+
+  @override
+  Future<bool> removeChannel(String channelKey) async =>
+      engine.removeChannel(channelKey);
+
+  // MARK: - Permissions
+
+  @override
+  Future<bool> isNotificationAllowed() async => engine.isAllowed;
+
+  @override
+  Future<bool> requestPermissionToSendNotifications(
+      {String? channelKey,
+      List<NotificationPermission> permissions = _allPermissions}) async {
+    final missing = await engine.requestPermissions(_names(permissions));
+    return missing.isEmpty;
+  }
 
   @override
   Future<List<NotificationPermission>> checkPermissionList(
-      {String? channelKey,
-      List<NotificationPermission> permissions = const [
-        NotificationPermission.Badge,
-        NotificationPermission.Alert,
-        NotificationPermission.Sound,
-        NotificationPermission.Vibration,
-        NotificationPermission.Light
-      ]}) async {
-    return [];
-  }
+          {String? channelKey,
+          List<NotificationPermission> permissions = _allPermissions}) async =>
+      _permissionsOf(engine.checkPermissions(_names(permissions)));
 
   @override
   Future<Map<NotificationPermission, NotificationPermissionStatus>>
       getPermissionStatusList(
           {String? channelKey,
-          List<NotificationPermission> permissions = const [
-            NotificationPermission.Badge,
-            NotificationPermission.Alert,
-            NotificationPermission.Sound,
-            NotificationPermission.Vibration,
-            NotificationPermission.Light
-          ]}) async {
-    return {};
+          List<NotificationPermission> permissions = _allPermissions}) async {
+    final statuses = engine.permissionStatuses(_names(permissions));
+    return {
+      for (final permission in permissions)
+        permission: NotificationPermissionStatus.values
+            .firstWhere((s) => s.name == statuses[permission.name]),
+    };
   }
+
+  /// A denied permission can't be asked again by the page: the user changes
+  /// it in the browser's site settings.
+  @override
+  Future<List<NotificationPermission>> shouldShowRationaleToRequest(
+          {String? channelKey,
+          List<NotificationPermission> permissions = _allPermissions}) async =>
+      const [];
+
+  // MARK: - Create
 
   @override
   Future<bool> createNotification({
@@ -182,7 +228,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     List<NotificationActionButton>? actionButtons,
     List<NotificationExtension>? extensions,
   }) async {
-    if (_builders.isEmpty) return false;
+    _validateId(content.id!);
     final Map<String, dynamic> data = NotificationModel(
       content: content,
       actionButtons: actionButtons,
@@ -190,7 +236,15 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     for (final extension in extensions ?? const <NotificationExtension>[]) {
       data.addAll(extension.toMap());
     }
-    return await _build(data) ?? false;
+    return await _build(data) ?? await engine.present(data);
+  }
+
+  /// As the method channel does: the id must fit 32 bits.
+  static void _validateId(int id) {
+    if (id > 0x7FFFFFFF || id < -0x80000000) {
+      throw ArgumentError(
+          'The id field must be the limited to 32-bit size integer');
+    }
   }
 
   /// As the method channel does: string entries holding JSON are decoded,
@@ -198,7 +252,6 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   @override
   Future<bool> createNotificationFromJsonData(
       Map<String, dynamic> mapData) async {
-    if (_builders.isEmpty) return false;
     try {
       final normalized = Map<String, dynamic>.from(mapData);
       for (final key in normalized.keys.toList()) {
@@ -217,26 +270,26 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
       for (final entry in normalized.entries) {
         data.putIfAbsent(entry.key, () => entry.value);
       }
-      return await _build(data) ?? false;
+      return await _build(data) ?? await engine.present(data);
     } catch (_) {
       return false;
     }
   }
 
-  @override
-  Future<int> decrementGlobalBadgeCounter() async {
-    return 0;
-  }
+  // MARK: - Dismiss / cancel
 
   @override
   Future<void> dismiss(int id) => _removed(WebNotificationRemoval(id: id));
 
   @override
-  Future<void> dismissAllNotifications() =>
-      _removed(const WebNotificationRemoval());
+  Future<void> cancel(int id) => _removed(WebNotificationRemoval(id: id));
 
   @override
   Future<void> dismissNotificationsByChannelKey(String channelKey) =>
+      _removed(WebNotificationRemoval(channelKey: channelKey));
+
+  @override
+  Future<void> cancelNotificationsByChannelKey(String channelKey) =>
       _removed(WebNotificationRemoval(channelKey: channelKey));
 
   @override
@@ -244,127 +297,79 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
       _removed(WebNotificationRemoval(groupKey: groupKey));
 
   @override
-  Future<NotificationLifeCycle> getAppLifeCycle() async {
-    return NotificationLifeCycle.Terminated;
-  }
+  Future<void> cancelNotificationsByGroupKey(String groupKey) =>
+      _removed(WebNotificationRemoval(groupKey: groupKey));
 
   @override
-  Future<Uint8List?> getDrawableData(String drawablePath) async {
-    return null;
-  }
+  Future<void> dismissAllNotifications() =>
+      _removed(const WebNotificationRemoval());
 
   @override
-  Future<ReceivedAction?> getInitialNotificationAction(
-      {bool removeFromActionEvents = false}) async {
-    return null;
-  }
+  Future<void> cancelAll() => _removed(const WebNotificationRemoval());
 
   @override
-  Future<int> getGlobalBadgeCounter() async {
-    return 0;
-  }
+  Future<bool> isNotificationActiveOnStatusBar({required int id}) async =>
+      engine.isActive(id);
 
   @override
-  Future<String> getLocalTimeZoneIdentifier() async {
-    return AwesomeNotifications.localTimeZoneIdentifier;
-  }
+  Future<List<int>> getAllActiveNotificationIdsOnStatusBar() async =>
+      engine.activeIds;
+
+  // MARK: - Badge
 
   @override
-  Future<String> getUtcTimeZoneIdentifier() async {
-    return AwesomeNotifications.utcTimeZoneIdentifier;
-  }
+  Future<int> getGlobalBadgeCounter() async => engine.badge;
+
+  @override
+  Future<void> setGlobalBadgeCounter(int? amount) async =>
+      engine.badge = amount ?? 0;
 
   @override
   Future<int> incrementGlobalBadgeCounter() async {
-    return 0;
+    engine.badge = engine.badge + 1;
+    return engine.badge;
   }
 
   @override
-  Future<bool> initialize(
-    String? defaultIcon,
-    List<NotificationChannel> channels, {
-    List<NotificationChannelGroup>? channelGroups,
-    bool debug = false,
-  }) async {
-    return false;
+  Future<int> decrementGlobalBadgeCounter() async {
+    engine.badge = engine.badge - 1;
+    return engine.badge;
   }
 
   @override
-  Future<bool> isNotificationAllowed() async {
-    return false;
-  }
+  Future<void> resetGlobalBadge() async => engine.badge = 0;
+
+  // MARK: - App
 
   @override
-  Future<bool> removeChannel(String channelKey) async {
-    return false;
-  }
+  Future<NotificationLifeCycle> getAppLifeCycle() async => engine.lifeCycle;
+
+  /// A page notification can't open a closed page (that needs a service
+  /// worker): the app never starts from one.
+  @override
+  Future<ReceivedAction?> getInitialNotificationAction(
+          {bool removeFromActionEvents = false}) async =>
+      null;
 
   @override
-  Future<bool> requestPermissionToSendNotifications(
-      {String? channelKey,
-      List<NotificationPermission> permissions = const [
-        NotificationPermission.Alert,
-        NotificationPermission.Sound,
-        NotificationPermission.Badge,
-        NotificationPermission.Vibration,
-        NotificationPermission.Light
-      ]}) async {
-    return false;
-  }
+  Future<String> getLocalTimeZoneIdentifier() async => engine.api.localTimeZone;
 
   @override
-  Future<void> resetGlobalBadge() async {}
+  Future<String> getUtcTimeZoneIdentifier() async => 'UTC';
 
+  /// Android resources don't exist on the web.
   @override
-  Future<void> setChannel(NotificationChannel notificationChannel,
-      {bool forceUpdate = false}) async {}
+  Future<Uint8List?> getDrawableData(String drawablePath) async => null;
 
+  /// The browser's site settings can't be opened by a page.
   @override
-  Future<void> setGlobalBadgeCounter(int? amount) async {}
-
-  @override
-  Future<bool> setListeners(
-      {required ActionHandler onActionReceivedMethod,
-      NotificationHandler? onNotificationCreatedMethod,
-      NotificationHandler? onNotificationDisplayedMethod,
-      ActionHandler? onDismissActionReceivedMethod}) async {
-    _actionHandler = onActionReceivedMethod;
-    _createdHandler = onNotificationCreatedMethod;
-    _displayedHandler = onNotificationDisplayedMethod;
-    return false;
-  }
-
-  @override
-  Future<List<NotificationPermission>> shouldShowRationaleToRequest(
-      {String? channelKey,
-      List<NotificationPermission> permissions = const [
-        NotificationPermission.Badge,
-        NotificationPermission.Alert,
-        NotificationPermission.Sound,
-        NotificationPermission.Vibration,
-        NotificationPermission.Light
-      ]}) async {
-    return [];
-  }
+  Future<void> showNotificationConfigPage({String? channelKey}) async {}
 
   @override
   Future<void> showAlarmPage() async {}
 
   @override
   Future<void> showGlobalDndOverridePage() async {}
-
-  @override
-  Future<void> showNotificationConfigPage({String? channelKey}) async {}
-
-  @override
-  Future<bool> isNotificationActiveOnStatusBar({required int id}) async {
-    return false;
-  }
-
-  @override
-  Future<List<int>> getAllActiveNotificationIdsOnStatusBar() async {
-    return [];
-  }
 
   @override
   Future<void> dispose() async {}
