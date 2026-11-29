@@ -1,6 +1,6 @@
 # <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/icons/awesome_notifications_fcm.png" width="40" height="40" align="top" alt=""> awesome_notifications_fcm
 
-![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/30bf59533a2d324f2de0ded285511bef6ede2e98/assets/readme/awesome-notifications-banner.jpg)
+![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/d6ae7863acbee85a8791e149324626181c8dcda4/assets/readme/awesome-notifications-banner.jpg)
 
 [![Flutter](https://img.shields.io/badge/Flutter-%2302569B.svg?style=for-the-badge&logo=Flutter&logoColor=white)](#)
 [![Firebase](https://img.shields.io/badge/firebase-%23039BE5.svg?style=for-the-badge&logo=firebase)](#)
@@ -25,24 +25,47 @@ for local notifications. The core stays push‑agnostic.
 *A Firebase push displayed by the Awesome Notifications engine on the iOS lock screen (left)
 and in the Android notification shade (right), next to the example app (center).*
 
-## Features
+<br>
 
-- **FCM & native (APNs) token** events + on‑demand token retrieval.
-- **Silent (data‑only) messages**, handled even while the app is terminated (in a
+### **Key Features:**
+
+* **FCM & native (APNs) token** events + on‑demand token retrieval.
+* **Silent (data‑only) messages**, handled even while the app is terminated (in a
   dedicated background Dart isolate).
-- **Server‑driven notifications**: a push can carry a full awesome payload
+* **Server‑driven notifications**: a push can carry a full awesome payload
   (`content` / `actionButtons` / `schedule` / `localizations`), as structured
   JSON strings or dot‑flattened keys, merged over the standard FCM notification
   block.
-- **Topic** subscribe / unsubscribe and token deletion.
+* **Topic** subscribe / unsubscribe and token deletion.
+
+<br>
+
+## 📦 The awesome_notifications family
+
+Every package of the family, and where each one runs:
+
+| Package | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| `awesome_notifications_fcm` (this package) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | 🧪 | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+
+<br>
 
 ## Getting started
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.1
-  awesome_notifications_fcm: ^1.0.0-dev.1
-  firebase_core: ^4.4.0
+  awesome_notifications: ^1.0.0-dev.3
+  awesome_notifications_fcm: ^1.0.0-dev.3
+  firebase_core: ^5.2.0
 ```
 
 Firebase is required. Add your Firebase config and enable push:
@@ -70,6 +93,12 @@ once. These steps use Flutter's Swift Package Manager support.
 2. Open `ios/Runner.xcworkspace`. **File → New → Target → Notification Service
    Extension**, name it (for example `NotificationService`). Give it the same
    deployment target (iOS 15+) and Team as Runner.
+
+   ![File → New → Target in Xcode](https://user-images.githubusercontent.com/40064496/194728921-ae8c464c-a53b-4d93-a71a-ea417fc620ce.png)
+
+   ![Choosing Notification Service Extension](https://user-images.githubusercontent.com/40064496/194729005-3f645f12-f782-43fc-b686-6bad5a2f65e5.png)
+
+   ![Naming the extension](https://user-images.githubusercontent.com/40064496/194729045-7956c95f-26ec-4f4a-9649-5f1bb0fbc575.png)
 3. Select the new target, **General → Frameworks and Libraries → + → Add Other →
    Add Package Dependency → Add Local…**, pick the folder
    `ios/Flutter/ephemeral/Packages/.packages/awesome_notifications_fcm` (from pub.dev
@@ -91,6 +120,21 @@ once. These steps use Flutter's Swift Package Manager support.
    ```
    or use the one the plugin generates, printed on the debug console when the app
    initializes the plugin (`[AwesomeNotifications] App Group: group.awn.…`).
+
+   ![The generated App Group name on the debug console](https://user-images.githubusercontent.com/113704924/194730007-3e278bd3-a24d-481f-a99b-ae18a25ae36a.png)
+
+   Runner, with **App Groups**, **Push Notifications** and **Background Modes →
+   Remote notifications**:
+
+   ![Runner capabilities](https://user-images.githubusercontent.com/113704924/194729763-adfb1d42-9bba-4aa5-908f-91eae574735e.png)
+
+   The extension, with the same App Group:
+
+   ![Extension App Group](https://user-images.githubusercontent.com/113704924/194729936-eb5877b9-0ed1-43d5-879a-07a4f13f253e.png)
+
+   A fixed name with `AwnAppGroupName` in `Info.plist`:
+
+   ![AwnAppGroupName in Info.plist](https://github.com/rafaelsetragni/awesome_notifications_fcm/blob/3138a8311076e8a54a5830fa71532cd135e65847/example/assets/images/Screenshot-fixed-app-group.png?raw=true)
 6. In Runner's **Build Phases**, keep **Embed Foundation Extensions** above
    **Run Script** / **Thin Binary** if Xcode reports a dependency cycle.
 
@@ -220,6 +264,14 @@ iOS, the extension builds every push that carries `mutable-content`:
   }
 }
 ```
+
+### Sending from the Firebase console
+
+In **Messaging → New campaign → Notifications**, fill the steps up to
+**Additional options** and put the payload, dot‑flattened, in **Custom data**.
+**Send test message** takes the FCM token printed by the app.
+
+![Flattened payload in the Firebase console custom data](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications_fcm/412e26483b8a40e04b7359976065aad487f6e522/example/assets/readme/Awesome_Notifications_FCM-Firebase_console.png)
 
 ### Trying it with Postman
 

@@ -5,7 +5,7 @@ import 'package:awesome_notifications/src/enumerators/group_alert_behavior.dart'
 import 'package:awesome_notifications/src/enumerators/group_sort.dart';
 import 'package:awesome_notifications/src/enumerators/notification_importance.dart';
 import 'package:awesome_notifications/src/enumerators/notification_privacy.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'enumerators/notification_layout.dart';
 
@@ -306,8 +306,8 @@ class Definitions {
     NOTIFICATION_ENABLED: true,
     NOTIFICATION_PAYLOAD: null,
     NOTIFICATION_ENABLE_VIBRATION: true,
-    NOTIFICATION_COLOR: Colors.black,
-    NOTIFICATION_LED_COLOR: Colors.white,
+    NOTIFICATION_COLOR: Color(0xFF000000),
+    NOTIFICATION_LED_COLOR: Color(0xFFFFFFFF),
     NOTIFICATION_ENABLE_LIGHTS: true,
     NOTIFICATION_LED_OFF_MS: 700,
     NOTIFICATION_LED_ON_MS: 300,

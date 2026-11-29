@@ -1,8 +1,9 @@
+// ignore_for_file: constant_identifier_names
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 
 const int bitmapPixelLength = 4;

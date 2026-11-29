@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names
 // ignore_for_file: deprecated_member_use_from_same_package
 /// Defines the notification button's type
 /// [ActionType.Default] Is the default action type, forcing the app to goes foreground.

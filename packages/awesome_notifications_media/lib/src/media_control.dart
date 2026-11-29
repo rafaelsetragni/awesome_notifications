@@ -59,7 +59,8 @@ class MediaCommand {
   static MediaCommand? parse({String? key, String? input, String? sessionId}) {
     if (key == null || !key.startsWith(MediaKeys.commandPrefix)) return null;
     final name = key.substring(MediaKeys.commandPrefix.length);
-    final control = MediaControl.values.where((c) => c.name == name).firstOrNull;
+    final control =
+        MediaControl.values.where((c) => c.name == name).firstOrNull;
     if (control == null) return null;
     final millis = input == null ? null : int.tryParse(input);
     return MediaCommand(

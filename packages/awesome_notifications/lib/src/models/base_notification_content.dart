@@ -1,6 +1,6 @@
 import 'dart:developer' as developer;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../definitions.dart';
 import '../enumerators/action_type.dart';
@@ -108,7 +108,6 @@ class BaseNotificationContent extends Model {
 
   /// Returns whether the notification should use a full screen intent.
   bool? get fullScreenIntent => _fullScreenIntent;
-
 
   /// Returns the color of the notification.
   Color? get color => _color;
@@ -396,8 +395,8 @@ class BaseNotificationContent extends Model {
       NOTIFICATION_PRIVACY: _privacy?.name,
       NOTIFICATION_CATEGORY: _category?.name,
       NOTIFICATION_ACTION_TYPE: _actionType?.name,
-      NOTIFICATION_COLOR: _color?.value,
-      NOTIFICATION_BACKGROUND_COLOR: _backgroundColor?.value,
+      NOTIFICATION_COLOR: _color?.toARGB32(),
+      NOTIFICATION_BACKGROUND_COLOR: _backgroundColor?.toARGB32(),
       NOTIFICATION_WAKE_UP_SCREEN: _wakeUpScreen,
       NOTIFICATION_FULL_SCREEN_INTENT: _fullScreenIntent,
       NOTIFICATION_ROUNDED_LARGE_ICON: _roundedLargeIcon,

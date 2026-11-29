@@ -77,18 +77,26 @@ class NotificationMedia implements NotificationExtension {
   /// Throws [AwesomeNotificationsException] when the model is invalid. Whether
   /// it suits the layout is checked natively.
   void validate() {
-    void fail(String message) => throw AwesomeNotificationsException(message: message);
-    if (sessionId.trim().isEmpty) fail('The media session needs a non-empty sessionId');
+    void fail(String message) =>
+        throw AwesomeNotificationsException(message: message);
+    if (sessionId.trim().isEmpty) {
+      fail('The media session needs a non-empty sessionId');
+    }
     if (title.trim().isEmpty) fail('The media needs a non-empty title');
     if (position.isNegative) fail('The media position can\'t be negative');
     if (duration != null && duration! <= Duration.zero) {
-      fail('The media duration must be positive (leave it out for a live stream)');
+      fail(
+          'The media duration must be positive (leave it out for a live stream)');
     }
     if (duration != null && position > duration!) {
       fail('The media position is past its duration');
     }
-    if (playbackSpeed != null && playbackSpeed! < 0) fail('The playback speed can\'t be negative');
-    if (skipInterval <= Duration.zero) fail('The skip interval must be positive');
+    if (playbackSpeed != null && playbackSpeed! < 0) {
+      fail('The playback speed can\'t be negative');
+    }
+    if (skipInterval <= Duration.zero) {
+      fail('The skip interval must be positive');
+    }
   }
 
   /// Validates, then serializes under the `media` key (called by the core's
@@ -105,10 +113,13 @@ class NotificationMedia implements NotificationExtension {
         if (artwork != null) MediaKeys.artwork: artwork,
         if (duration != null) MediaKeys.duration: duration!.inMilliseconds,
         MediaKeys.position: position.inMilliseconds,
-        MediaKeys.playbackSpeed:
-            playbackSpeed ?? (state == NotificationPlayState.playing ? 1.0 : 0.0),
+        MediaKeys.playbackSpeed: playbackSpeed ??
+            (state == NotificationPlayState.playing ? 1.0 : 0.0),
         MediaKeys.state: state.name,
-        MediaKeys.controls: [for (final c in MediaControl.values) if (controls.contains(c)) c.name],
+        MediaKeys.controls: [
+          for (final c in MediaControl.values)
+            if (controls.contains(c)) c.name
+        ],
         MediaKeys.skipInterval: skipInterval.inMilliseconds,
         MediaKeys.commandTarget: commandTarget.name,
       },

@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'awesome_notifications_platform.dart'
-    if (dart.library.html) 'awesome_notifications_platform_web.dart';
+    if (dart.library.js_interop) 'awesome_notifications_platform_web.dart';
 import 'i_awesome_notifications.dart';
 import 'src/enumerators/notification_life_cycle.dart';
 import 'src/enumerators/notification_permission.dart';

@@ -46,7 +46,11 @@ class LiveActivityCapabilities {
   });
 
   static const none = LiveActivityCapabilities(
-      systemSurface: false, progressSegments: false, metrics: false, buttons: false, push: false);
+      systemSurface: false,
+      progressSegments: false,
+      metrics: false,
+      buttons: false,
+      push: false);
 }
 
 /// Where an activity is in its life, as the system reports it.
@@ -74,7 +78,9 @@ class ActiveLiveActivity {
 
   @override
   bool operator ==(Object other) =>
-      other is ActiveLiveActivity && other.activityId == activityId && other.status == status;
+      other is ActiveLiveActivity &&
+      other.activityId == activityId &&
+      other.status == status;
 
   @override
   int get hashCode => Object.hash(activityId, status);
@@ -93,7 +99,9 @@ class LiveActivityPushToken {
 
   @override
   bool operator ==(Object other) =>
-      other is LiveActivityPushToken && other.activityId == activityId && other.token == token;
+      other is LiveActivityPushToken &&
+      other.activityId == activityId &&
+      other.token == token;
 
   @override
   int get hashCode => Object.hash(activityId, token);
@@ -136,14 +144,15 @@ class AwesomeNotificationsLiveActivities {
       defaultTargetPlatform == TargetPlatform.linux;
 
   Stream<Map<String, dynamic>>? _events;
-  Stream<Map<String, dynamic>> get _eventMaps => _events ??=
-      (bridge?.events ?? _eventChannel.receiveBroadcastStream())
+  Stream<Map<String, dynamic>> get _eventMaps =>
+      _events ??= (bridge?.events ?? _eventChannel.receiveBroadcastStream())
           .where((event) => event is Map)
           .map((event) => (event as Map).cast<String, dynamic>())
           .asBroadcastStream();
 
   Future<Object?> _invoke(String method, [Object? arguments]) =>
-      bridge?.invokeMethod(method, arguments) ?? _channel.invokeMethod(method, arguments);
+      bridge?.invokeMethod(method, arguments) ??
+      _channel.invokeMethod(method, arguments);
 
   static LiveActivityStatus? _status(Object? name) =>
       LiveActivityStatus.values.where((s) => s.name == name).firstOrNull;
@@ -151,14 +160,16 @@ class AwesomeNotificationsLiveActivities {
   /// iOS 17.2+: each new push-to-start token, while the app runs. A push to
   /// it starts an activity with the app killed.
   Stream<String> get onPushToStartToken => _eventMaps
-      .where((map) => map[LiveActivityKeys.kind] == LiveActivityKeys.kindPushToStartToken)
+      .where((map) =>
+          map[LiveActivityKeys.kind] == LiveActivityKeys.kindPushToStartToken)
       .map((map) => map[LiveActivityKeys.token])
       .where((token) => token is String && token.isNotEmpty)
       .cast<String>();
 
   /// iOS: each new push token of an activity, while the app runs.
   Stream<LiveActivityPushToken> get onPushToken => _eventMaps
-      .where((map) => map[LiveActivityKeys.kind] == LiveActivityKeys.kindPushToken)
+      .where(
+          (map) => map[LiveActivityKeys.kind] == LiveActivityKeys.kindPushToken)
       .where((map) =>
           map[LiveActivityKeys.activityId] is String &&
           map[LiveActivityKeys.token] is String &&
@@ -171,9 +182,13 @@ class AwesomeNotificationsLiveActivities {
   /// dismissed), while the app runs.
   Stream<ActiveLiveActivity> get onStatusChanged => _eventMaps
       .where((map) => map[LiveActivityKeys.kind] == LiveActivityKeys.kindState)
-      .map((map) => (map[LiveActivityKeys.activityId], _status(map[LiveActivityKeys.state])))
+      .map((map) => (
+            map[LiveActivityKeys.activityId],
+            _status(map[LiveActivityKeys.state])
+          ))
       .where((pair) => pair.$1 is String && pair.$2 != null)
-      .map((pair) => ActiveLiveActivity(activityId: pair.$1 as String, status: pair.$2!));
+      .map((pair) =>
+          ActiveLiveActivity(activityId: pair.$1 as String, status: pair.$2!));
 
   /// Ends the activity, showing its last content until [dismissal].
   Future<void> end(String activityId,
@@ -226,8 +241,8 @@ class AwesomeNotificationsLiveActivities {
   /// gives one). See [onPushToken].
   Future<String?> pushToken(String activityId) async {
     if (!isPlatformSupported) return null;
-    final token = await _invoke(
-        LiveActivityKeys.methodPushToken, {LiveActivityKeys.activityId: activityId});
+    final token = await _invoke(LiveActivityKeys.methodPushToken,
+        {LiveActivityKeys.activityId: activityId});
     return token is String && token.isNotEmpty ? token : null;
   }
 

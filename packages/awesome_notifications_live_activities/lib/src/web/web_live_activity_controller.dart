@@ -55,7 +55,8 @@ typedef WebActionDispatcher = Future<void> Function(
   Map<String, dynamic>? button,
 });
 
-typedef WebTimerFactory = Timer Function(Duration duration, void Function() callback);
+typedef WebTimerFactory = Timer Function(
+    Duration duration, void Function() callback);
 
 /// The URL the browser loads an image from: http(s) as is, asset:// through
 /// [assetUrl]; null for sources a page can't load (file://, resource://).
@@ -70,7 +71,8 @@ String? webImageUrlOf(String? image, String Function(String key) assetUrl) {
 const _invalidDetail = 'arguments.invalid.notificationLiveActivity';
 
 PlatformException _invalid(String message, [String detail = _invalidDetail]) =>
-    PlatformException(code: 'INVALID_ARGUMENTS', message: message, details: detail);
+    PlatformException(
+        code: 'INVALID_ARGUMENTS', message: message, details: detail);
 
 /// Validates a `liveActivity` block as `NotificationLiveActivity.validate`
 /// does (a model may come from JSON without passing through Dart's model)
@@ -83,11 +85,14 @@ Map<String, dynamic> parseWebLiveActivity(Object? raw, int notificationId) {
   String? optionalText(String key, String what) {
     final value = block[key];
     if (value == null) return null;
-    if (value is! String || value.trim().isEmpty) throw _invalid('The live activity\'s $what can\'t be empty');
+    if (value is! String || value.trim().isEmpty) {
+      throw _invalid('The live activity\'s $what can\'t be empty');
+    }
     return value;
   }
 
-  final activityId = optionalText(LiveActivityKeys.activityId, 'activityId') ?? '$notificationId';
+  final activityId = optionalText(LiveActivityKeys.activityId, 'activityId') ??
+      '$notificationId';
   optionalText(LiveActivityKeys.shortText, 'shortText');
   optionalText(LiveActivityKeys.pushChannel, 'pushChannel');
 
@@ -97,34 +102,51 @@ Map<String, dynamic> parseWebLiveActivity(Object? raw, int notificationId) {
   }
 
   final rawMetrics = block[LiveActivityKeys.metrics] ?? const [];
-  if (rawMetrics is! List) throw _invalid('The live activity metrics must be a list');
-  if (rawMetrics.length > 3) throw _invalid('A live activity has at most 3 metrics');
+  if (rawMetrics is! List) {
+    throw _invalid('The live activity metrics must be a list');
+  }
+  if (rawMetrics.length > 3) {
+    throw _invalid('A live activity has at most 3 metrics');
+  }
   for (final metric in rawMetrics) {
     if (metric is! Map) throw _invalid('A live activity metric must be a map');
     final label = metric[LiveActivityKeys.label];
-    if (label is! String || label.trim().isEmpty) throw _invalid('A live activity metric needs a label');
-    if (metric[LiveActivityKeys.value] is! String) throw _invalid('A live activity metric needs a value');
+    if (label is! String || label.trim().isEmpty) {
+      throw _invalid('A live activity metric needs a label');
+    }
+    if (metric[LiveActivityKeys.value] is! String) {
+      throw _invalid('A live activity metric needs a value');
+    }
     final unit = metric[LiveActivityKeys.unit];
-    if (unit != null && unit is! String) throw _invalid('A live activity metric unit must be a string');
+    if (unit != null && unit is! String) {
+      throw _invalid('A live activity metric unit must be a string');
+    }
   }
 
   final progress = block[LiveActivityKeys.progress];
   if (progress != null) {
-    if (progress is! Map) throw _invalid('The live activity progress must be a map');
+    if (progress is! Map) {
+      throw _invalid('The live activity progress must be a map');
+    }
     final segments = progress[LiveActivityKeys.segments] ?? const [];
     final points = progress[LiveActivityKeys.points] ?? const [];
-    if (segments is! List || points is! List) throw _invalid('The live activity segments and points must be lists');
+    if (segments is! List || points is! List) {
+      throw _invalid('The live activity segments and points must be lists');
+    }
     var total = 0;
     for (final segment in segments) {
       final length = segment is Map ? segment[LiveActivityKeys.length] : null;
-      if (length is! num || length <= 0) throw _invalid('A live activity segment needs a positive length');
+      if (length is! num || length <= 0) {
+        throw _invalid('A live activity segment needs a positive length');
+      }
       total += length.toInt();
     }
     if (segments.isEmpty) total = 100;
     for (final point in points) {
       final position = point is Map ? point[LiveActivityKeys.position] : null;
       if (position is! num || position < 0 || position > total) {
-        throw _invalid('A live activity point must sit within the segments (0 to $total)');
+        throw _invalid(
+            'A live activity point must sit within the segments (0 to $total)');
       }
     }
   }
@@ -132,23 +154,36 @@ Map<String, dynamic> parseWebLiveActivity(Object? raw, int notificationId) {
   final timer = block[LiveActivityKeys.timer];
   if (timer != null) {
     if (timer is! Map) throw _invalid('The live activity timer must be a map');
-    final start = timer[LiveActivityKeys.start], end = timer[LiveActivityKeys.end];
+    final start = timer[LiveActivityKeys.start],
+        end = timer[LiveActivityKeys.end];
     if ((start != null && start is! num) || (end != null && end is! num)) {
-      throw _invalid('The live activity timer start and end must be milliseconds');
+      throw _invalid(
+          'The live activity timer start and end must be milliseconds');
     }
-    if (start == null && end == null) throw _invalid('The live activity timer needs a start or an end');
+    if (start == null && end == null) {
+      throw _invalid('The live activity timer needs a start or an end');
+    }
     if (start is num && end is num && end <= start) {
       throw _invalid('A live activity countdown must end after it starts');
     }
   }
 
-  for (final key in [LiveActivityKeys.staleAt, LiveActivityKeys.relevance, LiveActivityKeys.accentColor]) {
-    if (block[key] != null && block[key] is! num) throw _invalid('The live activity $key must be a number');
+  for (final key in [
+    LiveActivityKeys.staleAt,
+    LiveActivityKeys.relevance,
+    LiveActivityKeys.accentColor
+  ]) {
+    if (block[key] != null && block[key] is! num) {
+      throw _invalid('The live activity $key must be a number');
+    }
   }
   final alert = block[LiveActivityKeys.alert] ?? false;
   if (alert is! bool) throw _invalid('The live activity alert must be a bool');
-  final dismissal = block[LiveActivityKeys.dismissal] ?? LiveActivityKeys.dismissalDefault;
-  if (!_isDismissal(dismissal)) throw _invalid('Unknown live activity dismissal: $dismissal');
+  final dismissal =
+      block[LiveActivityKeys.dismissal] ?? LiveActivityKeys.dismissalDefault;
+  if (!_isDismissal(dismissal)) {
+    throw _invalid('Unknown live activity dismissal: $dismissal');
+  }
 
   return {
     ...block,
@@ -156,7 +191,8 @@ Map<String, dynamic> parseWebLiveActivity(Object? raw, int notificationId) {
     LiveActivityKeys.state: state,
     LiveActivityKeys.metrics: rawMetrics,
     LiveActivityKeys.alert: alert,
-    LiveActivityKeys.dismissal: dismissal is num ? dismissal.toInt() : dismissal,
+    LiveActivityKeys.dismissal:
+        dismissal is num ? dismissal.toInt() : dismissal,
   };
 }
 
@@ -169,7 +205,8 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 /// The local time of [ms] (UTC milliseconds), as `HH:mm`.
 String webTimeOf(num ms) {
-  final time = DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true).toLocal();
+  final time =
+      DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true).toLocal();
   return '${_two(time.hour)}:${_two(time.minute)}';
 }
 
@@ -189,11 +226,14 @@ String webLiveBodyOf(Map<String, dynamic> content, Map<String, dynamic> block) {
     final filled = (percent / 10).round();
     status.add('${'▰' * filled}${'▱' * (10 - filled)} $percent%');
   }
-  if (block[LiveActivityKeys.shortText] case final String shortText) status.add(shortText);
+  if (block[LiveActivityKeys.shortText] case final String shortText) {
+    status.add(shortText);
+  }
   if (status.isNotEmpty) lines.add(status.join(' · '));
 
   if (block[LiveActivityKeys.timer] case final Map timer) {
-    final start = timer[LiveActivityKeys.start], end = timer[LiveActivityKeys.end];
+    final start = timer[LiveActivityKeys.start],
+        end = timer[LiveActivityKeys.end];
     if (end is num) {
       lines.add('Ends at ${webTimeOf(end)}');
     } else if (start is num) {
@@ -204,10 +244,11 @@ String webLiveBodyOf(Map<String, dynamic> content, Map<String, dynamic> block) {
   final metrics = [
     for (final metric in (block[LiveActivityKeys.metrics] as List? ?? const []))
       if (metric is Map)
-        [metric[LiveActivityKeys.label], metric[LiveActivityKeys.value], metric[LiveActivityKeys.unit]]
-            .whereType<String>()
-            .where((s) => s.isNotEmpty)
-            .join(' '),
+        [
+          metric[LiveActivityKeys.label],
+          metric[LiveActivityKeys.value],
+          metric[LiveActivityKeys.unit]
+        ].whereType<String>().where((s) => s.isNotEmpty).join(' '),
   ];
   if (metrics.isNotEmpty) lines.add(metrics.join(' · '));
   return lines.join('\n');
@@ -227,7 +268,8 @@ class _Activity {
   Timer? staleTimer, dismissTimer;
 
   String get activityId => block[LiveActivityKeys.activityId] as String;
-  Map<String, dynamic> get content => (model[NOTIFICATION_CONTENT] as Map).cast<String, dynamic>();
+  Map<String, dynamic> get content =>
+      (model[NOTIFICATION_CONTENT] as Map).cast<String, dynamic>();
   int? get notificationId => content[NOTIFICATION_ID] as int?;
 
   void cancelTimers() {
@@ -271,11 +313,15 @@ class WebLiveActivityController implements LiveActivitiesPlatformBridge {
     final raw = model[LiveActivityKeys.liveActivity];
     if (raw == null) return null;
     if (model[NOTIFICATION_SCHEDULE] != null) {
-      throw _invalid('Live activities can\'t be scheduled', '$_invalidDetail.schedule');
+      throw _invalid(
+          'Live activities can\'t be scheduled', '$_invalidDetail.schedule');
     }
-    final content = Map<String, dynamic>.from((model[NOTIFICATION_CONTENT] as Map?) ?? const {});
+    final content = Map<String, dynamic>.from(
+        (model[NOTIFICATION_CONTENT] as Map?) ?? const {});
     final notificationId = content[NOTIFICATION_ID];
-    if (notificationId is! int) throw _invalid('A live activity needs the notification id');
+    if (notificationId is! int) {
+      throw _invalid('A live activity needs the notification id');
+    }
     final block = parseWebLiveActivity(raw, notificationId);
     final activityId = block[LiveActivityKeys.activityId] as String;
     content[NOTIFICATION_PAYLOAD] = <String, String?>{
@@ -290,7 +336,10 @@ class WebLiveActivityController implements LiveActivitiesPlatformBridge {
 
     // Another activity on the same notification is replaced by this one.
     for (final other in _activities.values.toList()) {
-      if (other.activityId != activityId && other.notificationId == notificationId) _drop(other);
+      if (other.activityId != activityId &&
+          other.notificationId == notificationId) {
+        _drop(other);
+      }
     }
 
     final previous = _activities[activityId];
@@ -302,25 +351,31 @@ class WebLiveActivityController implements LiveActivitiesPlatformBridge {
     _activities[activityId] = entry;
 
     final ended = block[LiveActivityKeys.state] == LiveActivityState.ended.name;
-    _show(entry, renotify: !first && block[LiveActivityKeys.alert] == true, active: !ended);
+    _show(entry,
+        renotify: !first && block[LiveActivityKeys.alert] == true,
+        active: !ended);
     if (block[LiveActivityKeys.staleAt] case final num staleAt) {
       entry.staleTimer = _after(staleAt, () => _drop(entry));
     }
     if (ended) {
       entry.ended = true;
-      if (previous?.ended != true) _emitState(activityId, LiveActivityStatus.ended);
+      if (previous?.ended != true) {
+        _emitState(activityId, LiveActivityStatus.ended);
+      }
       _dismiss(entry, block[LiveActivityKeys.dismissal]);
     }
     return true;
   }
 
-  void _show(_Activity activity, {required bool renotify, required bool active}) {
+  void _show(_Activity activity,
+      {required bool renotify, required bool active}) {
     final content = activity.content;
     api.show(
       tagOf(activity.activityId),
       title: content[NOTIFICATION_TITLE] as String? ?? '',
       body: webLiveBodyOf(content, activity.block),
-      icon: webImageUrlOf(content[NOTIFICATION_LARGE_ICON] as String?, assetUrl),
+      icon:
+          webImageUrlOf(content[NOTIFICATION_LARGE_ICON] as String?, assetUrl),
       // Kept on screen while active; the final content may go to the
       // notification center as any other.
       requireInteraction: active,
@@ -332,7 +387,8 @@ class WebLiveActivityController implements LiveActivitiesPlatformBridge {
 
   /// A timer that runs [callback] at [ms] (UTC), right away when past.
   Timer _after(num ms, void Function() callback) {
-    final delay = DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true).difference(_now());
+    final delay = DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true)
+        .difference(_now());
     return _timer(delay.isNegative ? Duration.zero : delay, callback);
   }
 
@@ -376,7 +432,8 @@ class WebLiveActivityController implements LiveActivitiesPlatformBridge {
     if (!identical(_activities[activity.activityId], activity)) return;
     api.focusPage();
     await dispatchAction(activity.model,
-        buttonKey: '', button: {NOTIFICATION_ACTION_TYPE: ActionType.Default.name});
+        buttonKey: '',
+        button: {NOTIFICATION_ACTION_TYPE: ActionType.Default.name});
   }
 
   /// The core's removal hook: a cancel / dismiss of an activity's
@@ -392,13 +449,17 @@ class WebLiveActivityController implements LiveActivitiesPlatformBridge {
   void _end(String activityId, Object? dismissal) {
     final activity = _activities[activityId];
     if (activity == null) return;
-    dismissal = _isDismissal(dismissal) ? dismissal : LiveActivityKeys.dismissalDefault;
+    dismissal =
+        _isDismissal(dismissal) ? dismissal : LiveActivityKeys.dismissalDefault;
     activity.block = {
       ...activity.block,
       LiveActivityKeys.state: LiveActivityState.ended.name,
       LiveActivityKeys.dismissal: dismissal,
     };
-    activity.model = {...activity.model, LiveActivityKeys.liveActivity: activity.block};
+    activity.model = {
+      ...activity.model,
+      LiveActivityKeys.liveActivity: activity.block
+    };
     if (!activity.ended) {
       activity.ended = true;
       _show(activity, renotify: false, active: false);
@@ -412,15 +473,18 @@ class WebLiveActivityController implements LiveActivitiesPlatformBridge {
     switch (method) {
       case LiveActivityKeys.methodEnd:
         final map = (arguments as Map).cast<String, dynamic>();
-        _end(map[LiveActivityKeys.activityId] as String, map[LiveActivityKeys.dismissal]);
+        _end(map[LiveActivityKeys.activityId] as String,
+            map[LiveActivityKeys.dismissal]);
         return null;
       case LiveActivityKeys.methodList:
         return [
           for (final activity in _activities.values)
             {
               LiveActivityKeys.activityId: activity.activityId,
-              LiveActivityKeys.state:
-                  (activity.ended ? LiveActivityStatus.ended : LiveActivityStatus.active).name,
+              LiveActivityKeys.state: (activity.ended
+                      ? LiveActivityStatus.ended
+                      : LiveActivityStatus.active)
+                  .name,
             },
         ];
       case LiveActivityKeys.methodCapabilities:

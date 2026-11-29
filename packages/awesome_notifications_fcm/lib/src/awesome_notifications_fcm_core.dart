@@ -100,7 +100,8 @@ class AwesomeNotificationsFcm {
           'Please ensure it is a valid global/static method.');
     }
     if (silentCallbackReference == null) {
-      debugPrint('Callback onFcmSilentDataHandle is not defined or is invalid.\n'
+      debugPrint(
+          'Callback onFcmSilentDataHandle is not defined or is invalid.\n'
           'Please ensure it is a valid global/static method.');
     }
 
@@ -111,7 +112,9 @@ class AwesomeNotificationsFcm {
     switch (call.method) {
       case CHANNEL_METHOD_NEW_NATIVE_TOKEN:
         final String? token = call.arguments as String?;
-        if (_tokenNativeHandler != null) await _tokenNativeHandler!(token ?? '');
+        if (_tokenNativeHandler != null) {
+          await _tokenNativeHandler!(token ?? '');
+        }
         return;
 
       case CHANNEL_METHOD_NEW_FCM_TOKEN:

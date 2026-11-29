@@ -2,9 +2,13 @@ name: awesome_notifications_localizations
 description: "Localizations (translation) decorator for awesome_notifications — translates the notification at build time via the core's builder decorator seam."
 repository: https://github.com/rafaelsetragni/awesome_notifications
 homepage: https://discord.awesome-notifications.carda.me/
-version: 1.0.0-dev.2
+version: 1.0.0-dev.3
 # Resolved as part of the awesome_notifications monorepo (Dart pub workspace).
 resolution: workspace
+
+screenshots:
+  - description: 'The same notification translated into German on iOS and into Chinese on Android, buttons included.'
+    path: screenshots/awesome_notifications_localizations.jpg
 
 environment:
   sdk: ^3.6.0
@@ -14,7 +18,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Local path during dev; a real release would pin a published version.
-  awesome_notifications: ^1.0.0-dev.2
+  awesome_notifications: ^1.0.0-dev.3
 
 dev_dependencies:
   flutter_test:

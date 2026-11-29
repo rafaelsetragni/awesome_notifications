@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../definitions.dart';
 import '../enumerators/default_ringtone_type.dart';
@@ -213,8 +213,8 @@ class NotificationChannel extends Model {
       NOTIFICATION_ENABLE_VIBRATION: enableVibration,
       NOTIFICATION_VIBRATION_PATTERN: vibrationPattern,
       NOTIFICATION_ENABLE_LIGHTS: enableLights,
-      NOTIFICATION_DEFAULT_COLOR: defaultColor?.value,
-      NOTIFICATION_LED_COLOR: ledColor?.value,
+      NOTIFICATION_DEFAULT_COLOR: defaultColor?.toARGB32(),
+      NOTIFICATION_LED_COLOR: ledColor?.toARGB32(),
       NOTIFICATION_LED_ON_MS: ledOnMs,
       NOTIFICATION_LED_OFF_MS: ledOffMs,
       NOTIFICATION_GROUP_KEY: groupKey,

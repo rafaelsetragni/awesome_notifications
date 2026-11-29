@@ -40,8 +40,8 @@ class MediaCapabilities {
     required this.lockScreen,
   });
 
-  static const none =
-      MediaCapabilities(seekBar: false, artwork: false, customButtons: false, lockScreen: false);
+  static const none = MediaCapabilities(
+      seekBar: false, artwork: false, customButtons: false, lockScreen: false);
 }
 
 /// Internal: platform implementations only. Not part of the public API (it
@@ -65,9 +65,10 @@ class AwesomeNotificationsMedia {
   /// Set by a platform implementation that doesn't use the channels (web).
   static MediaPlatformBridge? bridge;
 
-  static final AwesomeNotificationsMedia _instance = AwesomeNotificationsMedia.private(
-      const MethodChannel('awesome_notifications'),
-      const EventChannel(MediaKeys.commandsChannel));
+  static final AwesomeNotificationsMedia _instance =
+      AwesomeNotificationsMedia.private(
+          const MethodChannel('awesome_notifications'),
+          const EventChannel(MediaKeys.commandsChannel));
   factory AwesomeNotificationsMedia() => _instance;
 
   @visibleForTesting
@@ -107,17 +108,18 @@ class AwesomeNotificationsMedia {
 
   /// The commands of every session whose `commandTarget` includes the stream,
   /// while the app runs.
-  Stream<MediaCommand> get commands => _commands ??=
-      (bridge?.commandEvents ?? _events.receiveBroadcastStream()).map((event) {
-        final map = (event as Map).cast<String, dynamic>();
-        return MediaCommand.parse(
-          key: '${MediaKeys.commandPrefix}${map[MediaKeys.control]}',
-          input: map[MediaKeys.position]?.toString(),
-          sessionId: map[MediaKeys.sessionId] as String?,
-        );
-      })
-      .where((command) => command != null)
-      .cast<MediaCommand>();
+  Stream<MediaCommand> get commands =>
+      _commands ??= (bridge?.commandEvents ?? _events.receiveBroadcastStream())
+          .map((event) {
+            final map = (event as Map).cast<String, dynamic>();
+            return MediaCommand.parse(
+              key: '${MediaKeys.commandPrefix}${map[MediaKeys.control]}',
+              input: map[MediaKeys.position]?.toString(),
+              sessionId: map[MediaKeys.sessionId] as String?,
+            );
+          })
+          .where((command) => command != null)
+          .cast<MediaCommand>();
 
   /// Keeps the system's position of [sessionId] in step with [positions]
   /// (for example, the player's own position stream), instead of sending the
@@ -160,7 +162,8 @@ class AwesomeNotificationsMedia {
   }
 
   Future<Object?> _invoke(String method, [Object? arguments]) =>
-      bridge?.invokeMethod(method, arguments) ?? _channel.invokeMethod(method, arguments);
+      bridge?.invokeMethod(method, arguments) ??
+      _channel.invokeMethod(method, arguments);
 
   /// What the media controls can do here.
   Future<MediaCapabilities> capabilities() async {

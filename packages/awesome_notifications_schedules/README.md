@@ -1,6 +1,6 @@
 # <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/icons/awesome_notifications_schedules.png" width="40" height="40" align="top" alt=""> awesome_notifications_schedules
 
-![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/30bf59533a2d324f2de0ded285511bef6ede2e98/assets/readme/awesome-notifications-banner.jpg)
+![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/d6ae7863acbee85a8791e149324626181c8dcda4/assets/readme/awesome-notifications-banner.jpg)
 
 [![Flutter](https://img.shields.io/badge/Flutter-%2302569B.svg?style=for-the-badge&logo=Flutter&logoColor=white)](#)
 [![Firebase](https://img.shields.io/badge/firebase-%23039BE5.svg?style=for-the-badge&logo=firebase)](#)
@@ -24,14 +24,48 @@ scheduling‑agnostic.
 *A big picture notification scheduled in the example app (center), delivered 10 seconds later
 on the iOS lock screen (left) and in the Android notification shade (right).*
 
+<br>
+
+### **Key Features:**
+
+* **Later, once or repeating:** by a time interval or a calendar date.
+* **The same `createNotification` call:** the schedule goes in `extensions:`, next to
+  the content and the buttons.
+* **Delivered with the app closed** on Android, iOS and macOS.
+* **Pending schedules under control:** list them, cancel one or all, and preview the
+  next date with `getNextDate`.
+* **No crash where scheduling can't exist:** on the Web the calls answer "nothing
+  scheduled" instead of throwing.
+
+<br>
+
+## 📦 The awesome_notifications family
+
+Every package of the family, and where each one runs:
+
+| Package | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| `awesome_notifications_schedules` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | 🧪 | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+
+✅ supported · 🧪 preview (implemented, still being validated against the 0.12 behavior) · ⏳ planned · ❌ not possible on this platform
+
+<br>
+
 ## Getting started
 
 Add both the core and this decorator to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.1
-  awesome_notifications_schedules: ^1.0.0-dev.1
+  awesome_notifications: ^1.0.0-dev.3
+  awesome_notifications_schedules: ^1.0.0-dev.3
 ```
 
 ## Usage

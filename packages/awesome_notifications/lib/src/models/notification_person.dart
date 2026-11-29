@@ -1,6 +1,5 @@
 import '../exceptions/awesome_notifications_exception.dart';
 
-
 /// Someone taking part in a notification: a conversation's sender, a call's
 /// caller.
 ///
@@ -72,10 +71,12 @@ class NotificationPerson {
   /// Throws [AwesomeNotificationsException] when a required field is empty.
   void validate(String role) {
     if (key.trim().isEmpty) {
-      throw AwesomeNotificationsException(message: 'The $role needs a non-empty key');
+      throw AwesomeNotificationsException(
+          message: 'The $role needs a non-empty key');
     }
     if (name.trim().isEmpty) {
-      throw AwesomeNotificationsException(message: 'The $role needs a non-empty name');
+      throw AwesomeNotificationsException(
+          message: 'The $role needs a non-empty name');
     }
   }
 

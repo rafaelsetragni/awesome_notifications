@@ -41,7 +41,8 @@ void main() {
     channel = const MethodChannel('awesome_notifications_fcm_test');
     fcm = AwesomeNotificationsFcm.private(channel);
     log = [];
-    messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (call) async {
       log.add(call);
       switch (call.method) {
@@ -128,7 +129,8 @@ void main() {
 
   group('singleton', () {
     test('the default constructor returns the shared instance', () {
-      expect(identical(AwesomeNotificationsFcm(), AwesomeNotificationsFcm()), isTrue);
+      expect(identical(AwesomeNotificationsFcm(), AwesomeNotificationsFcm()),
+          isTrue);
       expect(AwesomeNotificationsFcm.isInitialized, isA<bool>());
     });
   });
@@ -140,7 +142,8 @@ void main() {
         onFcmSilentDataHandle: coreSilentHandler,
       );
       expect(ok, isTrue);
-      final call = log.firstWhere((c) => c.method == CHANNEL_METHOD_FCM_INITIALIZE);
+      final call =
+          log.firstWhere((c) => c.method == CHANNEL_METHOD_FCM_INITIALIZE);
       final args = call.arguments as Map;
       expect(args[TOKEN_HANDLE], isNotNull);
       expect(args[SILENT_HANDLE], isNotNull);
@@ -176,9 +179,9 @@ void main() {
     });
 
     test('an error thrown inside the handler is caught and logged', () async {
-      final handle = PluginUtilities
-          .getCallbackHandle(coreThrowingSilentHandler)!
-          .toRawHandle();
+      final handle =
+          PluginUtilities.getCallbackHandle(coreThrowingSilentHandler)!
+              .toRawHandle();
       await fcm.initialize(
         onFcmTokenHandle: (_) async {},
         onFcmSilentDataHandle: (_) async {},
@@ -227,7 +230,8 @@ void main() {
         debug: true,
       );
       expect(ok, isTrue);
-      final call = log.firstWhere((c) => c.method == CHANNEL_METHOD_FCM_INITIALIZE);
+      final call =
+          log.firstWhere((c) => c.method == CHANNEL_METHOD_FCM_INITIALIZE);
       final args = call.arguments as Map;
       expect(args[DEBUG_MODE], isTrue);
       expect(args.containsKey(DART_BG_HANDLE), isTrue);
@@ -243,7 +247,8 @@ void main() {
         onFcmTokenHandle: (t) async => received = t,
         onFcmSilentDataHandle: (_) async {},
       );
-      await emitFromNative(const MethodCall(CHANNEL_METHOD_NEW_FCM_TOKEN, 'tok'));
+      await emitFromNative(
+          const MethodCall(CHANNEL_METHOD_NEW_FCM_TOKEN, 'tok'));
       expect(received, 'tok');
     });
 
@@ -254,7 +259,8 @@ void main() {
         onFcmSilentDataHandle: (_) async {},
         onNativeTokenHandle: (t) async => received = t,
       );
-      await emitFromNative(const MethodCall(CHANNEL_METHOD_NEW_NATIVE_TOKEN, 'apns'));
+      await emitFromNative(
+          const MethodCall(CHANNEL_METHOD_NEW_NATIVE_TOKEN, 'apns'));
       expect(received, 'apns');
     });
 
@@ -264,11 +270,13 @@ void main() {
         onFcmTokenHandle: (t) async => received = t,
         onFcmSilentDataHandle: (_) async {},
       );
-      await emitFromNative(const MethodCall(CHANNEL_METHOD_NEW_FCM_TOKEN, null));
+      await emitFromNative(
+          const MethodCall(CHANNEL_METHOD_NEW_FCM_TOKEN, null));
       expect(received, '');
     });
 
-    test('an unknown native method does not break later valid callbacks', () async {
+    test('an unknown native method does not break later valid callbacks',
+        () async {
       String? received;
       await fcm.initialize(
         onFcmTokenHandle: (t) async => received = t,
@@ -277,7 +285,8 @@ void main() {
       // An unrecognized method is rejected by the handler, but the channel stays
       // healthy for subsequent, valid native -> Dart calls.
       await emitFromNative(const MethodCall('bogusMethod'));
-      await emitFromNative(const MethodCall(CHANNEL_METHOD_NEW_FCM_TOKEN, 'later'));
+      await emitFromNative(
+          const MethodCall(CHANNEL_METHOD_NEW_FCM_TOKEN, 'later'));
       expect(received, 'later');
     });
   });

@@ -196,7 +196,7 @@ class NotificationActionButton extends Model {
       NOTIFICATION_SHOW_IN_COMPACT_VIEW: _showInCompactView,
       NOTIFICATION_IS_DANGEROUS_OPTION: _isDangerousOption,
       NOTIFICATION_ACTION_TYPE: _actionType?.name,
-      NOTIFICATION_COLOR: _color?.value,
+      NOTIFICATION_COLOR: _color?.toARGB32(),
       NOTIFICATION_AUTHENTICATION_REQUIRED: _isAuthenticationRequired
     };
   }

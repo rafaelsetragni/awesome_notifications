@@ -42,8 +42,8 @@ class CallCapabilities {
     required this.push,
   });
 
-  static const none =
-      CallCapabilities(systemCallUI: false, lockScreen: false, muteAndHold: false, push: false);
+  static const none = CallCapabilities(
+      systemCallUI: false, lockScreen: false, muteAndHold: false, push: false);
 }
 
 /// A call the system shows now.
@@ -85,9 +85,10 @@ class AwesomeNotificationsCalls {
   /// Set by a platform implementation that doesn't use the channels (web).
   static CallsPlatformBridge? bridge;
 
-  static final AwesomeNotificationsCalls _instance = AwesomeNotificationsCalls.private(
-      const MethodChannel('awesome_notifications'),
-      const EventChannel(CallKeys.eventsChannel));
+  static final AwesomeNotificationsCalls _instance =
+      AwesomeNotificationsCalls.private(
+          const MethodChannel('awesome_notifications'),
+          const EventChannel(CallKeys.eventsChannel));
   factory AwesomeNotificationsCalls() => _instance;
 
   @visibleForTesting
@@ -118,8 +119,8 @@ class AwesomeNotificationsCalls {
       received.payload?[CallKeys.payloadCallId];
 
   Stream<Map<String, dynamic>>? _events;
-  Stream<Map<String, dynamic>> get _eventMaps => _events ??=
-      (bridge?.events ?? _eventChannel.receiveBroadcastStream())
+  Stream<Map<String, dynamic>> get _eventMaps =>
+      _events ??= (bridge?.events ?? _eventChannel.receiveBroadcastStream())
           .where((event) => event is Map)
           .map((event) => (event as Map).cast<String, dynamic>())
           .asBroadcastStream();
@@ -144,14 +145,17 @@ class AwesomeNotificationsCalls {
       .cast<String>();
 
   Future<Object?> _invoke(String method, [Object? arguments]) =>
-      bridge?.invokeMethod(method, arguments) ?? _channel.invokeMethod(method, arguments);
+      bridge?.invokeMethod(method, arguments) ??
+      _channel.invokeMethod(method, arguments);
 
   /// Ends the call everywhere: the system call UI, its notification and, when
   /// [reason] is [CallEndReason.unanswered], shows the missed call
   /// notification (unless the call turned it off).
-  Future<void> endCall(String callId, {CallEndReason reason = CallEndReason.remoteEnded}) async {
+  Future<void> endCall(String callId,
+      {CallEndReason reason = CallEndReason.remoteEnded}) async {
     if (!isPlatformSupported) return;
-    await _invoke(CallKeys.methodEnd, {CallKeys.callId: callId, CallKeys.reason: reason.name});
+    await _invoke(CallKeys.methodEnd,
+        {CallKeys.callId: callId, CallKeys.reason: reason.name});
   }
 
   /// The calls the system shows now.
@@ -162,7 +166,9 @@ class AwesomeNotificationsCalls {
     return [
       for (final item in result)
         if (item is Map)
-          if (CallState.values.where((s) => s.name == item[CallKeys.state]).firstOrNull
+          if (CallState.values
+                  .where((s) => s.name == item[CallKeys.state])
+                  .firstOrNull
               case final state?)
             if (item[CallKeys.callId] case final String callId)
               ActiveCall(callId: callId, state: state)

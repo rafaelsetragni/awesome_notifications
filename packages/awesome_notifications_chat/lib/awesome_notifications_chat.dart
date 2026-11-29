@@ -14,6 +14,7 @@ import 'src/chat_keys.dart';
 import 'src/notification_conversation.dart';
 
 export 'src/notification_conversation.dart';
+
 /// Moved to the core (shared with the calls add-on); re-exported here.
 export 'package:awesome_notifications/awesome_notifications.dart'
     show NotificationPerson;
@@ -40,14 +41,15 @@ class ChatCapabilities {
     required this.systemConversation,
   });
 
-  static const none =
-      ChatCapabilities(history: false, reply: false, avatar: false, systemConversation: false);
+  static const none = ChatCapabilities(
+      history: false, reply: false, avatar: false, systemConversation: false);
 }
 
 /// The conversation operations the core doesn't have.
 class AwesomeNotificationsChat {
   static final AwesomeNotificationsChat _instance =
-      AwesomeNotificationsChat.private(const MethodChannel('awesome_notifications'));
+      AwesomeNotificationsChat.private(
+          const MethodChannel('awesome_notifications'));
   factory AwesomeNotificationsChat() => _instance;
 
   @visibleForTesting
@@ -68,7 +70,8 @@ class AwesomeNotificationsChat {
   /// Adds the reply the user typed in the notification to the conversation
   /// (call it after sending the message). On Android it also ends the
   /// "sending" indicator.
-  Future<void> addReply(String conversationId, NotificationMessage message) async {
+  Future<void> addReply(
+      String conversationId, NotificationMessage message) async {
     if (!isPlatformSupported) return;
     message.validate();
     await _channel.invokeMethod(ChatKeys.methodAddReply, {
@@ -87,20 +90,23 @@ class AwesomeNotificationsChat {
   /// (for example, after leaving a group).
   Future<void> removeConversation(String conversationId) async {
     if (!isPlatformSupported) return;
-    await _channel.invokeMethod(ChatKeys.methodRemoveConversation, conversationId);
+    await _channel.invokeMethod(
+        ChatKeys.methodRemoveConversation, conversationId);
   }
 
   /// The ids of the conversations with a notification on screen.
   Future<List<String>> listActiveConversations() async {
     if (!isPlatformSupported) return const [];
-    final ids = await _channel.invokeListMethod<String>(ChatKeys.methodListActiveConversations);
+    final ids = await _channel
+        .invokeListMethod<String>(ChatKeys.methodListActiveConversations);
     return ids ?? const [];
   }
 
   /// What the conversation notification can do here.
   Future<ChatCapabilities> capabilities() async {
     if (!isPlatformSupported) return ChatCapabilities.none;
-    final map = await _channel.invokeMapMethod<String, dynamic>(ChatKeys.methodCapabilities);
+    final map = await _channel
+        .invokeMapMethod<String, dynamic>(ChatKeys.methodCapabilities);
     if (map == null) return ChatCapabilities.none;
     return ChatCapabilities(
       history: map['history'] == true,

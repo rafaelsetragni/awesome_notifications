@@ -1,4 +1,5 @@
-import 'package:awesome_notifications/awesome_notifications.dart' show NOTIFICATION_ID;
+import 'package:awesome_notifications/awesome_notifications.dart'
+    show NOTIFICATION_ID;
 import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -46,7 +46,9 @@ class JsLiveNotifications implements LiveNotificationApi {
     if (constructor == null) return false;
     if (_permission == 'granted') return true;
     try {
-      final result = await constructor.callMethod<JSPromise<JSString>>('requestPermission'.toJS).toDart;
+      final result = await constructor
+          .callMethod<JSPromise<JSString>>('requestPermission'.toJS)
+          .toDart;
       return result.toDart == 'granted';
     } catch (_) {
       // An old browser (callback only) or a refused request.
@@ -76,7 +78,8 @@ class JsLiveNotifications implements LiveNotificationApi {
     }.jsify();
     final _Notification notification;
     try {
-      notification = (constructor as JSFunction).callAsConstructor<_Notification>(title.toJS, options);
+      notification = (constructor as JSFunction)
+          .callAsConstructor<_Notification>(title.toJS, options);
     } catch (_) {
       // The browser refused it (no permission, an insecure page…).
       return;
