@@ -1,3 +1,8 @@
+## 1.0.0-dev.2
+
+* Depends on `awesome_notifications: ^1.0.0-dev.2`, with the event delivery fixes below.
+* The README shows the example app's icon, the community badges and a showcase image from real devices; its images load from a fixed commit, so they show on pub.dev.
+
 ## 1.0.0-dev.1
 
 * Depends on `awesome_notifications: ^1.0.0-dev.1`.

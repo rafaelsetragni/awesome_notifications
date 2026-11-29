@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/icons/awesome_notifications_live_activities.png" width="40" height="40" align="top" alt=""> awesome_notifications_live_activities
+# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/icons/awesome_notifications_live_activities.png" width="40" height="40" align="top" alt=""> awesome_notifications_live_activities
 
 ![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/30bf59533a2d324f2de0ded285511bef6ede2e98/assets/readme/awesome-notifications-banner.jpg)
 
@@ -15,7 +15,7 @@ Live activities for [awesome_notifications](https://pub.dev/packages/awesome_not
 place (a delivery, a ride, a match, a timer) on **Android, iOS, macOS, Windows, Linux
 and the Web**, from one model.
 
-![A delivery as an iOS Live Activity, in the app and as Android progress notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/awesome-notifications-live-activities.jpg)
+![A delivery as an iOS Live Activity, in the app and as Android progress notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-live-activities.jpg)
 
 *A delivery started in the example app (center): an iOS Live Activity on the lock screen (left)
 and notifications updated in place on Android, with a match scoreboard (right).*

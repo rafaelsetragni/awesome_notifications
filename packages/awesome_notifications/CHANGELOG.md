@@ -1,3 +1,14 @@
+## 1.0.0-dev.2
+
+* The four notification events (created, displayed, action, dismissed) reach the app with the full payload in every app state, as in 0.12:
+  * Events emitted before the app sets its listeners (a launch tap, a push shown with the app killed) are kept and delivered in order once `setListeners` is called. `getInitialNotificationAction(removeFromActionEvents: true)` keeps the launch action out of them.
+  * iOS: the App Group 0.12 used (`AwnAppGroupName`, or the generated `group.awn.…`, printed on `initialize`) shares the channels and the events with the Notification Service Extension.
+  * `dismissedLifeCycle` is filled on a dismissal (it was empty).
+  * Android: the created / displayed lifecycles follow 0.12 (Terminated with no app listening, Foreground when visible, Background otherwise).
+* `isNotificationActiveOnStatusBar` and `getAllActiveNotificationIdsOnStatusBar` work on Android, iOS, macOS, Windows and Linux (0.12 always threw).
+* Android: the resources loaded by name (icons, sounds, images, layouts, strings) are kept in release builds automatically: no `keep.xml` or `res_` prefix needed.
+* The README images load from a fixed commit, so they show on pub.dev.
+
 ## 1.0.0-dev.1
 
 * Android: the shared engine (`me.carda.android_awn_core`) ships inside the package, so the plugin builds from pub.dev.
