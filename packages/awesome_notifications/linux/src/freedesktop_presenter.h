@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "awn/date_utils.h"
 #include "awn/freedesktop.h"
 #include "awn/platform.h"
 #include "glib_dispatcher.h"
@@ -33,6 +34,9 @@ class FreedesktopPresenter : public awn::NotificationPresenter,
     std::function<void(int64_t)> onDismissed;
     /// A scheduled notification was shown (platform thread).
     std::function<void(int64_t)> onDisplayed;
+    /// Whether a scheduled notification is shown in the app's lifecycle; its
+    /// displayed event is emitted all the same.
+    std::function<bool(const awn::ValueMap&)> shouldDisplay;
     /// A notification, or one of its buttons, was activated (platform thread).
     std::function<void(const awn::Activation&)> onActivated;
     /// Whether the model's channel plays no sound.
@@ -66,6 +70,9 @@ class FreedesktopPresenter : public awn::NotificationPresenter,
   std::filesystem::path dataDirectory() override { return dataDirectory_; }
 
  private:
+  /// What came due before it was missed with the app closed.
+  awn::TimePoint started_ = awn::DateUtils::now();
+
   struct Pending {
     std::vector<awn::TimePoint> dates;  // ascending
     awn::ValueMap model;

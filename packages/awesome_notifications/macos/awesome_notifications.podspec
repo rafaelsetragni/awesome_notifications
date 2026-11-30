@@ -14,6 +14,8 @@ into the Flutter-free IosAwnCore engine (shared with iOS).
   s.author           = { 'Rafael Setragni' => 'rafaelsetra@gmail.com' }
   s.source           = { :path => '.' }
   s.source_files = 'awesome_notifications/Sources/awesome_notifications/**/*.swift'
+  # The privacy manifest (required reason APIs).
+  s.resource_bundles = {'awesome_notifications_privacy' => ['awesome_notifications/Sources/awesome_notifications/PrivacyInfo.xcprivacy']}
   s.dependency 'FlutterMacOS'
   s.dependency 'IosAwnCore'
   s.platform = :osx, '10.15'

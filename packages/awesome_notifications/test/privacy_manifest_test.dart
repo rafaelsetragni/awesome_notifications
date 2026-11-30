@@ -1,0 +1,66 @@
+// The App Store refuses an app whose code uses a required reason API that no
+// privacy manifest declares: every package ships one, saying what it really uses.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Apple's required reason APIs, by the category the manifest declares.
+final apis = {
+  'NSPrivacyAccessedAPICategoryUserDefaults': RegExp(r'\bUserDefaults\b'),
+  'NSPrivacyAccessedAPICategoryFileTimestamp': RegExp(
+      r'\b(creationDate|modificationDate|fileModificationDate|contentModificationDateKey|creationDateKey|getattrlist|fstat|lstat)\b'),
+  'NSPrivacyAccessedAPICategorySystemBootTime':
+      RegExp(r'\b(systemUptime|mach_absolute_time)\b'),
+  'NSPrivacyAccessedAPICategoryDiskSpace': RegExp(
+      r'\b(volumeAvailableCapacity\w*|systemFreeSize|systemSize|statfs|statvfs)\b'),
+  'NSPrivacyAccessedAPICategoryActiveKeyboards':
+      RegExp(r'\bactiveInputModes\b'),
+};
+
+/// The code, without its comments.
+String code(Directory directory) => [
+      for (final file in directory.listSync(recursive: true))
+        if (file is File && file.path.endsWith('.swift'))
+          file.readAsStringSync().replaceAll(RegExp(r'//.*'), ''),
+    ].join('\n');
+
+void main() {
+  final targets = {
+    'IosAwnCore': 'awesome_notifications',
+    for (final package in const [
+      'awesome_notifications',
+      'awesome_notifications_schedules',
+      'awesome_notifications_localizations',
+      'awesome_notifications_fcm',
+      'awesome_notifications_chat',
+      'awesome_notifications_media',
+      'awesome_notifications_calls',
+      'awesome_notifications_live_activities',
+    ])
+      package: package,
+  };
+
+  for (final MapEntry(key: target, value: package) in targets.entries) {
+    for (final platform in const ['ios', 'macos']) {
+      test('$target ($platform) declares the APIs it uses, and ships it', () {
+        final root = '../$package/$platform/$package';
+        final sources = Directory('$root/Sources/$target');
+        final manifest =
+            File('${sources.path}/PrivacyInfo.xcprivacy').readAsStringSync();
+        final used = code(sources);
+        for (final MapEntry(key: category, value: api) in apis.entries) {
+          expect(manifest.contains(category), api.hasMatch(used),
+              reason: category);
+        }
+        expect(manifest, contains('<key>NSPrivacyTracking</key>\n\t<false/>'));
+
+        final packageSwift = File('$root/Package.swift').readAsStringSync();
+        final declaration = packageSwift.substring(
+            packageSwift.indexOf(RegExp('\\.target\\(\\s+name: "$target"')));
+        final end = declaration.indexOf('.target(', 8);
+        expect(end < 0 ? declaration : declaration.substring(0, end),
+            contains('.process("PrivacyInfo.xcprivacy")'));
+      });
+    }
+  }
+}

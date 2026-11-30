@@ -54,6 +54,9 @@ flags:
   awesome_notifications_live_activities:
     paths:
       - packages/awesome_notifications_live_activities/
+  awesome_notifications_foreground_service:
+    paths:
+      - packages/awesome_notifications_foreground_service/
 
 component_management:
   individual_components:
@@ -90,3 +93,7 @@ component_management:
       name: awesome_notifications_live_activities
       paths:
         - packages/awesome_notifications_live_activities/**
+    - component_id: foreground_service
+      name: awesome_notifications_foreground_service
+      paths:
+        - packages/awesome_notifications_foreground_service/**

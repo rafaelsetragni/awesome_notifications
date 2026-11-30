@@ -27,6 +27,13 @@ interface CancelInterceptor {
     fun onDismissAll(context: Context) {}
     fun onDismissByChannelKey(context: Context, channelKey: String) {}
     fun onDismissByGroupKey(context: Context, groupKey: String) {}
+
+    /**
+     * The user's action (a tap or a button) dismisses its notification: [content]
+     * is the notification's, as delivered in the action event. Not called by the
+     * dismiss* / cancel* methods.
+     */
+    fun onActionDismiss(context: Context, content: Map<String, Any?>) {}
 }
 
 /** Registry of cancel interceptors; decorators register here (statically). */
@@ -64,4 +71,7 @@ object CancelInterceptorRegistry {
 
     fun onDismissByGroupKey(context: Context, groupKey: String) =
         interceptors.forEach { it.onDismissByGroupKey(context, groupKey) }
+
+    fun onActionDismiss(context: Context, content: Map<String, Any?>) =
+        interceptors.forEach { it.onActionDismiss(context, content) }
 }

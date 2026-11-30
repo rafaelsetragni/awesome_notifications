@@ -631,6 +631,16 @@ open class NotificationBuilder {
         return format(Date())
     }
 
+    /// [content] displayed at [date], for an event computed afterwards.
+    func displayedContent(
+        _ content: [String: Any], at date: Date, lifeCycle: NotificationLifeCycle
+    ) -> [String: Any] {
+        var displayed = content
+        displayed[Definitions.NOTIFICATION_DISPLAYED_DATE] = format(date)
+        displayed[Definitions.NOTIFICATION_DISPLAYED_LIFECYCLE] = lifeCycle.rawValue
+        return displayed
+    }
+
     /// Formats a date the way all lifecycle dates are serialized (UTC), so Dart's
     /// `AwesomeDateUtils` parses it back consistently.
     private func format(_ date: Date) -> String {

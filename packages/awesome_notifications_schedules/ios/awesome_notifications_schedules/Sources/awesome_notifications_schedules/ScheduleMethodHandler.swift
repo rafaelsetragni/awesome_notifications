@@ -32,6 +32,7 @@ final class ScheduleMethodHandler: AwesomeMethodHandler {
                 result(ScheduleModels.invalidArguments("Invalid id value", ".dismiss.id"))
                 break
             }
+            ScheduleStore.shared.remove(id: id)
             center.removePendingNotificationRequests(withIdentifiers: [String(id)])
             result(true)
 
@@ -56,6 +57,7 @@ final class ScheduleMethodHandler: AwesomeMethodHandler {
             }
 
         case Method.cancelAllSchedules:
+            ScheduleStore.shared.removeAll()
             center.removeAllPendingNotificationRequests()
             result(true)
 
@@ -101,6 +103,7 @@ final class ScheduleMethodHandler: AwesomeMethodHandler {
     private func removePending(
         matching key: String, value: String, completion: @escaping () -> Void
     ) {
+        ScheduleStore.shared.remove(where: key, is: value)
         center.getPendingNotificationRequests { [builder, center] requests in
             let ids = requests.filter {
                 let model = builder.notificationModel(fromUserInfo: $0.content.userInfo) ?? [:]

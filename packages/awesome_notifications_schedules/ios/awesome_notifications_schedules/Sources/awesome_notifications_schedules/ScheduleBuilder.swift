@@ -20,6 +20,7 @@ final class ScheduleBuilder: NotificationBuilder {
 
     override func build(model: [String: Any]) throws -> BuiltNotification? {
         guard let schedule = try ScheduleModels.extract(fromNotification: model) else {
+            ScheduleStore.shared.remove(sameIdAs: model)
             return try next(model)
         }
         guard let (trigger, prepared) = try ScheduleBuilder.prepare(model, schedule) else {
@@ -29,6 +30,7 @@ final class ScheduleBuilder: NotificationBuilder {
         // its default ("Local"); the base's stamp is a no-op once it is set.
         let seeded = stampCreatedLifecycle(into: prepared, source: .schedule)
         guard let built = try next(seeded) else { return nil }
+        ScheduleStore.shared.save(built.model)
         return BuiltNotification(
             id: built.id, content: built.content, trigger: trigger, model: built.model)
     }

@@ -13,6 +13,7 @@ APPS = {
   'awesome_notifications_media':         ('media',         'Awesome Media'),
   'awesome_notifications_calls':         ('calls',         'Awesome Calls'),
   'awesome_notifications_live_activities': ('live_activities', 'Awesome Live'),
+  'awesome_notifications_foreground_service': ('foreground_service', 'Awesome Service'),
 }
 TOP = '#%02X%02X%02X' % mk.TOP; BOTTOM = '#%02X%02X%02X' % mk.BOTTOM
 

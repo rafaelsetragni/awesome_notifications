@@ -710,6 +710,13 @@ TEST(DisplayOnForegroundFalseIsNotShownButEmitsItsEvents) {
   h.lifeCycle = LifeCycle::Background;
   EXPECT_TRUE(h.create(model(2, {{"displayOnForeground", false}})));
   EXPECT_EQ(h.presenter->presented.size(), size_t(1));
+  EXPECT_TRUE(h.create(model(3, {{"displayOnBackground", false}})));
+  EXPECT_EQ(h.presenter->presented.size(), size_t(1));
+  ValueMap none{{"displayOnForeground", false}, {"displayOnBackground", false}};
+  EXPECT_FALSE(h.engine.shouldDisplay(none));
+  // Terminated: always shown.
+  h.lifeCycle = LifeCycle::Terminated;
+  EXPECT_TRUE(h.engine.shouldDisplay(none));
 }
 
 TEST(CreateIsRejectedAsIn0121) {

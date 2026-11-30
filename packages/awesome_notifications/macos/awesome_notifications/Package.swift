@@ -24,7 +24,11 @@ let package = Package(
         // sources resolve from their real location.
         .target(
             name: "IosAwnCore",
-            path: "Sources/IosAwnCore"
+            path: "Sources/IosAwnCore",
+            // Also copied into the app's extensions, which link this target.
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
+            ]
         ),
         .target(
             name: "awesome_notifications",

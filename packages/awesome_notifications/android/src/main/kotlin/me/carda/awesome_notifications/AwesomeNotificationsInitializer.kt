@@ -1,9 +1,11 @@
 package me.carda.awesome_notifications
 
+import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
+import me.carda.android_awn_core.AppLifeCycle
 import me.carda.android_awn_core.BackgroundActions
 import me.carda.android_awn_core.ChannelManager
 
@@ -15,6 +17,7 @@ import me.carda.android_awn_core.ChannelManager
 class AwesomeNotificationsInitializer : ContentProvider() {
     override fun onCreate(): Boolean {
         BackgroundActions.executor = ActionBackgroundExecutor
+        (context?.applicationContext as? Application)?.let { AppLifeCycle.watch(it) }
         // The channels of the last run, for what is built with the app killed.
         context?.let { ChannelManager.load(it) }
         return true

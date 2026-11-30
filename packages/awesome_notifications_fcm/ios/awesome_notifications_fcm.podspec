@@ -14,7 +14,9 @@ through the awesome_notifications core engine.
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Rafael Setragni' => 'rafaelsetragni@gmail.com' }
   s.source           = { :path => '.' }
-  s.source_files = 'awesome_notifications_fcm/Sources/awesome_notifications_fcm/**/*'
+  s.source_files = 'awesome_notifications_fcm/Sources/awesome_notifications_fcm/**/*.swift'
+  # The privacy manifest (required reason APIs).
+  s.resource_bundles = {'awesome_notifications_fcm_privacy' => ['awesome_notifications_fcm/Sources/awesome_notifications_fcm/PrivacyInfo.xcprivacy']}
 
   s.dependency 'Flutter'
   s.dependency 'awesome_notifications'

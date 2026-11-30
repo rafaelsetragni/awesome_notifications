@@ -12,6 +12,9 @@ final class EventRecorder: AwesomeEventListener {
         return recorded
     }
     var names: [String] { events.map { $0.name } }
+    func contents(of name: String) -> [[String: Any]] {
+        events.filter { $0.name == name }.map { $0.data }
+    }
 
     func onNewAwesomeEvent(eventType: String, content: [String: Any]) {
         lock.lock(); recorded.append((eventType, content)); lock.unlock()

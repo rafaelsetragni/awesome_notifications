@@ -1,3 +1,15 @@
+## 1.0.0-dev.7
+
+* The display rules (`displayOnForeground` / `displayOnBackground`) and the displayed events were checked against 0.12.1 in every app lifecycle:
+  * Android: an app whose activity was finished is in Background, not Terminated.
+  * iOS and macOS: the displayed events of the notifications shown without the app are delivered when it comes back.
+  * macOS: a notification that isn't displayed doesn't stay in Notification Center.
+  * Linux: scheduled notifications follow the rules too.
+* iOS: every change of the badge counts. Reading it right after writing it, or incrementing it in a row, could use the old value.
+* iOS: the core ships its privacy manifest (required reason APIs), also in the app's extensions.
+* The Android foreground service is in its own package, `awesome_notifications_foreground_service`.
+* README: the migration guides of the versions before 0.12.1 were removed.
+
 ## 1.0.0-dev.6
 
 Core APIs of 0.12.1 that were missing from the previous 1.0.0 development versions:

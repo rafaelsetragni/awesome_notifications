@@ -54,30 +54,29 @@ void main() {
   Map<String, String> engines(String package) => {
         'Android': sources(['../$package/android/src/main'], ['.kt', '.java']),
         'Apple': sources(['../$package/ios'], ['.swift']),
-        'Desktop': sources([
-          '../$package/desktop',
-          '../$package/windows',
-          '../$package/linux'
-        ], [
-          '.cpp',
-          '.cc',
-          '.h'
-        ]),
+        'Desktop': sources(
+            ['../$package/desktop', '../$package/windows', '../$package/linux'],
+            ['.cpp', '.cc', '.h']),
       };
 
   final core = engines('awesome_notifications');
   final bySchedules = engines('awesome_notifications_schedules');
   final byLocalizations = engines('awesome_notifications_localizations');
+  // Android only, as in 0.12.1.
+  final byForegroundService = {
+    'Android': engines('awesome_notifications_foreground_service')['Android']!
+  };
 
   test('the inventory is there', () => expect(methods.length, greaterThan(30)));
 
   for (final method in methods) {
-    if (foregroundService.contains(method)) continue; // its own package
     final owner = schedules.contains(method)
         ? bySchedules
         : localizations.contains(method)
             ? byLocalizations
-            : core;
+            : foregroundService.contains(method)
+                ? byForegroundService
+                : core;
     for (final entry in owner.entries) {
       test('$method is answered on ${entry.key}', () {
         expect(entry.value.contains('"$method"'), isTrue,

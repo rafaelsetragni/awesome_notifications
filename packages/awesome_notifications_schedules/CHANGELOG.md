@@ -1,3 +1,10 @@
+## 1.0.0-dev.7
+
+* Android: the displayed event tells the app's lifecycle, and is delivered when a terminated app starts again.
+* iOS and macOS: the displayed events of the schedules that fired without the app are delivered when it comes back.
+* iOS: ships its privacy manifest (required reason APIs).
+* Depends on `awesome_notifications: ^1.0.0-dev.7`.
+
 ## 1.0.0-dev.6
 
 * Scheduled notifications respect `displayOnForeground` and `displayOnBackground`, as in 0.12.1 (Android).

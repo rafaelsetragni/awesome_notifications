@@ -14,13 +14,10 @@ A new Flutter plugin project.
   s.author           = { 'Your Company' => 'email@example.com' }
 
   s.source           = { :path => '.' }
-  s.source_files = 'awesome_notifications_schedules/Sources/awesome_notifications_schedules/**/*'
+  s.source_files = 'awesome_notifications_schedules/Sources/awesome_notifications_schedules/**/*.swift'
 
-  # If your plugin requires a privacy manifest, for example if it collects user
-  # data, update the PrivacyInfo.xcprivacy file to describe your plugin's
-  # privacy impact, and then uncomment this line. For more information,
-  # see https://developer.apple.com/documentation/bundleresources/privacy_manifest_files
-  # s.resource_bundles = {'awesome_notifications_schedules_privacy' => ['awesome_notifications_schedules/Sources/awesome_notifications_schedules/PrivacyInfo.xcprivacy']}
+  # The privacy manifest (required reason APIs).
+  s.resource_bundles = {'awesome_notifications_schedules_privacy' => ['awesome_notifications_schedules/Sources/awesome_notifications_schedules/PrivacyInfo.xcprivacy']}
 
   s.dependency 'FlutterMacOS'
   s.dependency 'IosAwnCore'

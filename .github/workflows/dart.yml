@@ -48,6 +48,7 @@ jobs:
           - awesome_notifications_media
           - awesome_notifications_calls
           - awesome_notifications_live_activities
+          - awesome_notifications_foreground_service
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -115,6 +116,7 @@ jobs:
           - awesome_notifications_media
           - awesome_notifications_calls
           - awesome_notifications_live_activities
+          - awesome_notifications_foreground_service
     steps:
       - uses: actions/checkout@v4
       # Robolectric finds the SDK jars in the local Maven repository and

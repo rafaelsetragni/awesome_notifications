@@ -43,6 +43,47 @@ final class LostEventsTests: XCTestCase {
         super.tearDown()
     }
 
+    // MARK: - Displayed by the system (0.12.1)
+
+    func testWhatWasDisplayedWithoutTheAppIsDeliveredOnItsReturn() {
+        let registry = DisplayedRecoveryRegistry.shared
+        registry.clearForTest()
+        defer { registry.clearForTest(); registry.lastDate = nil }
+        let shown = Date(timeIntervalSince1970: 1_790_000_000)
+        var asked: [Date] = []
+        registry.register { from, _ in
+            asked.append(from)
+            return [(shown + 60, ["id": 2]), (shown, ["id": 1, "channelKey": "news"])]
+        }
+        registry.lastDate = nil
+        core.setEventHandles(actionHandle: 7)
+        XCTAssertTrue(asked.isEmpty, "the first run knows of no display before it")
+
+        registry.lastDate = shown - 10
+        AppLifeCycle.current = .background
+        core.recoverLostEvents(skippingDisplayedOf: 9)
+        XCTAssertTrue(asked.isEmpty, "not while presenting another one")
+        core.recoverLostEvents()
+        let displayed = recorder.contents(of: Definitions.EVENT_NOTIFICATION_DISPLAYED)
+        XCTAssertEqual(displayed.map { $0["id"] as? Int }, [1, 2])
+        XCTAssertEqual(displayed.map { $0["displayedLifeCycle"] as? String }, ["Background", "Background"])
+        XCTAssertEqual(displayed.first?["displayedDate"] as? String, "2026-09-21 14:13:20")
+        XCTAssertGreaterThan(try XCTUnwrap(registry.lastDate), shown - 10)
+    }
+
+    func testTheDisplayOfATerminatedAppIsTerminated() {
+        let registry = DisplayedRecoveryRegistry.shared
+        registry.clearForTest()
+        defer { registry.clearForTest(); registry.lastDate = nil }
+        registry.register { _, to in [(to, ["id": 1])] }
+        registry.lastDate = Date() - 10
+        AppLifeCycle.current = .terminated
+        core.setEventHandles(actionHandle: 7)
+        XCTAssertEqual(
+            recorder.contents(of: Definitions.EVENT_NOTIFICATION_DISPLAYED).first?["displayedLifeCycle"] as? String,
+            "Terminated")
+    }
+
     // MARK: - App Group name (as 0.12)
 
     func testTheGroupNameIsTheFixedOneOrTheOneGeneratedFromTheAppBundle() {

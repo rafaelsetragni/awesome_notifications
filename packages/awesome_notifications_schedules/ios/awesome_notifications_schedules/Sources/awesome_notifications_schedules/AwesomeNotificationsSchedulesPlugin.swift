@@ -14,5 +14,10 @@ public class AwesomeNotificationsSchedulesPlugin: NSObject, FlutterPlugin {
         }
         // cancelSchedule*, listAllSchedules and getNextDate.
         AwesomeMethodHandlerRegistry.shared.register(handler: ScheduleMethodHandler())
+        // The displayed events of the schedules that fired without the app.
+        NotificationRemovalRegistry.shared.register(listener: ScheduleStore.shared)
+        DisplayedRecoveryRegistry.shared.register { from, to in
+            ScheduleStore.shared.displayed(from: from, to: to)
+        }
     }
 }

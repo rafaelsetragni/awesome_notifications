@@ -176,6 +176,10 @@ abstract class CompatApi {
       bool displayOnForeground = true});
   Future<bool> createFromJson(Map<String, dynamic> json);
   Future<String?> initialAction();
+
+  // Android foreground service. The start isn't awaited: 0.12.1 never answers it.
+  void startForegroundService(int id, {required String title, String? startMode});
+  Future<void> stopForegroundService(int id);
   Future<void> cancel(int id);
   Future<void> dismissAll();
   Future<void> dismissByChannelKey(String key);
@@ -575,6 +579,19 @@ void defineCompatTests(CompatApi api) {
       expect(await api.getBadge(), 0);
     });
 
+    test('every increment and decrement in a row counts', () async {
+      await api.setBadge(5);
+      expect([for (var i = 0; i < 10; i++) await api.incrementBadge()],
+          [for (var i = 6; i <= 15; i++) i]);
+      expect([for (var i = 0; i < 5; i++) await api.decrementBadge()],
+          [for (var i = 14; i >= 10; i--) i]);
+      await api.resetBadge();
+      expect(await api.getBadge(), 0);
+      await api.setBadge(3);
+      expect(await api.getBadge(), 3);
+      await api.resetBadge();
+    });
+
     test('a negative badge', () async {
       expect(await outcome(() => api.setBadge(-1)), p(android: 'exception', ios: 'null'));
       await api.resetBadge();
@@ -646,7 +663,8 @@ void defineCompatTests(CompatApi api) {
       final id = _id();
       late String created;
       final ids = await displayedOf(() async => created = await outcome(() => api.createSimple(id)));
-      expect('$created $ids', 'true {}');
+      // iOS 0.12.1 emits its displayed event all the same.
+      expect('$created $ids', p(android: 'true {}', ios: 'true {$id}'));
     });
 
     test('displayOnForeground: false', () async {
@@ -688,6 +706,40 @@ void defineCompatTests(CompatApi api) {
       await api.cancelByChannelKey(compatChannelKey);
       await api.cancelByGroupKey('g');
       await api.dismissAll();
+    });
+  });
+
+  group('foreground service (0.12.1)', skip: !Platform.isAndroid, () {
+    Future<List<Map>> displayedOf(int id, void Function() action) async {
+      final events = <Map>[];
+      final sub = CompatEvents.displayed.stream.listen((e) {
+        if (e['id'] == id) events.add(e);
+      });
+      action();
+      await Future<void>.delayed(const Duration(seconds: 4));
+      await sub.cancel();
+      return events;
+    }
+
+    test('startAndroidForegroundService shows its notification', () async {
+      final id = _id();
+      final events = await displayedOf(id, () => api.startForegroundService(id, title: 'service'));
+      expect([for (final e in events) e['title']], ['service']);
+      await api.stopForegroundService(id);
+    });
+
+    test('every start mode 0.12.1 accepts', () async {
+      for (final mode in const ['stick', 'stickCompatibility', 'notStick']) {
+        final id = _id();
+        final events = await displayedOf(
+            id, () => api.startForegroundService(id, title: mode, startMode: mode));
+        expect(events, hasLength(1), reason: mode);
+        await api.stopForegroundService(id);
+      }
+    });
+
+    test('stopForeground of a service that is not running', () async {
+      await api.stopForegroundService(_id());
     });
   });
 

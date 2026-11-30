@@ -9,9 +9,18 @@ public enum AppLifeCycle {
 
     private static let lock = NSLock()
     private static var value: NotificationLifeCycle = .foreground
+    private static var active = true
 
     public static var current: NotificationLifeCycle {
         get { lock.lock(); defer { lock.unlock() }; return value }
         set { lock.lock(); value = newValue; lock.unlock() }
+    }
+
+    /// Whether the system asks the app before presenting its notifications
+    /// (`willPresent`). On macOS a visible app that isn't the active one is still
+    /// in foreground, but the system presents by itself.
+    public static var isActive: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return active }
+        set { lock.lock(); active = newValue; lock.unlock() }
     }
 }

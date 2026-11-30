@@ -29,7 +29,11 @@ let package = Package(
         // `../awesome_notifications` path (which stays inside `.packages`).
         .target(
             name: "IosAwnCore",
-            path: "Sources/IosAwnCore"
+            path: "Sources/IosAwnCore",
+            // Also copied into the app's extensions, which link this target.
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
+            ]
         ),
         .target(
             name: "awesome_notifications",

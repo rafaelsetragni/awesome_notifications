@@ -272,6 +272,24 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         // otherwise reports them as null).
         let built = builder.stampDisplayed(on: chained)
 
+        #if os(macOS)
+        // The system would keep in Notification Center what the app asks not to
+        // present (and doesn't even ask an inactive one): not posted at all.
+        let shownContent = builder.contentMap(fromModel: built.model)
+        if built.trigger == nil, AppLifeCycle.current == .foreground,
+           !builder.shouldDisplay(shownContent, in: .foreground) {
+            self.displayedTracker.forget(id: built.id)
+            self.emit(
+                Definitions.EVENT_NOTIFICATION_CREATED,
+                builder.registerCreatedEvent(shownContent, lifeCycle: .foreground))
+            self.emit(
+                Definitions.EVENT_NOTIFICATION_DISPLAYED,
+                builder.registerDisplayedEvent(shownContent, lifeCycle: .foreground))
+            DispatchQueue.main.async { completion(true) }
+            return
+        }
+        #endif
+
         // Register the per-notification action-button category (if any) so
         // iOS shows the buttons and reports which one was pressed.
         if let category = builder.actionCategory(forModel: built.model) {
@@ -295,6 +313,13 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
                     Definitions.EVENT_NOTIFICATION_CREATED,
                     builder.registerCreatedEvent(content, lifeCycle: AppLifeCycle.current)
                 )
+                // 0.12.1: out of the foreground the system shows it without
+                // telling the app; its displayed event waits for the app's return.
+                if built.trigger == nil && AppLifeCycle.current != .foreground {
+                    self.keepDisplayed(content)
+                } else if built.trigger == nil && !AppLifeCycle.isActive {
+                    self.emit(Definitions.EVENT_NOTIFICATION_DISPLAYED, content)
+                }
             }
             DispatchQueue.main.async { completion(created) }
         }
@@ -336,9 +361,17 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
                 displayedTracker.recordDisplay(id: id, date: date, lifeCycle: lifeCycle)
             }
             emit(Definitions.EVENT_NOTIFICATION_DISPLAYED, displayed)
+            DisplayedRecoveryRegistry.shared.lastDate = Date()
             // 0.12.1: not presented when the content asks so for this lifecycle.
             if !builder.shouldDisplay(content, in: lifeCycle) {
                 completionHandler([])
+                #if os(macOS)
+                // macOS keeps it in Notification Center (iOS doesn't).
+                let identifier = notification.request.identifier
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    center.removeDeliveredNotifications(withIdentifiers: [identifier])
+                }
+                #endif
                 return
             }
         }
@@ -546,6 +579,15 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
     /// notification whose displayed event is being delivered live.
     public func recoverLostEvents(skippingDisplayedOf id: Int? = nil) {
         guard listenersSet else { return }
+        // Not while presenting: those events are being delivered live.
+        if id == nil {
+            let lifeCycle: NotificationLifeCycle =
+                AppLifeCycle.current == .terminated ? .terminated : .background
+            for shown in DisplayedRecoveryRegistry.shared.takeDisplayed() {
+                keepDisplayed(builder.displayedContent(
+                    shown.content, at: shown.date, lifeCycle: lifeCycle))
+            }
+        }
         for (eventType, content) in LostEventsManager.shared.takeAll() {
             if eventType == Definitions.EVENT_NOTIFICATION_DISPLAYED, let id = id,
                builder.readId(content) == id {
@@ -553,6 +595,13 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
             }
             emit(eventType, content)
         }
+    }
+
+    private func keepDisplayed(_ content: [String: Any]) {
+        var content = content
+        for key in Self.fieldsAbsentFromEvents { content.removeValue(forKey: key) }
+        LostEventsManager.shared.save(
+            eventType: Definitions.EVENT_NOTIFICATION_DISPLAYED, content: content)
     }
 
     /// The events kept until the app sets its listeners (0.12).

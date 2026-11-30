@@ -162,6 +162,7 @@ enum ScheduleValues {
 
 /// 0.12's `NotificationScheduleModel`.
 protocol ScheduleModel: AnyObject {
+    var isRepeating: Bool { get }
     var createdDate: ScheduleDateTime? { get set }
     var timeZone: TimeZone? { get set }
     var repeats: Bool? { get }
@@ -211,6 +212,7 @@ enum ScheduleModels {
 /// 0.12's `NotificationCalendarModel`. The weekday is ISO (1 = Monday … 7 =
 /// Sunday) on the wire and Apple's (1 = Sunday … 7 = Saturday) inside.
 final class CalendarScheduleModel: ScheduleModel {
+    var isRepeating: Bool { repeats ?? false }
     var createdDate: ScheduleDateTime?
     var timeZone: TimeZone?
 
@@ -334,6 +336,7 @@ final class CalendarScheduleModel: ScheduleModel {
 
 /// 0.12's `NotificationIntervalModel`.
 final class IntervalScheduleModel: ScheduleModel {
+    var isRepeating: Bool { repeats ?? false }
     var createdDate: ScheduleDateTime?
     var timeZone: TimeZone?
 

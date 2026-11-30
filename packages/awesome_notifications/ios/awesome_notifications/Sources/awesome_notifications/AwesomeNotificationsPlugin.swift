@@ -25,11 +25,12 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
 
     // The app icon's badge (the core doesn't link UIKit).
     BadgeManager.shared.readIcon = { UIApplication.shared.applicationIconBadgeNumber }
-    BadgeManager.shared.writeIcon = { value in
+    BadgeManager.shared.writeIcon = { value, confirmed in
       if #available(iOS 16.0, *) {
-        UNUserNotificationCenter.current().setBadgeCount(value)
+        UNUserNotificationCenter.current().setBadgeCount(value) { _ in confirmed() }
       } else {
         UIApplication.shared.applicationIconBadgeNumber = value
+        confirmed()
       }
     }
 

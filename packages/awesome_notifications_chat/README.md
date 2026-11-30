@@ -62,6 +62,7 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
@@ -124,9 +125,9 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.6       # the core
-  awesome_notifications_chat: ^1.0.0-dev.6  # this package (same version line as the core)
-  awesome_notifications_fcm: ^1.0.0-dev.6   # only to receive messages by push
+  awesome_notifications: ^1.0.0-dev.7       # the core
+  awesome_notifications_chat: ^1.0.0-dev.7  # this package (same version line as the core)
+  awesome_notifications_fcm: ^1.0.0-dev.7   # only to receive messages by push
 ```
 
 2. Get the packages:

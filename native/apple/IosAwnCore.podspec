@@ -17,6 +17,8 @@ Service Extension.
   s.author           = { 'Rafael Setragni' => 'rafaelsetra@gmail.com' }
   s.source           = { :path => '.' }
   s.source_files     = 'Sources/IosAwnCore/**/*.swift'
+  # The privacy manifest (required reason APIs).
+  s.resource_bundles = {'IosAwnCore_privacy' => ['Sources/IosAwnCore/PrivacyInfo.xcprivacy']}
   s.ios.deployment_target = '13.0'
   s.osx.deployment_target = '10.15'
   s.swift_version    = '5.9'

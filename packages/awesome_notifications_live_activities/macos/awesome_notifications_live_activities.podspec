@@ -16,11 +16,8 @@ A new Flutter plugin project.
   s.source           = { :path => '.' }
   s.source_files = ['awesome_notifications_live_activities/Sources/**/*.swift', 'awesome_notifications_live_activities/AwesomeNotificationsLiveActivitiesWidget/Sources/**/*.swift']
 
-  # If your plugin requires a privacy manifest, for example if it collects user
-  # data, update the PrivacyInfo.xcprivacy file to describe your plugin's
-  # privacy impact, and then uncomment this line. For more information,
-  # see https://developer.apple.com/documentation/bundleresources/privacy_manifest_files
-  # s.resource_bundles = {'awesome_notifications_live_activities_privacy' => ['awesome_notifications_live_activities/Sources/awesome_notifications_live_activities/PrivacyInfo.xcprivacy']}
+  # The privacy manifest (required reason APIs).
+  s.resource_bundles = {'awesome_notifications_live_activities_privacy' => ['awesome_notifications_live_activities/Sources/awesome_notifications_live_activities/PrivacyInfo.xcprivacy']}
 
   s.dependency 'FlutterMacOS'
   s.dependency 'IosAwnCore'

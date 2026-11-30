@@ -1,5 +1,6 @@
 package me.carda.awesome_notifications_schedules
 
+import me.carda.android_awn_core.LostEventsManager
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -186,6 +187,42 @@ class SchedulesPluginTest {
         assertNull(stored(33))
         assertTrue(manager().activeNotifications.isEmpty())
         assertEquals(0, displayed())
+    }
+
+    private fun fireWith(id: Int, content: Map<String, Any?>) {
+        build(scheduleModel(id, interval(3600), extraContent = mapOf("title" to "T") + content))
+        ScheduledNotificationReceiver().fire(context, JsonUtils.getInstance().toJson(stored(id)!!))
+    }
+
+    @Test fun theDisplayedEventTellsTheAppsLifeCycle() {
+        val received = mutableListOf<Map<String, Any?>>()
+        val listener = object : AwesomeEventListener {
+            override fun onNewAwesomeEvent(eventType: String, content: Map<String, Any?>) {
+                if (eventType == Definitions.EVENT_NOTIFICATION_DISPLAYED) received.add(content)
+            }
+        }
+        AwesomeEventsReceiver.subscribe(listener)
+        try {
+            fireWith(36, emptyMap())
+            assertEquals("Foreground", received.single()["displayedLifeCycle"])
+            fireWith(37, mapOf("displayOnForeground" to false))
+            assertEquals(2, received.size)
+            assertFalse(manager().activeNotifications.any { it.id == 37 })
+            fireWith(38, mapOf("displayOnBackground" to false))
+            assertTrue(manager().activeNotifications.any { it.id == 38 })
+        } finally {
+            AwesomeEventsReceiver.unsubscribe(listener)
+        }
+    }
+
+    /** 0.12.1: the event waits for the app's next start. */
+    @Test fun theDisplayedEventIsKeptWhileTheAppIsTerminated() {
+        AwesomeEventsReceiver.unsubscribe(this.listener)
+        fireWith(39, mapOf("displayOnForeground" to false, "displayOnBackground" to false))
+        assertTrue("always shown", manager().activeNotifications.any { it.id == 39 })
+        val lost = LostEventsManager.takeAll(context).filter { it.second["id"] == 39 }
+        assertEquals("Terminated",
+            lost.single { it.first == Definitions.EVENT_NOTIFICATION_DISPLAYED }.second["displayedLifeCycle"])
     }
 
     @Test fun firingAModelWithoutAScheduleOnlyShowsIt() {

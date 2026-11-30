@@ -10,7 +10,6 @@ import me.carda.android_awn_core.AwesomeEventsReceiver
 import me.carda.android_awn_core.Definitions
 import me.carda.android_awn_core.JsonUtils
 import me.carda.android_awn_core.NotificationBuilder
-import me.carda.android_awn_core.NotificationLifeCycle
 
 /**
  * Fired by AlarmManager at the scheduled time (0.12 `ScheduledNotificationReceiver`):
@@ -49,12 +48,13 @@ class ScheduledNotificationReceiver : BroadcastReceiver() {
             // Stamp the actual display time into the (already created-stamped,
             // possibly localized) model, so it is frozen into the posted
             // notification's tap PendingIntent and round-trips to the action.
+            val lifeCycle = AppLifeCycle.current(context)
             sent = builder.prepareLayout(
                 context,
                 builder.stampDisplayedLifecycle(
                     model,
                     displayedDate = builder.nowUtc(),
-                    lifeCycle = NotificationLifeCycle.Background
+                    lifeCycle = lifeCycle
                 )
             )
             try {
@@ -62,7 +62,7 @@ class ScheduledNotificationReceiver : BroadcastReceiver() {
                 val hasText = builder.hasText(sent)
                 // 0.12.1: `displayOnForeground` / `displayOnBackground` hide it
                 // (its displayed event is still emitted).
-                val shown = hasText && builder.shouldDisplay(sent, AppLifeCycle.current(context))
+                val shown = hasText && builder.shouldDisplay(sent, lifeCycle)
                 val notification =
                     if (shown) builder.createNotificationContent(context, sent) else null
                 if (id != null && hasText && (notification != null || !shown)) {
@@ -71,9 +71,9 @@ class ScheduledNotificationReceiver : BroadcastReceiver() {
                     }
                     AwesomeEventsReceiver.notifyAwesomeEvent(
                         Definitions.EVENT_NOTIFICATION_DISPLAYED,
-                        builder.registerDisplayedEvent(
-                            builder.contentMap(sent), NotificationLifeCycle.Background
-                        )
+                        builder.registerDisplayedEvent(builder.contentMap(sent), lifeCycle),
+                        // With no app listening it's kept for the next start.
+                        context
                     )
                 }
             } catch (_: SecurityException) {

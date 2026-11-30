@@ -367,20 +367,28 @@ void FreedesktopPresenter::ArmTimer() {
 void FreedesktopPresenter::OnTimer() {
   auto now = awn::DateUtils::now();
   std::vector<std::pair<int64_t, awn::ValueMap>> due;
+  std::vector<int64_t> hidden;
   for (auto it = pending_.begin(); it != pending_.end();) {
     auto& dates = it->second.dates;
     auto firstFuture = std::upper_bound(dates.begin(), dates.end(), now);
     if (firstFuture != dates.begin()) {
       // Occurrences missed together (the app was closed) replace each other on
       // screen anyway: show the latest once.
-      due.emplace_back(it->first, it->second.model);
+      // Missed with the app closed (terminated): always shown, as 0.12.1.
+      bool missed = *std::prev(firstFuture) < started_;
+      if (!missed && callbacks_.shouldDisplay && !callbacks_.shouldDisplay(it->second.model))
+        hidden.push_back(it->first);
+      else
+        due.emplace_back(it->first, it->second.model);
       dates.erase(dates.begin(), firstFuture);
     }
     it = dates.empty() ? pending_.erase(it) : std::next(it);
   }
-  if (!due.empty()) SavePending();
+  if (!due.empty() || !hidden.empty()) SavePending();
   ArmTimer();
 
+  for (int64_t id : hidden)
+    if (callbacks_.onDisplayed) callbacks_.onDisplayed(id);
   std::weak_ptr<FreedesktopPresenter> weak = weak_from_this();
   for (const auto& [id, model] : due) {
     int64_t shownId = id;

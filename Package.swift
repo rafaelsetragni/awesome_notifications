@@ -21,7 +21,8 @@ let package = Package(
     targets: [
         .target(
             name: "IosAwnCore",
-            path: "native/apple/Sources/IosAwnCore"
+            path: "native/apple/Sources/IosAwnCore",
+            resources: [.process("PrivacyInfo.xcprivacy")]
         ),
         .testTarget(
             name: "IosAwnCoreTests",
@@ -37,7 +38,7 @@ let package = Package(
             name: "SchedulesLogic",
             dependencies: ["IosAwnCore"],
             path: "packages/awesome_notifications_schedules/ios/awesome_notifications_schedules/Sources/awesome_notifications_schedules",
-            exclude: ["AwesomeNotificationsSchedulesPlugin.swift"]
+            exclude: ["AwesomeNotificationsSchedulesPlugin.swift", "PrivacyInfo.xcprivacy"]
         ),
         .testTarget(
             name: "SchedulesLogicTests",
@@ -48,7 +49,7 @@ let package = Package(
             name: "LocalizationsLogic",
             dependencies: ["IosAwnCore"],
             path: "packages/awesome_notifications_localizations/ios/awesome_notifications_localizations/Sources/awesome_notifications_localizations",
-            exclude: ["AwesomeNotificationsLocalizationsPlugin.swift"]
+            exclude: ["AwesomeNotificationsLocalizationsPlugin.swift", "PrivacyInfo.xcprivacy"]
         ),
         .testTarget(
             name: "LocalizationsLogicTests",
@@ -59,7 +60,7 @@ let package = Package(
             name: "FcmLogic",
             dependencies: ["IosAwnCore"],
             path: "packages/awesome_notifications_fcm/ios/awesome_notifications_fcm/Sources/awesome_notifications_fcm",
-            exclude: ["AwesomeNotificationsFcmPlugin.swift", "DartFcmBackgroundExecutor.swift"]
+            exclude: ["AwesomeNotificationsFcmPlugin.swift", "DartFcmBackgroundExecutor.swift", "PrivacyInfo.xcprivacy"]
         ),
         .target(
             name: "ChatLogic",
