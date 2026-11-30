@@ -125,9 +125,9 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.6       # the core
-  awesome_notifications_chat: ^1.0.0-dev.6  # this package (same version line as the core)
-  awesome_notifications_fcm: ^1.0.0-dev.6   # only to receive messages by push
+  awesome_notifications: ^1.0.0-dev.7       # the core
+  awesome_notifications_chat: ^1.0.0-dev.7  # this package (same version line as the core)
+  awesome_notifications_fcm: ^1.0.0-dev.7   # only to receive messages by push
 ```
 
 2. Get the packages:

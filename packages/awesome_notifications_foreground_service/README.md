@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/icons/awesome_notifications_foreground_service.png" width="40" height="40" align="top" alt=""> awesome_notifications_foreground_service
+# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/63c91dcb291b1e14abab0928cfd976d69a2721a7/assets/readme/icons/awesome_notifications_foreground_service.png" width="40" height="40" align="top" alt=""> awesome_notifications_foreground_service
 
 ![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/d6ae7863acbee85a8791e149324626181c8dcda4/assets/readme/awesome-notifications-banner.jpg)
 
@@ -15,7 +15,7 @@ Android foreground services for [awesome_notifications](https://pub.dev/packages
 a download, a recording or any work the user is aware of running while your app is in
 background, shown as an **awesome notification**.
 
-![A download in the app and its foreground service's notification on Android](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/awesome-notifications-foreground-service.jpg)
+![A download in the app and its foreground service's notification on Android](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/63c91dcb291b1e14abab0928cfd976d69a2721a7/assets/readme/awesome-notifications-foreground-service.jpg)
 
 *A download started in the example app (left) and the notification of its foreground service
 on Android, with its progress and a Stop button (right).*
@@ -91,8 +91,8 @@ don't count on them to keep your app running there.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.6
-  awesome_notifications_foreground_service: ^1.0.0-dev.6
+  awesome_notifications: ^1.0.0-dev.7
+  awesome_notifications_foreground_service: ^1.0.0-dev.7
 ```
 
 Initialize the core as usual, with a channel for your service, and ask for the notification

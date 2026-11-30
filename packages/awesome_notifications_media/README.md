@@ -133,8 +133,8 @@ playing now, in the app.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.6        # the core
-  awesome_notifications_media: ^1.0.0-dev.6  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0-dev.7        # the core
+  awesome_notifications_media: ^1.0.0-dev.7  # this package (same version line as the core)
 ```
 
 2. Get the packages:

@@ -1,3 +1,7 @@
+## 1.0.0-dev.7
+
+* Depends on `awesome_notifications: ^1.0.0-dev.7`.
+
 ## 1.0.0-dev.6
 
 * Depends on `awesome_notifications: ^1.0.0-dev.6`, with the core APIs of 0.12.1 that were missing: the badge, channel removal, permissions and settings pages, display rules.
