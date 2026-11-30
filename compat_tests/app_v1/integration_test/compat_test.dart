@@ -1,5 +1,6 @@
 // Adapter: the compat suite over the 1.0 monorepo packages.
 import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:awesome_notifications_foreground_service/awesome_notifications_foreground_service.dart';
 import 'package:awesome_notifications_localizations/awesome_notifications_localizations.dart';
 import 'package:awesome_notifications_schedules/awesome_notifications_schedules.dart';
 import 'package:awn_compat_suite/awn_compat_suite.dart';
@@ -217,6 +218,16 @@ class V1Api implements CompatApi {
   @override
   Future<bool> createFromJson(Map<String, dynamic> json) =>
       _awn.createNotificationFromJsonData(json);
+  @override
+  void startForegroundService(int id, {required String title, String? startMode}) {
+    AndroidForegroundService.startAndroidForegroundService(
+        foregroundStartMode: ForegroundStartMode.values.byName(startMode ?? 'stick'),
+        foregroundServiceType: ForegroundServiceType.dataSync,
+        content: NotificationContent(id: id, channelKey: compatChannelKey, title: title));
+  }
+
+  @override
+  Future<void> stopForegroundService(int id) => AndroidForegroundService.stopForeground(id);
   @override
   Future<String?> initialAction() async =>
       (await _awn.getInitialNotificationAction())?.id?.toString();

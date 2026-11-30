@@ -16,6 +16,7 @@ workspace:
   - packages/awesome_notifications_media
   - packages/awesome_notifications_calls
   - packages/awesome_notifications_live_activities
+  - packages/awesome_notifications_foreground_service
 
 dev_dependencies:
   melos: ^7.0.0

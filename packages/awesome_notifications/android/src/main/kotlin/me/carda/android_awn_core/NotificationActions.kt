@@ -41,6 +41,7 @@ object NotificationActions {
         if (input != null) content = content + (Definitions.NOTIFICATION_BUTTON_KEY_INPUT to input)
 
         if (builder.shouldButtonAutoDismiss(control)) {
+            CancelInterceptorRegistry.onActionDismiss(context, content)
             builder.readId(content)?.let {
                 CancelInterceptorRegistry.onDismiss(context, it)
                 NotificationManagerCompat.from(context).cancel(it)

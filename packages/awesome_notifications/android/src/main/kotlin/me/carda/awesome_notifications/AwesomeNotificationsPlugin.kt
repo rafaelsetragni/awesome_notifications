@@ -27,6 +27,7 @@ import me.carda.android_awn_core.AwesomeNotifications
 import me.carda.android_awn_core.AwesomeNotificationsException
 import me.carda.android_awn_core.BackgroundActions
 import me.carda.android_awn_core.BadgeManager
+import me.carda.android_awn_core.CancelInterceptorRegistry
 import me.carda.android_awn_core.Definitions
 import me.carda.android_awn_core.LostEventsManager
 import me.carda.android_awn_core.MapUtils
@@ -419,8 +420,13 @@ class AwesomeNotificationsPlugin :
                     content = content + (Definitions.NOTIFICATION_BUTTON_KEY_INPUT to it.toString())
                 }
             if (builder.shouldButtonAutoDismiss(button)) {
+                CancelInterceptorRegistry.onActionDismiss(appContext, content)
                 builder.readId(content)?.let { core.dismiss(it) }
             }
+        }
+
+        if (isTap && builder.shouldAutoDismiss(content)) {
+            CancelInterceptorRegistry.onActionDismiss(appContext, content)
         }
 
         val isDismiss =

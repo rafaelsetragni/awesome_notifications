@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The name of 0.12.1, so the <service> an app already declares keeps matching.
+             The types (android:foregroundServiceType) and their permissions are the
+             app's to declare: only the ones it uses. -->
+        <service
+            android:name="me.carda.awesome_notifications.core.services.ForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:stopWithTask="true" />
+        <!-- Installs the decorator when the process starts (an action with the app killed). -->
+        <provider
+            android:name="me.carda.awesome_notifications_foreground_service.ForegroundServiceInitializer"
+            android:authorities="${applicationId}.awesome-notifications-foreground-service-init"
+            android:exported="false" />
+    </application>
+</manifest>
