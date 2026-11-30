@@ -1,5 +1,9 @@
 package me.carda.awesome_notifications
 
+import me.carda.android_awn_core.NotificationLifeCycle
+import me.carda.android_awn_core.AppLifeCycle
+import android.app.Application
+import android.app.ActivityManager
 import android.Manifest
 import android.app.Activity
 import android.app.NotificationManager
@@ -784,6 +788,26 @@ class PluginBridgeTest {
         Mockito.verify(call("getAppLifeCycle")).success("Terminated") // nothing initialized
         listen()
         Mockito.verify(call("getAppLifeCycle")).success("Foreground")
+    }
+
+    /** 0.12.1: with the activity finished the process is in background, not terminated. */
+    @Test fun aFinishedActivityIsBackgroundWhileTheProcessLives() {
+        AppLifeCycle.resetForTest()
+        AppLifeCycle.watch(context as Application)
+        try {
+            assertEquals(NotificationLifeCycle.Terminated, AppLifeCycle.current(context))
+            val activity = Robolectric.buildActivity(Activity::class.java).setup()
+            assertEquals(NotificationLifeCycle.Foreground, AppLifeCycle.current(context))
+            activity.pause().stop().destroy()
+            val process = ActivityManager.RunningAppProcessInfo().apply {
+                pid = android.os.Process.myPid()
+                importance = ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED
+            }
+            shadowOf(context.getSystemService(ActivityManager::class.java)).setProcesses(listOf(process))
+            assertEquals(NotificationLifeCycle.Background, AppLifeCycle.current(context))
+        } finally {
+            AppLifeCycle.resetForTest()
+        }
     }
 
     @Test fun getDrawableDataAnswersThePngOrTheError() {

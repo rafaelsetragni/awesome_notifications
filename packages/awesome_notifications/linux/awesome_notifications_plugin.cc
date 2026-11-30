@@ -170,6 +170,10 @@ void awesome_notifications_plugin_register_with_registrar(FlPluginRegistrar* reg
   FreedesktopPresenter::Callbacks callbacks;
   callbacks.onDismissed = [](int64_t id) { awn::AwesomeNotifications::shared().onDismissed(id); };
   callbacks.onDisplayed = [](int64_t id) { awn::AwesomeNotifications::shared().onDisplayed(id); };
+  callbacks.shouldDisplay = [](const awn::ValueMap& model) {
+    return awn::AwesomeNotifications::shared().shouldDisplay(
+        awn::NotificationBuilder::content(model));
+  };
   callbacks.onActivated = [bridge](const awn::Activation& activation) {
     bridge->OnActivated(activation);
   };

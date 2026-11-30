@@ -25,6 +25,10 @@ namespace awn {
 /// callbacks there through the `Dispatcher` before calling in).
 class AWN_API AwesomeNotifications {
  public:
+  /// `displayOnForeground` / `displayOnBackground` in the current lifecycle
+  /// (default yes): for a presenter showing scheduled notifications by itself.
+  bool shouldDisplay(const ValueMap& content) const;
+
   using LifeCycleProvider = std::function<LifeCycle()>;
 
   /// The engine the plugin bridge configures; decorators reach it here.
@@ -156,8 +160,6 @@ class AWN_API AwesomeNotifications {
   std::map<std::string, ValueMap> channels_;
   /// The content's `badge`, else one more for a channel showing badges.
   void applyBadge(const ValueMap& content);
-  /// `displayOnForeground` / `displayOnBackground` (default yes).
-  bool shouldDisplay(const ValueMap& content) const;
   int64_t badge_ = 0;
 
   bool launchedByNotification_ = false;
