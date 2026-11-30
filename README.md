@@ -37,9 +37,10 @@ To help contribute to the project, please see the contribution rules in
 | [`awesome_notifications_media`](packages/awesome_notifications_media) | **Decorator**: the system's media controls (Android media notification, Now Playing, MPRIS, SMTC, Media Session). | [![codecov](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_media)](https://codecov.io/gh/rafaelsetragni/awesome_notifications/flags) |
 | [`awesome_notifications_calls`](packages/awesome_notifications_calls) | **Decorator**: the system's call UI (Android CallStyle + Telecom, iOS CallKit + VoIP pushes) and call notifications on desktop and Web. | [![codecov](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_calls)](https://codecov.io/gh/rafaelsetragni/awesome_notifications/flags) |
 | [`awesome_notifications_live_activities`](packages/awesome_notifications_live_activities) | **Decorator**: live activities: iOS Live Activities (Lock Screen, Dynamic Island) with a widget it ships, Android 16 Live Updates, and progress notifications updated in place everywhere else. | [![codecov](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_live_activities)](https://codecov.io/gh/rafaelsetragni/awesome_notifications/flags) |
+| [`awesome_notifications_foreground_service`](packages/awesome_notifications_foreground_service) | **Feature**: Android foreground services shown as an awesome notification. | [![codecov](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_foreground_service)](https://codecov.io/gh/rafaelsetragni/awesome_notifications/flags) |
 
 More capability add-ons (decorators of the core) are migrated in incrementally:
-`_permissions` · `_foreground` · `_progress`.
+`_permissions` · `_progress`.
 
 ## Working in the monorepo
 

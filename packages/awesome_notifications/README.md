@@ -79,6 +79,7 @@ All notification types can be created locally or via remote push services, with 
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
@@ -128,16 +129,7 @@ Current Web gaps, planned next (a service worker bundled with the plugin):
     
 # ✅ Next steps
 
-- Include `Web support`
-- Include `Desktop support`
-- Include `Live Activities notifications`
-- Include `Time Sensitive notifications`
-- Include `Communication notifications`
-- Include full `Media Player notifications`
-- Implement test cases for native libraries to achieve +90% test coverage in each one
-- Include support for other push notification services (Wonderpush, One Signal, IBM, AWS, Azure, etc)
-- Replicate all Android layouts for iOS (almost accomplished)
-- Custom layouts for notifications
+- Push providers that complement the family where Firebase Cloud Messaging doesn't reach: Huawei Push Kit (HMS), UnifiedPush and Web Push
 
 We are constantly working to improve Awesome Notifications and provide support for new platforms and services. Stay tuned for more updates!
 
@@ -153,125 +145,6 @@ We are constantly working to improve Awesome Notifications and provide support f
 
 <br>
 
-## 🚚 Migration Guides from Older Versions
-### Breaking Changes
-
-### From Version 0.10.X to 0.11.X:
-
-- **iOS Minimum Deployment Target Raised to 15.0:** The minimum iOS deployment target has been increased from iOS 12 to iOS 15. Ensure your project's `Podfile` specifies `platform :ios, '15.0'` or higher and update the deployment target in Xcode accordingly.
-- **Foreground Service Type Removed from Library Manifest (Android):** The `android:foregroundServiceType` attribute is no longer declared in the library's `AndroidManifest.xml`. Consumer apps must declare the foreground service types they use in their own manifest.
-- **`BIND_NOTIFICATION_LISTENER_SERVICE` Permission Removed (Android):** Consumer apps needing `NotificationListenerService` must declare this permission themselves.
-- **Build System Updated (Android):** AGP 8.1.1 → 8.10.1, Gradle 8.10 → 8.11.1, and multiple dependency updates. Ensure your project's Gradle configuration is compatible.
-
-### From Version 0.9.X to 0.10.X:
-
-- **Increased Minimum iOS Deployment Target:** The minimum iOS deployment target has been increased to iOS 12. This change aligns with the use of newer iOS APIs and enhances both security and performance.
-- **Increased Minimum Android SDK to 23:** Raised the minimum supported Android version to SDK 23 (Android 6.0 Marshmallow) to utilize advanced security and encryption features, enhancing the app's overall security posture.
-- **Necessity to Manually Add Permissions in AndroidManifest (Android):** Projects will now need to manually declare the following permissions in their AndroidManifest.xml:
-  - `android.permission.VIBRATE`: To enable vibration when a new notification arrives.
-  - `android.permission.SCHEDULE_EXACT_ALARM`: To execute precise notification alarms.
-  - `android.permission.USE_FULL_SCREEN_INTENT`: To call the application in full screen instead of only displaying the notification.
-  - `android.permission.WAKE_LOCK`: To wake up the screen on a new notification if the device is sleeping.
-  - `android.permission.FOREGROUND_SERVICE`: To use foreground services to automatically close notifications when the app is terminated.
-  - `android.permission.RECEIVE_BOOT_COMPLETED`: To reschedule notifications if the app was rebooted.
-
-### From Version 0.8.X to 0.9.X:
-
-- **Awesome Notifications Podfile Modification:** 
-  Modifications to the `Podfile` file are now required for local notifications on iOS. This update ensures that your pod packages are configured correctly for both main and extended targets on iOS.
-
-  **Before:**
-  ```rb
-  post_install do |installer|
-    installer.pods_project.targets.each do |target|
-      flutter_additional_ios_build_settings(target)
-    end
-  end
-  ```
-
-  **Now:**
-  ```rb
-  post_install do |installer|
-    installer.pods_project.targets.each do |target|
-      flutter_additional_ios_build_settings(target)
-    end
-
-    ################  Awesome Notifications pod modification  ###################
-    awesome_pod_file = File.expand_path(File.join('plugins', 'awesome_notifications', 'ios', 'Scripts', 'AwesomePodFile'), '.symlinks')
-    require awesome_pod_file
-    update_awesome_pod_build_settings(installer)
-    ################  Awesome Notifications pod modification  ###################
-  end
-  
-  ################  Awesome Notifications pod modification  ###################
-  awesome_pod_file = File.expand_path(File.join('plugins', 'awesome_notifications', 'ios', 'Scripts', 'AwesomePodFile'), '.symlinks')
-  require awesome_pod_file
-  update_awesome_main_target_settings('Runner', File.dirname(File.realpath(__FILE__)), flutter_root)
-  ################  Awesome Notifications pod modification  ###################
-  ```
-
-- **progress property changed to double:** The property `progress` from `NotificationContent` was changed to double type to increase precision.
-- **Send port and Receive port with data restriction:** The methods `sendPort.send()` and `receivePort!.listen()` now only accept serialized data, not objects. Convert your data to a map format and reconstruct it later from this format.
-
-  **Before:**
-  ```Dart
-    /// At your initialization
-    receivePort!.listen((receivedAction) {
-      onActionReceivedMethodImpl(receivedAction);
-    });
-
-    // (...)
-
-    // Later in your action handler
-    SendPort? sendPort = IsolateNameServer
-        .lookupPortByName('notification_action_port');
-
-    if (sendPort != null) {
-      sendPort.send(receivedAction);
-    }
-  ```
-
-  **Now:**
-  ```Dart
-    /// At your initialization
-    receivePort!.listen((serializedData) {
-      final receivedAction = ReceivedAction().fromMap(serializedData);
-      onActionReceivedMethodImpl(receivedAction);
-    });
-
-    // (...)
-
-    // Later in your action handler
-    SendPort? sendPort = IsolateNameServer
-        .lookupPortByName('notification_action_port');
-
-    if (sendPort != null) {
-      dynamic serializedData = receivedAction.toMap();
-      sendPort.send(serializedData);
-    }
-  ```
-
-<br>
-
-### From Version 0.6.X to 0.7.X:
-
-  - **Action Events Update:** Now it's possible to receive action events without bringing the app to the foreground. Please refer to the action type's topic for more information on how to implement this.
-
-  - **Streams replaced by global static methods:** All streams (createdStream, displayedStream, actionStream, and dismissedStream) have been replaced by global static methods. Replace your old stream methods with static and global ones, using static Future<void> and async/await. Utilize `@pragma("vm:entry-point")` for dart addressing. For context and navigation within static methods, use Flutter's navigatorKey or a third-party library like GetX. Refer to our "How to Show Local Notifications" topic for more details.
-
-  - **Delayed notification events:** All notification events are now delivered only after the first setListeners being called. Please make sure to update your code accordingly.
-
-  - **Renamed ButtonType class:** The `ButtonType` class has been renamed to `ActionType`. Please update your code to use the new class name.
-
-  - **Deprecated InputField action type:** The action type `InputField` is now deprecated. You just need to set the property `requireInputText` to true to achieve the same result, but it now works combined with all other action types.
-
-  - **Deprecated support for firebase_messaging plugin:** The support for `firebase_messaging` plugin is now deprecated. You need to use the [Awesome's FCM add-on plugin](https://pub.dev/packages/awesome_notifications_fcm) to achieve all Firebase Cloud Messaging features without violating the platform rules. This is the only way to fully integrate with Awesome Notifications, running all in native level.
-
-
-<br>
-<br>
-<br>
-
 # 📙 Table of Contents
 
 - [Awesome Notifications for Flutter](#awesome-notifications-for-flutter)
@@ -282,12 +155,6 @@ We are constantly working to improve Awesome Notifications and provide support f
 - [💬 Discord Chat Server](#-discord-chat-server)
 - [✅ Next steps](#-next-steps)
   - [🛑 ATTENTION: Third-Party Plugin Restrictions](#-attention-third-party-plugin-restrictions)
-  - [🚚 Migration Guides from Older Versions](#-migration-guides-from-older-versions)
-    - [Breaking Changes](#breaking-changes)
-    - [From Version 0.10.X to 0.11.X:](#from-version-010x-to-011x)
-    - [From Version 0.9.X to 0.10.X:](#from-version-09x-to-010x)
-    - [From Version 0.8.X to 0.9.X:](#from-version-08x-to-09x)
-    - [From Version 0.6.X to 0.7.X:](#from-version-06x-to-07x)
 - [📙 Table of Contents](#-table-of-contents)
 - [🔶 Main Philosophy of Awesome Notifications](#-main-philosophy-of-awesome-notifications)
 - [🛠 Getting Started](#-getting-started)
@@ -386,6 +253,7 @@ dependencies:
   awesome_notifications_media: ^1.0.0-dev.6         # media player controls
   awesome_notifications_calls: ^1.0.0-dev.6         # calls (CallKit, CallStyle, VoIP pushes)
   awesome_notifications_live_activities: ^1.0.0-dev.6 # live activities (iOS Live Activities, Android Live Updates)
+  awesome_notifications_foreground_service: ^1.0.0-dev.6 # Android foreground services
 
   # Only with awesome_notifications_fcm (firebase_messaging is NOT needed: the
   # FCM add-on replaces it)
@@ -1988,59 +1856,10 @@ To see more information about each type, please go to https://github.com/rafaels
 
 # Android Foreground Services (Optional)
 
-> **Not available in 1.0.0-dev.6:** the foreground service will come back as a separate package. The steps below are the ones of 0.12.1, kept for reference.
-
-This feature is necessary to use all features available to some notification's category, as call notifications, alarms, full screen intent, and to display background task progress to the user.
-
-Since it is optional it was moved to a second library you can import as follows:
-```dart
-import 'package:awesome_notifications/android_foreground_service.dart';
-```
-
-The [foreground service permission](https://developer.android.com/reference/android/Manifest.permission#FOREGROUND_SERVICE) is NOT automatically added by this plugin, and you only need to add it if you want to use Android foreground services.
-In your `AndroidManifest.xml` inside the `<manifest>` tag add:
-```xml
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-```
-Next, you have to add the `<service>` tag to your `AndroidManifest.xml`. Inside your `<application>` tag add
-```xml
- <service android:name="me.carda.awesome_notifications.core.services.ForegroundService"
-          android:enabled="true"            
-          android:exported="false"
-          android:stopWithTask="true"
-          android:foregroundServiceType=AllServiceTypesThatYouChosen
-></service>
-```
-
-And finally, to create the notification as foreground service, use the method startForeground and set the notification category to Service:
-
-```Dart
-    AndroidForegroundService.startAndroidForegroundService(
-      foregroundStartMode: ForegroundStartMode.stick,
-      foregroundServiceType: ForegroundServiceType.phoneCall,
-      content: NotificationContent(
-          id: 2341234,
-          body: 'Service is running!',
-          title: 'Android Foreground Service',
-          channelKey: 'basic_channel',
-          bigPicture: 'asset://assets/images/android-bg-worker.jpg',
-          notificationLayout: NotificationLayout.BigPicture,
-          category: NotificationCategory.Service
-      ),
-      actionButtons: [
-        NotificationActionButton(
-            key: 'SHOW_SERVICE_DETAILS',
-            label: 'Show details'
-        )
-      ]
-    );
-```
-
-While the `android:name` must exactly match this value, you can configure the other parameters as you like, although it is recommended to copy the values for `android:enabled`, `android:exported` and `android:stopWithTask`. Suitable values for `foregroundServiceType` can be found [here](https://developer.android.com/reference/android/app/Service#startForeground(int,%20android.app.Notification,%20int)).
+A foreground service keeps your app's work running in background (a download, a recording…), shown to the user as a notification. It is in its own package: [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service).
 
 ### IMPORTANT
 If the icon of the notification is not set or not valid, the notification will appear as a circle. Make sure to always specify an valid transparent icon. If you need help with this, take a look at [the examples](https://github.com/rafaelsetragni/awesome_notifications/tree/master/example).
 
 ### Foreground Services behaviour on platforms other than Android
 On any platform other than Android, all foreground service methods are no-ops (they do nothing when called), so you don't need to do a platform check before calling them.
-
