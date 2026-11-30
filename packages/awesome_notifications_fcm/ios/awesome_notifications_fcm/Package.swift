@@ -30,6 +30,9 @@ let package = Package(
             dependencies: [
                 .product(name: "IosAwnCore", package: "awesome_notifications"),
                 .product(name: "FirebaseMessaging", package: "firebase-ios-sdk")
+            ],
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
             ]
         ),
         .target(

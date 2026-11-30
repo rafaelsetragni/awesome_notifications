@@ -28,6 +28,9 @@ let package = Package(
             name: "awesome_notifications_localizations",
             dependencies: [
                 .product(name: "IosAwnCore", package: "awesome_notifications")
+            ],
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
             ]
         )
     ]
