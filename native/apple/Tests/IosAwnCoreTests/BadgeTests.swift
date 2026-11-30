@@ -15,13 +15,51 @@ final class BadgeTests: XCTestCase {
         store.removePersistentDomain(forName: "awn.badge.tests")
         AwesomeAppGroup.shared.useForTest(store)
         ChannelManager.shared.clearForTest()
+        badge.forgetWorkingForTest()
         badge.readIcon = { self.icon }
-        badge.writeIcon = { self.icon = $0 }
+        badge.writeIcon = { self.icon = $0; $1() }
+    }
+
+    /// The system applies the icon later: the working value answers meanwhile.
+    func testEveryChangeCountsWhileTheIconIsLate() {
+        var written: [(value: Int, confirm: () -> Void)] = []
+        badge.writeIcon = { written.append(($0, $1)) } // not applied yet
+        XCTAssertNil(call("setBadgeCount", 5))
+        XCTAssertEqual(call("getBadgeCount") as? Int, 5)
+        XCTAssertEqual((0..<3).map { _ in call("incBadgeCount") as? Int }, [6, 7, 8])
+        XCTAssertEqual((0..<2).map { _ in call("decBadgeCount") as? Int }, [7, 6])
+        XCTAssertNil(call("resetBadge"))
+        XCTAssertEqual(written.map(\.value), [5, 6, 7, 8, 7, 6, 0])
+
+        // An older write landing (or the icon still at the first 0) settles nothing.
+        written[0].confirm()
+        icon = 5
+        XCTAssertEqual(call("getBadgeCount") as? Int, 0)
+        // Confirmed, the icon not updated yet.
+        written[6].confirm()
+        XCTAssertEqual(call("getBadgeCount") as? Int, 0)
+        icon = 0
+        XCTAssertEqual(call("getBadgeCount") as? Int, 0)
+        // Settled: what the system shows (a push, for instance) is the count at once.
+        icon = 9
+        XCTAssertEqual(call("getBadgeCount") as? Int, 9)
+        XCTAssertEqual(call("incBadgeCount") as? Int, 10)
+    }
+
+    func testTheSystemsValueWinsWhenTheWriteNeverShows() {
+        var time = Date()
+        badge.now = { time }
+        badge.writeIcon = { _, _ in } // refused, never confirmed
+        XCTAssertNil(call("setBadgeCount", 5))
+        XCTAssertEqual(call("getBadgeCount") as? Int, 5)
+        time += BadgeManager.settleTime
+        XCTAssertEqual(call("getBadgeCount") as? Int, 0)
     }
 
     override func tearDown() {
         badge.readIcon = nil
         badge.writeIcon = nil
+        badge.forgetWorkingForTest()
         ChannelManager.shared.clearForTest()
         super.tearDown()
     }

@@ -24,11 +24,12 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
 
     // The Dock icon's badge (the core doesn't link AppKit). macOS can't read it
     // back, so the stored value is the counter.
-    BadgeManager.shared.writeIcon = { value in
+    BadgeManager.shared.writeIcon = { value, confirmed in
       if #available(macOS 13.0, *) {
-        UNUserNotificationCenter.current().setBadgeCount(value)
+        UNUserNotificationCenter.current().setBadgeCount(value) { _ in confirmed() }
       } else {
         NSApplication.shared.dockTile.badgeLabel = value > 0 ? String(value) : nil
+        confirmed()
       }
     }
 
@@ -86,6 +87,7 @@ public class AwesomeNotificationsPlugin: NSObject, FlutterPlugin, AwesomeEventLi
     // Re-read once the change settled (a closing window is still listed now).
     DispatchQueue.main.async {
       let app = NSApplication.shared
+      AppLifeCycle.isActive = app.isActive
       let isVisible = !app.isHidden && app.windows.contains { window in
         window.isVisible && !window.isMiniaturized
           && window.occlusionState.contains(.visible)
