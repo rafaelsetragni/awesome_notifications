@@ -252,6 +252,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   CallCapabilities? _capabilities;
+  bool _allowed = true;
   bool? _fullScreen;
   String? _voipToken;
   List<ActiveCall> _active = const [];
@@ -292,8 +293,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _refresh() async {
     final calls = AwesomeNotificationsCalls();
-    if (!await AwesomeNotifications().isNotificationAllowed()) {
-      await AwesomeNotifications().requestPermissionToSendNotifications();
+    var allowed = await AwesomeNotifications().isNotificationAllowed();
+    if (!allowed) {
+      allowed =
+          await AwesomeNotifications().requestPermissionToSendNotifications();
     }
     final capabilities = await calls.capabilities();
     // Incoming calls ring over the lock screen only with the full-screen
@@ -305,10 +308,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() {
       _capabilities = capabilities;
+      _allowed = allowed;
       _fullScreen = fullScreen;
       _voipToken = token;
     });
     await _refreshActive();
+  }
+
+  /// Some browsers only ask after a tap (Firefox, Safari).
+  Future<void> _allow() async {
+    final allowed =
+        await AwesomeNotifications().requestPermissionToSendNotifications();
+    if (!mounted) return;
+    setState(() => _allowed = allowed);
+    if (allowed) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Notifications are blocked: allow them in the settings of the system '
+          'or of the browser',
+        ),
+        backgroundColor: Colors.red,
+      ),
+    );
   }
 
   Future<void> _refreshActive() async {
@@ -324,6 +346,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (!_allowed)
+            OutlinedButton(
+              onPressed: _allow,
+              child: const Text('Allow notifications'),
+            ),
           const _Section('Incoming calls'),
           const Text(
             'Lock the screen after tapping: the call rings over the lock screen.',

@@ -399,8 +399,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _run(Future<void> Function() action) async {
-    if (!_allowed) {
-      await AwesomeNotifications().requestPermissionToSendNotifications();
+    if (!_allowed &&
+        !await AwesomeNotifications().requestPermissionToSendNotifications()) {
+      _add('Notifications are blocked: allow them in the settings of the system or of the browser');
     }
     try {
       await action();
@@ -430,7 +431,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             enabled: _enabled,
             pushToStartToken: _pushToStartToken,
             onAllow: () => _run(() async {
-              if (!_allowed) await AwesomeNotifications().requestPermissionToSendNotifications();
               if (!await _live.areEnabled()) await _live.requestPermission();
             }),
           ),
