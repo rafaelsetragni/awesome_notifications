@@ -240,7 +240,8 @@ void main() {
       expect(sent.containsKey('localizations'), isFalse);
     });
 
-    group('where translation is not available', () {
+    // In a browser translation is always available.
+    group('where translation is not available', skip: kIsWeb, () {
       setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia);
       tearDown(() => debugDefaultTargetPlatformOverride = null);
 

@@ -89,7 +89,11 @@ class NotificationController {
   /// Android 13+: without it the service runs, but its notification is hidden.
   static Future<bool> ensureAllowed() async {
     if (await AwesomeNotifications().isNotificationAllowed()) return true;
-    return AwesomeNotifications().requestPermissionToSendNotifications();
+    final allowed = await AwesomeNotifications().requestPermissionToSendNotifications();
+    if (!allowed) {
+      showMessage('Notifications are blocked: allow them in the system settings', color: Colors.red);
+    }
+    return allowed;
   }
 
   ///  *********************************************

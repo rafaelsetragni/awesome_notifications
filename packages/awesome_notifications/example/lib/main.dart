@@ -194,7 +194,16 @@ class NotificationController {
     );
 
     if (userAuthorized != true) return false;
-    return AwesomeNotifications().requestPermissionToSendNotifications();
+    final allowed =
+        await AwesomeNotifications().requestPermissionToSendNotifications();
+    if (!allowed) {
+      _showEventSnackBar(
+        'Notifications are blocked: allow them in the settings of the system '
+        'or of the browser',
+        Colors.red,
+      );
+    }
+    return allowed;
   }
 
   ///  *********************************************

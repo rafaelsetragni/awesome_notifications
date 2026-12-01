@@ -223,6 +223,13 @@ class _HomePageState extends State<HomePage> {
     final allowed =
         await AwesomeNotifications().requestPermissionToSendNotifications();
     setState(() => _allowed = allowed);
+    if (!allowed) {
+      NotificationController._showEventSnackBar(
+        'Notifications are blocked: allow them in the settings of the system '
+        'or of the browser',
+        Colors.red,
+      );
+    }
   }
 
   Future<void> _getToken() async {

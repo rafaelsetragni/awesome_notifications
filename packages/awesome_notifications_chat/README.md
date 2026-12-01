@@ -56,7 +56,7 @@ Every package of the family, and where each one runs:
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
 | [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | `awesome_notifications_chat` (this package) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
@@ -125,9 +125,9 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.7       # the core
-  awesome_notifications_chat: ^1.0.0-dev.7  # this package (same version line as the core)
-  awesome_notifications_fcm: ^1.0.0-dev.7   # only to receive messages by push
+  awesome_notifications: ^1.0.0-dev.8       # the core
+  awesome_notifications_chat: ^1.0.0-dev.8  # this package (same version line as the core)
+  awesome_notifications_fcm: ^1.0.0-dev.8   # only to receive messages by push
 ```
 
 2. Get the packages:

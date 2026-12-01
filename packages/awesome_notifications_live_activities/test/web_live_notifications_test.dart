@@ -230,9 +230,13 @@ void main() {
     });
 
     test('a model without liveActivity is left to the core', () async {
-      expect(await AwesomeNotifications().createNotification(content: NotificationContent(id: 6, channelKey: 'basic')),
-          isFalse);
-      expect(_onScreen, isEmpty);
+      await AwesomeNotifications().setChannel(
+          NotificationChannel(channelKey: 'basic', channelName: 'Basic', channelDescription: 'Basic'));
+      expect(
+          await AwesomeNotifications().createNotification(
+              content: NotificationContent(id: 6, channelKey: 'basic', title: 'Plain')),
+          isTrue);
+      expect(_onScreen.keys, ['awn.6']);
     });
   });
 }

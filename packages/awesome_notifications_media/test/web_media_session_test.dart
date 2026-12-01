@@ -92,9 +92,10 @@ void main() {
   });
 
   test('a model without media is left to the core', () async {
-    final created = await AwesomeNotifications().createNotification(
-        content: NotificationContent(id: 2, channelKey: 'basic'));
-    expect(created, isFalse);
+    // Which checks it as any other notification: no permission here.
+    await expectLater(
+        AwesomeNotifications().createNotification(content: NotificationContent(id: 2, channelKey: 'basic')),
+        throwsA(isA<PlatformException>().having((e) => e.code, 'code', 'INSUFFICIENT_PERMISSIONS')));
   });
 
   NotificationMedia media(String sessionId) => NotificationMedia(
@@ -142,14 +143,14 @@ void main() {
       expect(n.payload, {'mediaSessionId': 'events'});
       expect(n.createdSource, NotificationSource.Local);
       expect(n.createdLifeCycle, NotificationLifeCycle.Foreground);
-      expect(n.displayedLifeCycle, NotificationLifeCycle.Foreground);
       expect(n.createdDate, isNotNull);
-      expect(n.displayedDate, isNotNull);
     }
+    // As on Android, only the displayed event carries when it was displayed.
+    expect(created.single.displayedLifeCycle, isNull);
+    expect(created.single.displayedDate, isNull);
+    expect(displayed.single.displayedLifeCycle, NotificationLifeCycle.Foreground);
+    expect(displayed.single.displayedDate, isNotNull);
 
-    // A model no builder took fires nothing.
-    await AwesomeNotifications().createNotification(content: NotificationContent(id: 11, channelKey: 'basic'));
-    expect(created, hasLength(1));
     await AwesomeNotifications().cancelAll();
   });
 

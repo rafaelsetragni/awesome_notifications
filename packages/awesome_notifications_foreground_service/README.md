@@ -44,7 +44,7 @@ Every package of the family, and where each one runs:
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
 | [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
@@ -91,8 +91,8 @@ don't count on them to keep your app running there.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.7
-  awesome_notifications_foreground_service: ^1.0.0-dev.7
+  awesome_notifications: ^1.0.0-dev.8
+  awesome_notifications_foreground_service: ^1.0.0-dev.8
 ```
 
 Initialize the core as usual, with a channel for your service, and ask for the notification

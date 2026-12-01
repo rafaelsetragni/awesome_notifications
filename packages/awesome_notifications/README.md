@@ -73,7 +73,7 @@ All notification types can be created locally or via remote push services, with 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | `awesome_notifications` (this core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
 | [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
@@ -83,7 +83,13 @@ All notification types can be created locally or via remote push services, with 
 
 ✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
-The same call has the same effect on every platform, as far as the platform allows. Where Android and iOS behave differently, macOS follows iOS, and Windows and Linux follow Android. Where a package or platform is not available yet, its calls answer "unavailable" instead of throwing, so one code base runs everywhere. Each package's README details its own gaps.
+The same call has the same effect on every platform, as far as the platform allows. Where Android and iOS behave differently, macOS follows iOS, and Windows, Linux and Web follow Android. Where a package or platform is not available yet, its calls answer "unavailable" instead of throwing, so one code base runs everywhere. Each package's README details its own gaps.
+
+**Web** shows the browser's notifications while the app is open in a tab, compiled to JavaScript or to WebAssembly. `requestPermissionToSendNotifications` opens the browser's prompt, the four events carry the whole content, a tap on the body opens the app and closing it is a dismissal. A page loads `https://` and `asset://` images (not `file://` nor `resource://`); a big picture without a large icon is also shown as the large icon, so browsers that can't draw the big image (macOS, Firefox, Safari) still show it. To try it, run the app with `flutter run -d web-server` and open it in your own browser: the Chrome that `flutter run -d chrome` opens has notifications disabled.
+
+Current Web gaps, planned next (a service worker bundled with the plugin):
+- action buttons don't appear yet;
+- the app must be open in a tab to receive taps and dismissals.
 
 **Linux** uses the Desktop Notifications Specification (`org.freedesktop.Notifications` over D-Bus), so it works with GNOME, KDE, XFCE, dunst, mako and other notification servers. What a notification shows depends on the server: images, action buttons and typed replies (KDE) appear where the server supports them, and are left out elsewhere. Network images are downloaded with the system's `libcurl`, loaded at run time, so the build needs no extra packages. Linux has no notification permission an app can read: notifications are allowed whenever a notification server is running.
 
@@ -115,12 +121,6 @@ Help us improve and maintain our work with donations of any amount via Stripe or
 # 💬 Discord Chat Server 
 
 Stay up to date with new updates and get community support by subscribing to our Discord chat server:
-
-**Web** shows the browser's notifications while the app is open in a tab, compiled to JavaScript or to WebAssembly. `requestPermissionToSendNotifications` opens the browser's prompt, the four events carry the whole content, a tap on the body opens the app and closing it is a dismissal. A page loads `https://` and `asset://` images (not `file://` nor `resource://`); a big picture without a large icon is also shown as the large icon, so browsers that can't draw the big image (macOS, Firefox, Safari) still show it. To try it, run the app with `flutter run -d web-server` and open it in your own browser: the Chrome that `flutter run -d chrome` opens has notifications disabled.
-
-Current Web gaps, planned next (a service worker bundled with the plugin):
-- action buttons don't appear yet;
-- the app must be open in a tab to receive taps and dismissals.
 
 [![Discord Banner 3](https://discordapp.com/api/guilds/888523488376279050/widget.png?style=banner3)](https://discord.awesome-notifications.carda.me)
 
@@ -243,17 +243,17 @@ To use the `awesome_notifications`, follow these steps:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.7 # the core
+  awesome_notifications: ^1.0.0-dev.8 # the core
 
   # Add-ons: only the ones you use, on the same version line as the core
-  awesome_notifications_schedules: ^1.0.0-dev.7     # scheduled notifications
-  awesome_notifications_localizations: ^1.0.0-dev.7 # translated notifications
-  awesome_notifications_fcm: ^1.0.0-dev.7           # push notifications (Firebase Cloud Messaging)
-  awesome_notifications_chat: ^1.0.0-dev.7          # chat / communication notifications
-  awesome_notifications_media: ^1.0.0-dev.7         # media player controls
-  awesome_notifications_calls: ^1.0.0-dev.7         # calls (CallKit, CallStyle, VoIP pushes)
-  awesome_notifications_live_activities: ^1.0.0-dev.7 # live activities (iOS Live Activities, Android Live Updates)
-  awesome_notifications_foreground_service: ^1.0.0-dev.7 # Android foreground services
+  awesome_notifications_schedules: ^1.0.0-dev.8     # scheduled notifications
+  awesome_notifications_localizations: ^1.0.0-dev.8 # translated notifications
+  awesome_notifications_fcm: ^1.0.0-dev.8           # push notifications (Firebase Cloud Messaging)
+  awesome_notifications_chat: ^1.0.0-dev.8          # chat / communication notifications
+  awesome_notifications_media: ^1.0.0-dev.8         # media player controls
+  awesome_notifications_calls: ^1.0.0-dev.8         # calls (CallKit, CallStyle, VoIP pushes)
+  awesome_notifications_live_activities: ^1.0.0-dev.8 # live activities (iOS Live Activities, Android Live Updates)
+  awesome_notifications_foreground_service: ^1.0.0-dev.8 # Android foreground services
 
   # Only with awesome_notifications_fcm (firebase_messaging is NOT needed: the
   # FCM add-on replaces it)
@@ -1723,7 +1723,7 @@ NotificationContent (
 ### NotificationAndroidCrontab (Only for Android)("schedule" in Push data) - (optional)
 <br>
 
-> **Not available in 1.0.0-dev.7:** `NotificationAndroidCrontab` is still being ported from 0.12.1.
+> **Not available in 1.0.0-dev.8:** `NotificationAndroidCrontab` is still being ported from 0.12.1.
 
 * At least one *required attribute is necessary for scheduling the notification using a Cron expression.
 * The Cron expression must respect the format described in [this article](https://www.baeldung.com/cron-expressions), including seconds precision.

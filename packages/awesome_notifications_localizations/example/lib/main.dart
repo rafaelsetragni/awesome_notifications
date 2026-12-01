@@ -134,7 +134,16 @@ class NotificationController {
       ),
     );
     if (userAuthorized != true) return false;
-    return AwesomeNotifications().requestPermissionToSendNotifications();
+    final allowed =
+        await AwesomeNotifications().requestPermissionToSendNotifications();
+    if (!allowed) {
+      _showEventSnackBar(
+        'Notifications are blocked: allow them in the settings of the system '
+        'or of the browser',
+        Colors.red,
+      );
+    }
+    return allowed;
   }
 
   ///  *********************************************
@@ -142,16 +151,15 @@ class NotificationController {
   ///  *********************************************
   /// Sets the language the decorator translates notifications into.
   static Future<bool> setLanguage(String? languageCode) async {
-    try {
-      await AwesomeNotificationsLocalizations().setLocalization(languageCode: languageCode);
-      _showEventSnackBar('Language: ${languageCode ?? 'system default'}',
-          mainColor);
-      return true;
-    } catch (_) {
-      // The decorator is not wired on iOS yet (no handler registered there).
-      _showEventSnackBar('Localization is Android-only for now', Colors.orange);
-      return false;
-    }
+    final changed = await AwesomeNotificationsLocalizations()
+        .setLocalization(languageCode: languageCode);
+    _showEventSnackBar(
+      changed
+          ? 'Language: ${languageCode ?? 'system default'}'
+          : 'The language could not be changed',
+      changed ? mainColor : Colors.orange,
+    );
+    return changed;
   }
 
   /// The same notification declared in every language: the decorator picks the
@@ -452,7 +460,7 @@ class _HomePageState extends State<HomePage> {
           Text(
             'The same notification is declared in every language; the decorator '
             'translates the text, images and button labels to the language set '
-            'below — at build time, on the native side.',
+            'below, before it is shown.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),

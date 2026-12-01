@@ -1,3 +1,8 @@
+## 1.0.0-dev.8
+
+* Web support (preview): the texts, the images and the button labels are translated before the browser, or another package of the family, shows the notification, and the events report the translated content. `titleLocKey` and `bodyLocKey` use the same JSON assets as Windows and Linux.
+* Depends on `awesome_notifications: ^1.0.0-dev.8`.
+
 ## 1.0.0-dev.7
 
 * iOS: ships its privacy manifest (required reason APIs).

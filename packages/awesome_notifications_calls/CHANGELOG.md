@@ -1,3 +1,7 @@
+## 1.0.0-dev.8
+
+* Depends on `awesome_notifications: ^1.0.0-dev.8`.
+
 ## 1.0.0-dev.7
 
 * Depends on `awesome_notifications: ^1.0.0-dev.7`.
