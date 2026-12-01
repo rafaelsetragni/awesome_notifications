@@ -1,3 +1,7 @@
+## 1.0.0-dev.8
+
+* Web: add-ons can rewrite a notification before it's shown, which is how `awesome_notifications_localizations` translates it.
+
 ## 1.0.0-dev.7
 
 * The display rules (`displayOnForeground` / `displayOnBackground`) and the displayed events were checked against 0.12.1 in every app lifecycle:

@@ -65,9 +65,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Per-language images used by the localization tests.
+  # Per-language images used by the localization tests, and the texts of the
+  # localization keys on Windows, Linux and Web.
   assets:
     - assets/images/
+    - awesome_notifications/strings/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -53,6 +53,9 @@ flutter:
         pluginClass: AwesomeNotificationsLocalizationsPlugin
       windows:
         pluginClass: AwesomeNotificationsLocalizationsPluginCApi
+      web:
+        pluginClass: AwesomeNotificationsLocalizationsWeb
+        fileName: awesome_notifications_localizations_web.dart
 
   # To add assets to your plugin package, add an assets section, like this:
   # assets:

@@ -44,7 +44,7 @@ Every package of the family, and where each one runs:
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
 | [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| `awesome_notifications_localizations` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ⏳ |
+| `awesome_notifications_localizations` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
@@ -211,7 +211,7 @@ the language to the Runner project in Xcode so the file is bundled). The
 "notification_title" = "Este %@ está em Português do Brasil";
 ```
 
-On Windows and Linux, add one JSON file per language to the folder
+On Windows, Linux and Web, add one JSON file per language to the folder
 `awesome_notifications/strings/` of your app and declare it as an asset in
 `pubspec.yaml`. They work like Android's `values*` folders: `pt-BR.json`
 first, then `pt.json`, then `default.json`. The texts use the same
@@ -236,18 +236,23 @@ field it provides.
 
 | Feature                                            | Android | iOS | macOS | Windows | Linux | Web |
 | -------------------------------------------------- | :-----: | :-: | :---: | :-----: | :---: | :-: |
-| Translated title / body / summary / images         |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | ⏳  |
+| Translated title / body / summary / images         |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
 | Translated action button labels                    |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | ⏳  |
-| `titleLocKey` / `bodyLocKey` from string resources |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | ⏳  |
+| `titleLocKey` / `bodyLocKey` from string resources |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
 
 ✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
 
 On macOS, add the strings to `macos/Runner/<language>.lproj/Localizable.strings`
-just like on iOS. On Windows and Linux, the strings come from the JSON assets
+just like on iOS. On Windows, Linux and Web, the strings come from the JSON assets
 described in [Localization keys](#-localization-keys).
 
+On Web, the language is kept by the browser (each browser profile has its own),
+and the default is the browser's language. The browser shows the title, the body
+and the images; it has no place for the summary, and the action buttons, whose
+labels are translated as well, don't appear yet.
+
 Where Android and iOS behave differently (a missing key, several
-arguments), macOS follows iOS, and Windows and Linux follow Android.
+arguments), macOS follows iOS, and Windows, Linux and Web follow Android.
 
 <br>
 

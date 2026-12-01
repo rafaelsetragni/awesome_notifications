@@ -16,6 +16,12 @@ import 'src/web/web_notifications_engine.dart';
 typedef WebNotificationBuilder = Future<bool?> Function(
     Map<String, dynamic> model);
 
+/// Rewrites the model of a notification being created on the web (a new map),
+/// before any builder sees it: the notification and its events report the
+/// result. The web counterpart of the native builder decorators.
+typedef WebNotificationTransformer = Future<Map<String, dynamic>> Function(
+    Map<String, dynamic> model);
+
 /// Which notifications a cancel / dismiss removes: the one with [id], every
 /// one of [channelKey] or of [groupKey], or all of them (every field null).
 class WebNotificationRemoval {
@@ -58,6 +64,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     AwesomeNotificationsPlatform.instance = AwesomeNotificationsWeb();
   }
 
+  static final List<WebNotificationTransformer> _transformers = [];
   static final List<WebNotificationBuilder> _builders = [];
   static final List<WebRemovalListener> _removalListeners = [];
 
@@ -70,6 +77,13 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
 
   @visibleForTesting
   static set engine(WebNotificationsEngine engine) => _engine = engine;
+
+  /// Lets an add-on rewrite (translate) every model before it's shown or
+  /// given to a builder.
+  static void registerNotificationTransformer(
+      WebNotificationTransformer transformer) {
+    if (!_transformers.contains(transformer)) _transformers.add(transformer);
+  }
 
   /// Lets an add-on take over `createNotification` for the models it owns.
   /// [builder] receives the whole model map (content, actionButtons and every
@@ -114,6 +128,15 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
           AwesomeDateUtils.parseDateToString(DateTime.now().toUtc()),
     });
     await handler(action);
+  }
+
+  /// Shows [model]: transformed by the add-ons, then by the builder that owns
+  /// it or, when none does, by the engine.
+  static Future<bool> _create(Map<String, dynamic> model) async {
+    for (final transformer in List.of(_transformers)) {
+      model = await transformer(model);
+    }
+    return await _build(model) ?? await engine.present(model);
   }
 
   /// Runs the builders: null when none took the model.
@@ -236,7 +259,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     for (final extension in extensions ?? const <NotificationExtension>[]) {
       data.addAll(extension.toMap());
     }
-    return await _build(data) ?? await engine.present(data);
+    return await _create(data);
   }
 
   /// As the method channel does: the id must fit 32 bits.
@@ -270,7 +293,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
       for (final entry in normalized.entries) {
         data.putIfAbsent(entry.key, () => entry.value);
       }
-      return await _build(data) ?? await engine.present(data);
+      return await _create(data);
     } catch (_) {
       return false;
     }
