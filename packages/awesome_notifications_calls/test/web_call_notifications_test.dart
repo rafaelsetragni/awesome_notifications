@@ -199,11 +199,13 @@ void main() {
     });
 
     test('a model without a call is left to the core', () async {
+      await AwesomeNotifications().setChannel(
+          NotificationChannel(channelKey: 'basic', channelName: 'Basic', channelDescription: 'Basic'));
       expect(
           await AwesomeNotifications().createNotification(
-              content: NotificationContent(id: 4, channelKey: 'basic', category: NotificationCategory.Call)),
-          isFalse);
-      expect(_onScreen, isEmpty);
+              content: NotificationContent(id: 4, channelKey: 'basic', title: 'Plain', category: NotificationCategory.Call)),
+          isTrue);
+      expect(_onScreen.keys, ['awn.4']);
     });
   });
 }
