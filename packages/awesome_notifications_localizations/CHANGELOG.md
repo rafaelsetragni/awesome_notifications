@@ -1,3 +1,8 @@
+## 1.0.0-dev.9
+
+* Android: upgrading the package without `flutter clean` could leave classes out of the app, in debug and in release (a missing class at run time, or an app that doesn't compile), because of Kotlin's incremental compilation. Each package now compiles again when its version changes. An app that is already missing classes is fixed by upgrading to this version, or by `flutter clean`.
+* Depends on `awesome_notifications: ^1.0.0-dev.9`.
+
 ## 1.0.0-dev.8
 
 * Web support (preview): the texts, the images and the button labels are translated before the browser, or another package of the family, shows the notification, and the events report the translated content. `titleLocKey` and `bodyLocKey` use the same JSON assets as Windows and Linux.

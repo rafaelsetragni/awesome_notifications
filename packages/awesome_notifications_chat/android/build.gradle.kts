@@ -102,3 +102,11 @@ tasks.register<JacocoReport>("awnCoverageReport") {
         html.required.set(false)
     }
 }
+
+// Kotlin's incremental compilation loses classes when the package moves to
+// another folder (the pub cache has one per version) and a plugin it depends
+// on changes: the old class is deleted and the same source, at its new path,
+// is not compiled. A changed input of the task compiles everything again.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    inputs.property("packageDirectory", projectDir.path)
+}

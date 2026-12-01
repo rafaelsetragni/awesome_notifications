@@ -65,8 +65,8 @@ Add both the core and this decorator to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.8
-  awesome_notifications_schedules: ^1.0.0-dev.8
+  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications_schedules: ^1.0.0-dev.9
 ```
 
 ## Usage
