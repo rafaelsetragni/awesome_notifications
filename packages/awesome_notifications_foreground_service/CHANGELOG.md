@@ -1,3 +1,7 @@
+## 1.0.0-dev.8
+
+* Depends on `awesome_notifications: ^1.0.0-dev.8`.
+
 ## 1.0.0-dev.7
 
 * First version: `AndroidForegroundService`, as in 0.12.1, in its own package.

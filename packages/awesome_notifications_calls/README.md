@@ -112,8 +112,8 @@ platform.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.7        # the core
-  awesome_notifications_calls: ^1.0.0-dev.7  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0-dev.8        # the core
+  awesome_notifications_calls: ^1.0.0-dev.8  # this package (same version line as the core)
 ```
 
 2. Get the packages:
