@@ -19,6 +19,9 @@ through the awesome_notifications core engine.
   s.resource_bundles = {'awesome_notifications_fcm_privacy' => ['awesome_notifications_fcm/Sources/awesome_notifications_fcm/PrivacyInfo.xcprivacy']}
 
   s.dependency 'Flutter'
+  # Ships inside awesome_notifications (see its IosAwnCore.podspec): the app's
+  # Podfile points to it, since CocoaPods trunk no longer takes new pods.
+  s.dependency 'IosAwnCore', '>= 1.0.0-dev.1'
   s.dependency 'awesome_notifications'
   s.dependency 'FirebaseCore'
   s.dependency 'FirebaseMessaging'

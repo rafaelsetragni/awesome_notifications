@@ -10,12 +10,15 @@
 ![Full tests workflow](https://github.com/rafaelsetragni/awesome_notifications/actions/workflows/dart.yml/badge.svg?branch=master)
 ![codecov badge](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_unifiedpush)
 
-Linux push notifications for [awesome_notifications](https://pub.dev/packages/awesome_notifications),
-through **[UnifiedPush](https://unifiedpush.org)**.
+Android and Linux push notifications for
+[awesome_notifications](https://pub.dev/packages/awesome_notifications), through
+**[UnifiedPush](https://unifiedpush.org)**.
 
-Linux has no push service of its own. UnifiedPush is an open standard where a
-**distributor**, chosen and installed by the user (such as KUnifiedPush on KDE Plasma), keeps
-the connection to a push server and wakes the apps for their messages. Your server sends
+UnifiedPush is an open standard where a **distributor**, chosen and installed by the user
+(such as ntfy on Android, or KUnifiedPush on KDE Plasma), keeps the connection to a push server
+and wakes the apps for their messages. Linux has no push service of its own; on Android it is
+the push service of devices without Google Play services, and of users who prefer not to
+depend on Google. Your server sends
 standard **Web Push** messages, encrypted for keys only this app holds; this package decrypts
 them and **shows each push through the awesome_notifications engine**: same channels,
 layouts, buttons, images and events as a local notification.
@@ -25,13 +28,13 @@ layouts, buttons, images and events as a local notification.
 ### **Key Features:**
 
 * **No vendor account:** any UnifiedPush server (ntfy, NextPush, Gotify, Autopush) and any
-  D-Bus distributor of the UnifiedPush spec.
+  distributor of the UnifiedPush spec (Android apps, D-Bus services on Linux).
 * **Web Push subscription** (endpoint, `p256dh`, `auth`): any Web Push library of your server
   sends to it.
 * **End-to-end encryption** (RFC 8291): the distributor and the server never read the content.
 * **Server-driven notifications:** a push carrying an awesome payload is shown by the core;
   any other reaches your app as data.
-* **App activation:** the distributor can start the app for a push.
+* **App activation:** the distributor starts the app for a push, also when it is closed.
 
 <br>
 
@@ -46,14 +49,17 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
 | [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| `awesome_notifications_unifiedpush` (this package) | ✅ | ⏳ | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| `awesome_notifications_unifiedpush` (this package) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ yes · ❌ no · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned
+✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
 <br>
 
@@ -67,19 +73,29 @@ dependencies:
 
 ### What the user needs
 
-A **distributor**. On KDE Plasma, [KUnifiedPush](https://unifiedpush.org/users/distributors/kunifiedpush/)
+A **distributor**. On Android, an app such as [ntfy](https://unifiedpush.org/users/distributors/ntfy/)
+(from F-Droid or Google Play) or another
+[distributor](https://unifiedpush.org/users/distributors/). On KDE Plasma, [KUnifiedPush](https://unifiedpush.org/users/distributors/kunifiedpush/)
 (in *System Settings → Push Notifications*, configured with a server such as
 [ntfy.sh](https://ntfy.sh) or the user's own). Other desktops can install it too; any
 distributor that implements the [UnifiedPush D-Bus spec](https://unifiedpush.org/developers/spec/dbus/)
 works.
 
-### Your app's id
+### Android
+
+Nothing to set up: the package declares its service, and the official
+[UnifiedPush connector](https://unifiedpush.org/kdoc/connector/) (a dependency of the package)
+finds the distributors, keeps the Web Push keys and decrypts the messages. The distributor
+starts the app for each push, also when it is closed: a notification is shown with no Flutter
+engine, and data waits for the app's next `initialize`.
+
+### Linux: your app's id
 
 The app is reached on the D-Bus by its **application id**: the `APPLICATION_ID` of
 `linux/CMakeLists.txt` (for example `com.example.myapp`). Keep it stable: the distributor
 knows your app by it.
 
-### Starting the app for a push
+### Linux: starting the app for a push
 
 To receive pushes while the app is closed, the D-Bus must be able to start it: install a
 service file named after the application id. Packages usually ship it:
@@ -142,11 +158,12 @@ Future<void> main() async {
 }
 ```
 
-`register` picks the distributor already chosen, the `UNIFIEDPUSH_DISTRIBUTOR` environment
-variable, or the only one installed; with none, or several, it says so
-(`UnifiedPushFailure.noDistributor` / `chooseDistributor`). `unregister()` stops the pushes.
-The Web Push keys are created once and kept in the app's data folder, readable only by the
-user.
+`register` picks the distributor already chosen, the user's default distributor (Android) or
+the `UNIFIEDPUSH_DISTRIBUTOR` environment variable (Linux), or the only one installed; with
+none, or several, it says so (`UnifiedPushFailure.noDistributor` / `chooseDistributor`).
+`distributors()` lists package names on Android and bus names on Linux. `unregister()` stops
+the pushes. The Web Push keys are created once and kept by the app, readable only by it (the
+connector's database on Android; the app's data folder, readable only by the user, on Linux).
 
 ### The payload
 
@@ -193,8 +210,8 @@ await webpush.sendNotification(
 );
 ```
 
-The message must fit in 4096 bytes once encrypted. To try it, run the example
-(`flutter run -d linux`), register with your distributor and copy the subscription it shows.
+The message must fit in 4096 bytes once encrypted. To try it, run the example (on Android, or
+`flutter run -d linux`), register with your distributor and copy the subscription it shows.
 
 <br>
 
@@ -212,23 +229,44 @@ the same in every resend of it and different for every other event.
 { "idempotencyKey": "order-1234-shipped", "content": { "id": 1234, "channelKey": "orders", "title": "Your order has shipped" } }
 ```
 
-* **Without it:** the message id the distributor gives is the key, when it gives one. It recognizes a message the distributor delivered twice; your own key also covers an event your server sends again as a new message.
-* **Memory:** the last 100 keys, kept across app restarts (the package's state file).
+* **Without it:** on Linux, the message id the distributor gives is the key, when it gives one. It recognizes a message the distributor delivered twice; your own key also covers an event your server sends again as a new message. On Android the distributors give the app no message id: without your key, every push counts.
+* **Memory:** the last 100 keys, kept across app restarts (Android: the package's shared preferences; Linux: its state file).
 * **Encrypted:** the key is read after the message is decrypted, so it stays private between your server and the app.
-
-The whole rule, shared by every push package, is in the core's
-[Idempotency of Pushes](https://pub.dev/packages/awesome_notifications#-idempotency-of-pushes).
+* **Across services:** the keys are kept per push package: send each device's events through one service.
+* **With the notification `id`:** a notification created with the `id` of one already on screen **replaces** it, so a repeated push can never pile up on screen; the `idempotencyKey` also keeps the events and the silent data from repeating. Give your pushes both.
 
 <br>
 
 ## 🧩 With the other push packages
 
-This package covers Linux. To reach every platform, add the other push packages to the same
-app: on each platform only one of them is active, the others answer "unavailable", they share
-nothing, and they read the same payload and emit the same events. Your server keeps, for each
-device, its service and address, and sends each event through that service only. The setup of
-all of them in one app is in the core's
-[Push Notifications on Every Platform](https://pub.dev/packages/awesome_notifications#-push-notifications-on-every-platform).
+This package covers Android and Linux. To reach every platform, add the other push packages to the same app:
+
+| Package | Platforms | Push service | What your server keeps for each device |
+|---|---|---|---|
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Android, iOS, macOS, Web | Firebase Cloud Messaging (APNs on Apple platforms) | the FCM token |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Windows | Windows Push Notification Services | the channel URI |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Android, Linux | UnifiedPush (the distributor the user installed) | a Web Push subscription |
+
+* **They share nothing.** Each package listens to its own push service, so adding one doesn't
+  change how another receives. Where a package's service doesn't exist it answers
+  "unavailable" (`false`, an empty token, `null`) instead of throwing: the same code
+  initializes all of them.
+* **The same payload.** Every push package reads the same awesome payload (`content`,
+  `actionButtons`, `schedule`, `localizations`, `conversation`, …): your server builds a push
+  once. FCM data values must be strings (each section as a JSON string, or dot-flattened
+  keys); WNS and UnifiedPush take the JSON object itself.
+* **The same events.** A push of any service creates the same events as a local notification.
+  `createdSource` is `Firebase` for FCM pushes; WNS and UnifiedPush pushes report `Local` for
+  now.
+* **One service per device.** Your server keeps, for each device, the service it uses and its
+  address, and sends each event through that service only. The idempotency keys are kept per
+  package: an event sent through two services to one device is shown twice.
+* **On Android, with `awesome_notifications_fcm`:** both can be active, each receiving its own
+  service's pushes. Register in UnifiedPush only the devices that should use it (for example,
+  those with a distributor and without Google Play services).
+* **Not with UnifiedPush's `embedded-fcm-distributor`** library (an FCM fallback for
+  UnifiedPush on Android): it declares its own Firebase messaging service, which conflicts with
+  `awesome_notifications_fcm`.
 
 <br>
 
@@ -236,16 +274,18 @@ all of them in one app is in the core's
 
 | Feature | Android | Linux |
 |---|:-:|:-:|
-| Distributors, registration and endpoint | ⏳ | 🧪 |
-| Displayed push (awesome payload) | ⏳ | 🧪 |
-| Data push, app running | ⏳ | 🧪 |
-| Push while the app is closed (D-Bus activation) | ⏳ | 🧪 |
+| Distributors, registration and endpoint | 🧪 | 🧪 |
+| Displayed push (awesome payload) | 🧪 | 🧪 |
+| Data push, app running | 🧪 | 🧪 |
+| Displayed push while the app is closed | 🧪 (no Flutter engine) | 🧪 (D-Bus activation) |
+| Data push while the app is closed | 🧪 (at the next `initialize`) | 🧪 (D-Bus activation) |
 
-✅ yes · ❌ no · 🧪 preview (implemented, still being validated) · ⏳ planned
+✅ supported · 🧪 preview (implemented, still being validated) · ❌ not available on this platform
 
-- **Android:** UnifiedPush also runs there (with distributors such as ntfy); support is
-  planned. Until then, the calls answer "unavailable", as on every other platform.
-- The app is started by D-Bus activation as a regular launch (with its window).
+- **Android:** a data push that arrives while the app is closed is kept (the last 100) and
+  reaches `onMessage` when the app initializes this package again; no background isolate is
+  started for it.
+- **Linux:** the app is started by D-Bus activation as a regular launch (with its window).
 
 <br>
 
@@ -253,7 +293,8 @@ all of them in one app is in the core's
 
 | Layer | Role |
 |---|---|
-| Dart | The distributor's choice, the token (UUIDv4), the Web Push keys (P-256 and the auth secret), the decryption (RFC 8291 / 8188) and the routing of each push: a notification for the core, or data. |
+| Dart | The same API on both platforms. On Linux: the distributor's choice, the token (UUIDv4), the Web Push keys (P-256 and the auth secret), the decryption (RFC 8291 / 8188) and the routing of each push: a notification for the core, or data. |
+| Android | The official [connector](https://unifiedpush.org/kdoc/connector/) (`org.unifiedpush.android:connector`): the distributors, the registration, the Web Push keys and the decryption. The package's `PushService` routes each push in every app state: a notification through the core's native engine, or data for Dart (kept while Dart isn't listening). |
 | Linux | The connector of the UnifiedPush D-Bus spec (`DBUS_0.3.0`): the app owns its application id on the session bus and exports `org.unifiedpush.Connector2`; it calls the distributor's `org.unifiedpush.Distributor2`. The calls that arrive before Dart listens wait for it. |
 
 <br>

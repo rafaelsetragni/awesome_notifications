@@ -43,6 +43,8 @@ final class FcmServiceExtensionTests: XCTestCase {
         ])) { delivered.append($0) }
         waitUntil("rendered") { delivered.count == 1 }
         XCTAssertEqual(delivered[0].title, "From the server")
+        XCTAssertNotNil(delivered[0].userInfo[Definitions.NOTIFICATION_JSON])
+        XCTAssertNotNil(delivered[0].userInfo["content"], "the push's own keys are kept")
         // registerAddOns registered the FCM provider.
         XCTAssertNotNil(RemoteModelProviderRegistry.shared.model(from: request(["content.title": "x"])))
     }

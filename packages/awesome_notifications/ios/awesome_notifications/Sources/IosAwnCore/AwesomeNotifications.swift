@@ -37,7 +37,7 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
     public func initialize(channels: [[String: Any]]) {
         // Receive willPresent / didReceive callbacks: foreground display, taps
         // and dismissals.
-        center.delegate = self
+        claimNotificationCenter()
         registerDefaultCategory()
         for channel in channels {
             registerChannel(channel)
@@ -138,7 +138,61 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
     /// exactly the getInitialAction path. Under UIScene the plugin registers
     /// during scene connection, so this must not be deferred to `initialize`.
     public func attachToNotificationCenter() {
+        claimNotificationCenter()
+    }
+
+    // MARK: - The delegate it replaced
+
+    /// The notification-center delegate set before this one (the app's or
+    /// another plugin's, e.g. firebase_messaging). It keeps receiving what
+    /// isn't this plugin's, and sees the taps on the pushes this plugin shows.
+    private weak var previousDelegate: UNUserNotificationCenterDelegate?
+    private let forwardingLock = NSLock()
+    /// The callbacks being forwarded to [previousDelegate] right now, and
+    /// whether each is about a notification of this plugin. One of them coming
+    /// back here (the previous delegate forwards to the one it replaced: us)
+    /// ends the chain instead of going round it again.
+    private var forwarding: [String: Bool] = [:]
+
+    private func claimNotificationCenter() {
+        if let current = center.delegate, current !== self {
+            previousDelegate = current
+        }
         center.delegate = self
+    }
+
+    /// Test-only: forgets the delegate it replaced.
+    func forgetPreviousDelegateForTest() {
+        previousDelegate = nil
+        forwardingLock.lock(); forwarding = [:]; forwardingLock.unlock()
+    }
+
+    /// The delegate to forward to: none when it is the center's delegate, as
+    /// it then already had the callback and handed it here.
+    private func forwardTarget(_ center: UNUserNotificationCenter) -> UNUserNotificationCenterDelegate? {
+        guard let previous = previousDelegate, previous !== self,
+              center.delegate !== previous else { return nil }
+        return previous
+    }
+
+    /// Whether [key] is coming back while forwarded: nil when it is not, else
+    /// whether it is about a notification of this plugin.
+    private func returning(_ key: String) -> Bool? {
+        forwardingLock.lock(); defer { forwardingLock.unlock() }
+        return forwarding[key]
+    }
+
+    private func forward(_ key: String, ours: Bool, _ body: () -> Void) {
+        forwardingLock.lock(); forwarding[key] = ours; forwardingLock.unlock()
+        body()
+        forwardingLock.lock(); forwarding.removeValue(forKey: key); forwardingLock.unlock()
+    }
+
+    /// A notification that came from a push: delivered by APNs, or built from
+    /// a push's payload (which carries its `aps`).
+    private func cameFromPush(_ notification: UNNotification) -> Bool {
+        return notification.request.trigger is UNPushNotificationTrigger
+            || notification.request.content.userInfo["aps"] != nil
     }
 
     /// Marks the launch phase complete and resolves any pending
@@ -327,11 +381,60 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
 
     // MARK: - UNUserNotificationCenterDelegate
 
+    /// A notification of this plugin is presented as it decides; a pushed one
+    /// is also shown to the delegate it replaced, which can't present it. Any
+    /// other notification is the previous delegate's to present.
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler:
             @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        let key = "willPresent:" + notification.request.identifier
+        if let ours = returning(key) {
+            if ours { completionHandler([]) } else { present(center, notification, completionHandler) }
+            return
+        }
+        guard let previous = forwardTarget(center) else {
+            present(center, notification, completionHandler)
+            return
+        }
+        if isOurs(notification) {
+            present(center, notification, completionHandler)
+            if notification.request.trigger is UNPushNotificationTrigger {
+                forward(key, ours: true) {
+                    _ = previous.userNotificationCenter?(
+                        center, willPresent: notification, withCompletionHandler: { _ in })
+                }
+            }
+            return
+        }
+        var answered: Void?
+        forward(key, ours: false) {
+            answered = previous.userNotificationCenter?(
+                center, willPresent: notification, withCompletionHandler: completionHandler)
+        }
+        if answered == nil { present(center, notification, completionHandler) }
+    }
+
+    /// Whether this plugin presents [notification]: one it built, or (macOS) a
+    /// push an add-on builds itself.
+    private func isOurs(_ notification: UNNotification) -> Bool {
+        if builder.notificationModel(fromUserInfo: notification.request.content.userInfo) != nil {
+            return true
+        }
+        #if os(macOS)
+        return notification.request.trigger is UNPushNotificationTrigger
+            && RemoteModelProviderRegistry.shared.model(from: notification.request) != nil
+        #else
+        return false
+        #endif
+    }
+
+    private func present(
+        _ center: UNUserNotificationCenter,
+        _ notification: UNNotification,
+        _ completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         #if os(macOS)
         // macOS hands every push to the running app, where the add-on (FCM)
@@ -382,10 +485,61 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         }
     }
 
+    /// The response to a notification of this plugin is handled here; a tap on
+    /// one that came from a push is also shown to the delegate it replaced
+    /// (which can't complete it). Any other response is the previous
+    /// delegate's.
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let notification = response.notification
+        let key = "didReceive:" + notification.request.identifier
+        if let ours = returning(key) {
+            if ours { completionHandler() } else { respond(center, response, completionHandler) }
+            return
+        }
+        guard let previous = forwardTarget(center) else {
+            respond(center, response, completionHandler)
+            return
+        }
+        if builder.notificationModel(fromUserInfo: notification.request.content.userInfo) != nil {
+            respond(center, response, completionHandler)
+            if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+               cameFromPush(notification) {
+                forward(key, ours: true) {
+                    _ = previous.userNotificationCenter?(
+                        center, didReceive: response, withCompletionHandler: {})
+                }
+            }
+            return
+        }
+        var answered: Void?
+        forward(key, ours: false) {
+            answered = previous.userNotificationCenter?(
+                center, didReceive: response, withCompletionHandler: completionHandler)
+        }
+        if answered == nil { respond(center, response, completionHandler) }
+    }
+
+    /// The app's own notification settings screen belongs to the delegate it
+    /// replaced.
+    public func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        openSettingsFor notification: UNNotification?
+    ) {
+        let key = "openSettings"
+        guard returning(key) == nil, let previous = forwardTarget(center) else { return }
+        forward(key, ours: false) {
+            _ = previous.userNotificationCenter?(center, openSettingsFor: notification)
+        }
+    }
+
+    private func respond(
+        _ center: UNUserNotificationCenter,
+        _ response: UNNotificationResponse,
+        _ completionHandler: @escaping () -> Void
     ) {
         // The created / displayed events the extension kept come before the
         // action on them (0.12 delivered them in date order).

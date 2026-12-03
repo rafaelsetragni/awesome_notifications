@@ -79,7 +79,8 @@ class UnifiedPushRegistration {
   const UnifiedPushRegistration.succeeded(this.distributor) : failure = null;
   const UnifiedPushRegistration.failed(this.failure, [this.distributor]);
 
-  /// The distributor's bus name (`org.unifiedpush.Distributor.*`).
+  /// The distributor: its bus name on Linux (`org.unifiedpush.Distributor.*`),
+  /// its package name on Android.
   final String? distributor;
   final UnifiedPushFailure? failure;
 

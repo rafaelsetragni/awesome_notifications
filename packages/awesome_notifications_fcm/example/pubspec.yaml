@@ -3,7 +3,7 @@ description: "Demonstrates how to use the awesome_notifications_fcm plugin."
 publish_to: 'none'
 
 environment:
-  sdk: ^3.6.0
+  sdk: ^3.12.0
 
 dependencies:
   flutter:
@@ -20,6 +20,10 @@ dependencies:
 
   # Firebase must be initialized by the host app before the plugin starts.
   firebase_core: ^5.2.0
+
+  # Optional: the official Firebase plugin in the same app (see main.dart).
+  # awesome_notifications_fcm works without it.
+  firebase_messaging: ^17.1.0
 
   cupertino_icons: ^1.0.8
 

@@ -259,7 +259,7 @@ class WebMediaController implements MediaPlatformBridge {
       _commands.add({
         MediaKeys.control: control.name,
         MediaKeys.sessionId: sessionId,
-        if (position != null) MediaKeys.position: position,
+        MediaKeys.position: ?position,
       });
     }
     if (target == MediaCommandTarget.actionEvent.name ||

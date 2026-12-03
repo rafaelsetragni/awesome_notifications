@@ -25,8 +25,11 @@ String code(Directory directory) => [
     ].join('\n');
 
 void main() {
-  final targets = {
-    'IosAwnCore': 'awesome_notifications',
+  const both = ['ios', 'macos'];
+  const iosOnly = ['ios'];
+  // The target, its package and the platforms it ships on.
+  final targets = <String, (String, List<String>)>{
+    'IosAwnCore': ('awesome_notifications', both),
     for (final package in const [
       'awesome_notifications',
       'awesome_notifications_schedules',
@@ -37,11 +40,25 @@ void main() {
       'awesome_notifications_calls',
       'awesome_notifications_live_activities',
     ])
-      package: package,
+      package: (package, both),
+    for (final (target, package) in const [
+      ('awesome_notifications_onesignal', 'awesome_notifications_onesignal'),
+      (
+        'AwesomeNotificationsOneSignalExtension',
+        'awesome_notifications_onesignal'
+      ),
+      ('awesome_notifications_braze', 'awesome_notifications_braze'),
+      ('AwesomeNotificationsBrazeExtension', 'awesome_notifications_braze'),
+      ('awesome_notifications_airship', 'awesome_notifications_airship'),
+      ('AwesomeNotificationsAirshipLogic', 'awesome_notifications_airship'),
+      ('AwesomeNotificationsAirshipExtension', 'awesome_notifications_airship'),
+    ])
+      target: (package, iosOnly),
   };
 
-  for (final MapEntry(key: target, value: package) in targets.entries) {
-    for (final platform in const ['ios', 'macos']) {
+  for (final MapEntry(key: target, value: (package, platforms))
+      in targets.entries) {
+    for (final platform in platforms) {
       test('$target ($platform) declares the APIs it uses, and ships it', () {
         final root = '../$package/$platform/$package';
         final sources = Directory('$root/Sources/$target');

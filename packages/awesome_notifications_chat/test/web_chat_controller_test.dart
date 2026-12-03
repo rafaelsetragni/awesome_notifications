@@ -49,7 +49,7 @@ void main() {
           NOTIFICATION_LAYOUT: layout,
           ...extra,
         },
-        if (block != null) 'conversation': block,
+        'conversation': ?block,
       };
 
   /// Shows [map] (as the browser would) and answers its content.

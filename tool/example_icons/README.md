@@ -2,7 +2,8 @@
 
 Generates every example app's icon (the Awesome purple → pink gradient with a
 white glyph at 86% opacity, one Material glyph per package) and sets its name,
-on every platform the example has.
+on every platform the example has. The push packages show the push cloud with a
+mark of their service cut out of it, drawn here (not the service's logo).
 
 ```bash
 pip3 install pillow

@@ -1,5 +1,5 @@
 name: awesome_notifications_unifiedpush
-description: "Linux push notifications for awesome_notifications through UnifiedPush: the user's distributor, encrypted Web Push messages."
+description: "Android and Linux push notifications for awesome_notifications through UnifiedPush: the user's distributor, encrypted Web Push messages."
 repository: https://github.com/rafaelsetragni/awesome_notifications
 homepage: https://discord.awesome-notifications.carda.me/
 version: 1.0.0-dev.10
@@ -7,8 +7,8 @@ version: 1.0.0-dev.10
 resolution: workspace
 
 environment:
-  sdk: ^3.6.0
-  flutter: '>=3.3.0'
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
 
 dependencies:
   flutter:
@@ -25,5 +25,8 @@ dev_dependencies:
 flutter:
   plugin:
     platforms:
+      android:
+        package: me.carda.awesome_notifications_unifiedpush
+        pluginClass: AwesomeNotificationsUnifiedpushPlugin
       linux:
         pluginClass: AwesomeNotificationsUnifiedpushPlugin

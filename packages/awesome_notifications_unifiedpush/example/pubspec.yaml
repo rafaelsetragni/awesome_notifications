@@ -3,7 +3,7 @@ description: "Demonstrates how to use the awesome_notifications_unifiedpush plug
 publish_to: 'none'
 
 environment:
-  sdk: ^3.6.0
+  sdk: ^3.12.0
 
 dependencies:
   flutter:

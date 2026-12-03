@@ -8,7 +8,7 @@ APPS = {
   'awesome_notifications':               ('core',          'Awesome Notifications'),
   'awesome_notifications_schedules':     ('schedules',     'Awesome Schedules'),
   'awesome_notifications_localizations': ('localizations', 'Awesome Localizations'),
-  'awesome_notifications_fcm':           ('fcm',           'Awesome Push'),
+  'awesome_notifications_fcm':           ('fcm',           'Awesome FCM'),
   'awesome_notifications_chat':          ('chat',          'Awesome Chat'),
   'awesome_notifications_media':         ('media',         'Awesome Media'),
   'awesome_notifications_calls':         ('calls',         'Awesome Calls'),
@@ -16,6 +16,9 @@ APPS = {
   'awesome_notifications_foreground_service': ('foreground_service', 'Awesome Service'),
   'awesome_notifications_wns': ('wns', 'Awesome WNS'),
   'awesome_notifications_unifiedpush': ('unifiedpush', 'Awesome UnifiedPush'),
+  'awesome_notifications_onesignal': ('onesignal', 'Awesome OneSignal'),
+  'awesome_notifications_braze': ('braze', 'Awesome Braze'),
+  'awesome_notifications_airship': ('airship', 'Awesome Airship'),
 }
 TOP = '#%02X%02X%02X' % mk.TOP; BOTTOM = '#%02X%02X%02X' % mk.BOTTOM
 
@@ -24,6 +27,17 @@ def sub(path, pattern, repl, count=1):
     s = open(path).read(); n = re.subn(pattern, repl, s, count=count)
     if n[1]: open(path, 'w').write(n[0])
     return n[1] > 0
+
+
+def app_icon_imageset(xcassets, image):
+    # The app's own icon as an image set, for notifications' large icon
+    # (resource://drawable/res_app_icon: the last path part names it).
+    d = os.path.join(xcassets, 'res_app_icon.imageset')
+    os.makedirs(d, exist_ok=True)
+    image.resize((256,256), Image.LANCZOS).save(f'{d}/res_app_icon.png')
+    open(f'{d}/Contents.json','w').write(json.dumps({
+        'images': [{'filename': 'res_app_icon.png', 'idiom': 'universal'}],
+        'info': {'author': 'xcode', 'version': 1}}, indent=2)+'\n')
 
 for pkg, (key, name) in APPS.items():
     ex = os.path.join(ROOT, 'packages', pkg, 'example')
@@ -60,10 +74,14 @@ for pkg, (key, name) in APPS.items():
             os.makedirs(f'{res}/drawable-{d}', exist_ok=True)
             mk.glyph_layer(px*4, mk.GLYPHS[key], scale=20/24, alpha=1.0).resize((px,px), Image.LANCZOS).save(f'{res}/drawable-{d}/res_notification_icon.png')
         os.makedirs(f'{res}/raw', exist_ok=True)
+        # The app's own icon as a drawable, for notifications' large icon
+        # (resource://drawable/res_app_icon).
+        os.makedirs(f'{res}/drawable-nodpi', exist_ok=True)
+        big.resize((256,256), Image.LANCZOS).convert('RGB').save(f'{res}/drawable-nodpi/res_app_icon.png')
         open(f'{res}/raw/keep.xml','w').write('''<?xml version="1.0" encoding="utf-8"?>
-<!-- Keeps the notification icon, referenced only by name from Dart. -->
+<!-- Keeps the notification icons, referenced only by name from Dart. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/res_notification_icon" />
+    tools:keep="@drawable/res_notification_icon,@drawable/res_app_icon" />
 ''')
         sub(os.path.join(ex,'android/app/src/main/AndroidManifest.xml'), r'android:label="[^"]*"', f'android:label="{name}"')
         done.append('android')
@@ -75,6 +93,7 @@ for pkg, (key, name) in APPS.items():
             pts = float(img['size'].split('x')[0]); sc = int(img['scale'].rstrip('x'))
             px = int(round(pts*sc))
             big.resize((px,px), Image.LANCZOS).convert('RGB').save(f"{set_}/{img['filename']}")
+        app_icon_imageset(os.path.dirname(set_), big.convert('RGB'))
         sub(os.path.join(ex,'ios/Runner/Info.plist'), r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)', rf'\g<1>{name}\g<2>')
         done.append('ios')
     # ---- macOS (rounded tile with the standard margin)
@@ -88,6 +107,7 @@ for pkg, (key, name) in APPS.items():
             if 'filename' not in img: continue
             px = int(round(float(img['size'].split('x')[0])*int(img['scale'].rstrip('x'))))
             tile.resize((px,px), Image.LANCZOS).save(f"{set_}/{img['filename']}")
+        app_icon_imageset(os.path.dirname(set_), tile)
         sub(os.path.join(ex,'macos/Runner/Configs/AppInfo.xcconfig'), r'PRODUCT_NAME = .*', f'PRODUCT_NAME = {name}')
         done.append('macos')
     # ---- Web

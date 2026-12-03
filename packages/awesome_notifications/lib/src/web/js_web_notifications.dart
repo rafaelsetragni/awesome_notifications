@@ -178,10 +178,8 @@ class JsWebNotifications implements WebNotificationApi {
   @override
   Future<List<Map<String, dynamic>>> shownModels() async => [
         for (final notification in await _workerNotifications())
-          if (_mapOf(_mapOf(_toDart(
-                  notification.getProperty<JSAny?>('data'.toJS)))?['model'])
-              case final model?)
-            model,
+          ?_mapOf(_mapOf(_toDart(
+                  notification.getProperty<JSAny?>('data'.toJS)))?['model']),
       ];
 
   // MARK: - Permission

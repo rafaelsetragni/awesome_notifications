@@ -50,7 +50,11 @@ same notification, next to one with action buttons, in the Android notification 
   ([`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns)) and
   UnifiedPush
   ([`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush)),
-  all idempotent and all shown through the core.
+  all idempotent and all shown through the core. OneSignal, Braze and Airship pushes too, next
+  to each service's official plugin
+  ([`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal),
+  [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze),
+  [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship)).
 
 <br>
 <br>
@@ -124,22 +128,14 @@ and customizations available.
 - [🖥 Full Screen Notifications (Android)](#-full-screen-notifications-android)
 - [🗂 Managing Notifications](#-managing-notifications)
 - [🧩 Add-on Packages](#-add-on-packages)
-- [📨 Push Notifications on Every Platform](#-push-notifications-on-every-platform)
-  - [Using several push packages in one app](#using-several-push-packages-in-one-app)
-- [🔁 Idempotency of Pushes](#-idempotency-of-pushes)
-  - [The idempotency key](#the-idempotency-key)
-  - [What a repeated push skips](#what-a-repeated-push-skips)
-  - [Limits](#limits)
-  - [Idempotency and the notification `id`](#idempotency-and-the-notification-id)
+- [📨 Push Notifications](#-push-notifications)
 - [🏗 Notification Structures](#-notification-structures)
   - [NotificationContent ("content" in Push data) - (required)](#notificationcontent-content-in-push-data---required)
   - [NotificationActionButton ("actionButtons" in Push data) - (optional)](#notificationactionbutton-actionbuttons-in-push-data---optional)
 - [📱 Example Apps](#-example-apps)
 - [🩺 Common Known Issues](#-common-known-issues)
   - [***Issue***: Notification is not showing up or is showing up inconsistently](#issue-notification-is-not-showing-up-or-is-showing-up-inconsistently)
-  - [***Issue:*** My schedules are only displayed after I open my app](#issue-my-schedules-are-only-displayed-after-i-open-my-app)
   - [***Issue***: Invalid notification content](#issue-invalid-notification-content)
-  - [***Issue***: Using bridging headers with module interfaces is unsupported](#issue-using-bridging-headers-with-module-interfaces-is-unsupported)
 - [🤝 Contributing](#-contributing)
 - [💰 Donate via Stripe or BuyMeACoffee](#-donate-via-stripe-or-buymeacoffee)
 - [💬 Discord Chat Server](#-discord-chat-server)
@@ -168,8 +164,8 @@ what each device can do. Every package of the family follows the same principles
   everywhere.
 - **Consistent delivery.** Every event that happens while your app isn't listening (closed,
   or before `setListeners`) is kept and delivered as soon as the app listens again.
-- **Idempotent pushes.** A push that arrives twice is shown once and reported once (see
-  [Idempotency of Pushes](#-idempotency-of-pushes)).
+- **Idempotent pushes.** A push that arrives twice is shown once and reported once (each push
+  package's README explains how).
 - **Notification channels everywhere.** Android's channels are emulated on every other
   platform: the same channels, with the same settings, wherever your app runs.
 - **App badge everywhere.** iOS's app badge counter is emulated on every other platform, with
@@ -187,18 +183,21 @@ what each device can do. Every package of the family follows the same principles
 | [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
 | [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | ⏳ | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ yes · ❌ no · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned
+✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
 Each package's README details its own gaps.
 
-**Minimum versions:** Dart 3.6 (Flutter 3.27) · Android 7.0 (API 24), compiled with API 36 ·
+**Minimum versions:** Flutter 3.44 (Dart 3.12) · Android 7.0 (API 24), compiled with API 36 ·
 iOS 13 · macOS 10.15 · Windows 10 · Linux with a notification server on D-Bus · the Web on a
 browser with the Notifications API.
 
@@ -238,9 +237,7 @@ shown, and the settings pages do nothing yet.
 
 Current Linux gaps, planned for a follow-up (a small helper bundled with the app):
 - the app must be running to receive taps, buttons and dismissals; a notification tapped after
-  the app closed does nothing;
-- schedules fire while the app runs; occurrences that came due while it was closed are shown
-  when it starts again (the latest one per notification).
+  the app closed does nothing.
 
 **macOS** follows iOS: the same permissions, channels emulated by the plugin, and the badge on
 the Dock icon.
@@ -254,11 +251,8 @@ the Dock icon.
   compete with `awesome_notifications` for the same global notification resources (the
   notification center delegate on iOS and macOS, the notification events on Android), so the
   events of one of them get lost. Use only one notification plugin.
-* **`firebase_messaging`**: it and
-  [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) both claim
-  Firebase's messaging service, and Android delivers each push to only one of them. Use
-  `awesome_notifications_fcm`: it gives you the tokens, the topics and the silent data, with
-  every push shown through the core.
+
+Each push package lists, in its README, the plugins it can't be combined with.
 
 If you have any questions, visit our [Discord Community](https://discord.awesome-notifications.carda.me).
 
@@ -288,11 +282,14 @@ dependencies:
   # Push: one package per push service
   awesome_notifications_fcm: ^1.0.0-dev.10         # Android, iOS, macOS, Web (Firebase Cloud Messaging)
   awesome_notifications_wns: ^1.0.0-dev.10         # Windows (Windows Push Notification Services)
-  awesome_notifications_unifiedpush: ^1.0.0-dev.10 # Linux (UnifiedPush)
-
-  # Only with awesome_notifications_fcm. Don't add firebase_messaging: see Incompatible plugins.
-  firebase_core: ^5.2.0
+  awesome_notifications_unifiedpush: ^1.0.0-dev.10 # Android, Linux (UnifiedPush)
+  awesome_notifications_onesignal: ^1.0.0-dev.10   # Android, iOS (OneSignal, with onesignal_flutter)
+  awesome_notifications_braze: ^1.0.0-dev.10       # Android, iOS (Braze, with braze_plugin)
+  awesome_notifications_airship: ^1.0.0-dev.10     # Android, iOS (Airship, with airship_flutter)
 ```
+
+Each push package has its own setup (the service's account, files and permissions): see its
+README.
 
 Then run:
 
@@ -341,22 +338,38 @@ list it in their own sections.
 
 ## 🍎 iOS
 
-Nothing to set up: the plugin builds with Swift Package Manager or CocoaPods. Two optional
-steps, when you use them:
+With Swift Package Manager (Flutter's default), nothing to set up. With CocoaPods, point the
+app's `ios/Podfile` to the engine the plugin ships, inside `target 'Runner'`:
 
-* **App Group:** the plugin shares the channels and the events with a Notification Service
-  Extension (required by
-  [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm)) through an
-  App Group. Its name is the `AwnAppGroupName` key of `Info.plist`, or else a generated
-  `group.awn.` name, printed by `initialize`. Add the App Group capability, with that name,
-  to the app and to the extension.
-* **Critical alerts:** see [Critical Alerts](#critical-alerts).
+```ruby
+target 'Runner' do
+  use_frameworks!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  pod 'IosAwnCore', :path => '.symlinks/plugins/awesome_notifications/ios'
+  # ...
+end
+```
+
+Critical alerts need an entitlement: see [Critical Alerts](#critical-alerts).
 
 <br>
 
 ## 💻 macOS
 
-Nothing to set up. macOS 10.15 or later.
+macOS 10.15 or later. With Swift Package Manager (Flutter's default), nothing to set up. With
+CocoaPods, point the app's `macos/Podfile` to the engine the plugin ships, inside
+`target 'Runner'`:
+
+```ruby
+target 'Runner' do
+  use_frameworks!
+
+  flutter_install_all_macos_pods File.dirname(File.realpath(__FILE__))
+  pod 'IosAwnCore', :path => 'Flutter/ephemeral/.symlinks/plugins/awesome_notifications/ios'
+  # ...
+end
+```
 
 <br>
 
@@ -610,9 +623,10 @@ listeners and permissions keep the same code; what changes is the package of som
 | `createNotification(localizations: {...})` | add [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) and pass `extensions: [NotificationLocalizations({...})]` |
 | `AwesomeNotifications().setLocalization` / `getLocalization` | `AwesomeNotificationsLocalizations().setLocalization` / `getLocalization` |
 | `import 'package:awesome_notifications/android_foreground_service.dart'` | add [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) and import it |
-| The iOS `Podfile` modifications (`AwesomePodFile`) | remove them: nothing to set up |
+| The iOS `Podfile` modifications (`AwesomePodFile`) | remove them. With CocoaPods, add the `IosAwnCore` line instead (see [iOS](#-ios)) |
 | `SwiftAwesomeNotificationsPlugin.setPluginRegistrantCallback` in `AppDelegate.swift` | remove it |
 | `minSdkVersion 23` | `minSdk = 24` |
+| Flutter 2.5 or later | Flutter 3.44 or later |
 
 The `Messaging`, `MessagingGroup` and `MediaPlayer` layouts work in the core as they did. The
 [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) and
@@ -783,9 +797,8 @@ per-notification flag.
   `AndroidManifest.xml`, and request `NotificationPermission.CriticalAlert` (Android 11 and
   later ask the user's consent).
 * **iOS:** request the `com.apple.developer.usernotifications.critical-alerts` entitlement
-  from Apple, add it to the Runner target (and to the Notification Service Extension, if you
-  use push), and request `NotificationPermission.CriticalAlert`. For pushes, send
-  `mutable_content: true` and the channel key of a critical channel.
+  from Apple, add it to the Runner target, and request `NotificationPermission.CriticalAlert`.
+  Critical alerts by push: see your push package's README.
 
 Without Apple's entitlement or the user's consent, the notifications of a critical channel
 are shown as standard ones, without errors.
@@ -1167,156 +1180,29 @@ each README has its setup, API and platform notes:
 | [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | Android foreground services, shown as a notification |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Push notifications through Firebase Cloud Messaging (Android, iOS, macOS, Web) |
 | [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push notifications through WNS (Windows) |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push notifications through UnifiedPush (Linux) |
-
-A quick taste of scheduling (details in its README):
-
-```dart
-await AwesomeNotifications().createNotification(
-  content: NotificationContent(
-      id: 13, channelKey: 'basic_channel', title: 'Every day at 9'),
-  extensions: [NotificationCalendar(hour: 9, minute: 0, second: 0, repeats: true)],
-);
-```
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push notifications through UnifiedPush (Android, Linux) |
+| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | OneSignal pushes, next to `onesignal_flutter` (Android, iOS) |
+| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Braze pushes, next to `braze_plugin` (Android, iOS) |
+| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | Airship pushes, next to `airship_flutter` (Android, iOS) |
 
 <br>
 <br>
 
-# 📨 Push Notifications on Every Platform
+# 📨 Push Notifications
 
-The core shows notifications; the **push packages** receive them from a push service and hand
-them to the core, so a push is shown and reported exactly as a local notification (channels,
-layouts, buttons, images, the four events, and the add-ons such as translations and chat).
-Each push package covers the platforms its push service reaches:
+The core shows the pushes the **push packages** receive, exactly as local notifications
+(channels, layouts, buttons, images, the four events and the add-ons). Add the package of each
+push service you use; its README has the setup, the payload and how it handles repeated
+pushes:
 
-| Package | Platforms | Push service | What your server keeps for each device |
-|---|---|---|---|
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Android, iOS, macOS, Web | Firebase Cloud Messaging (APNs on Apple platforms) | the FCM token |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Windows | Windows Push Notification Services | the channel URI |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Linux | UnifiedPush (the distributor the user installed) | a Web Push subscription |
-
-## Using several push packages in one app
-
-To reach every platform, add every push package you need to the same app. They don't overlap:
-
-* **One push package per platform.** On each platform only one of them is active; the others
-  answer "unavailable" (`false`, an empty token, `null`) instead of throwing. The same code
-  initializes all of them, and each platform turns on its own.
-* **No shared resources between them.** Each package listens to its own push service (Firebase's
-  messaging service, WNS, the user's UnifiedPush distributor), so adding one doesn't change how
-  another receives. An app that already ships `awesome_notifications_fcm` keeps it unchanged on
-  Android and iOS.
-* **The same payload everywhere.** Every push package reads the same awesome payload (`content`,
-  `actionButtons`, `schedule`, `localizations`, `conversation`, …): your server builds a push
-  once, then sends it through each device's service. FCM data values must be strings (each
-  section as a JSON string, or dot-flattened keys); WNS and UnifiedPush take the JSON object
-  itself.
-* **The same events.** A push of any service creates the same `onNotificationCreated`,
-  `onNotificationDisplayed`, `onActionReceived` and `onDismissActionReceived` events as a local
-  notification. `createdSource` is `Firebase` for the pushes of `awesome_notifications_fcm`;
-  WNS and UnifiedPush pushes report `Local` for now.
-* **One service per device.** Your server stores, for each device, which service it uses and
-  its address, and sends each event through that service only. Sending the same event through
-  two services to one device shows it twice (idempotency works within one service, see below).
-
-```dart
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await AwesomeNotifications().initialize(null, [/* your channels */]);
-
-  // Android, iOS, macOS and Web.
-  await AwesomeNotificationsFcm().initialize(
-    onFcmTokenHandle: (token) => myServer.savePushAddress('fcm', token),
-    onFcmSilentDataHandle: onSilentData,
-  );
-  // Windows.
-  await AwesomeNotificationsWns().initialize(
-    azureAppId: '<your Azure Application (client) ID>',
-    onChannel: (channel) => myServer.savePushAddress('wns', channel.uri),
-    onRawData: onWnsData,
-  );
-  // Linux: initialize, then register (it may need the user to pick a distributor).
-  final unifiedPush = AwesomeNotificationsUnifiedPush();
-  if (await unifiedPush.initialize(
-    onNewEndpoint: (endpoint) =>
-        myServer.savePushAddress('unifiedpush', jsonEncode(endpoint.toSubscription())),
-    onMessage: onUnifiedPushData,
-  )) {
-    await unifiedPush.register();
-  }
-  runApp(const MyApp());
-}
-```
-
-What not to combine with them:
-
-* **`firebase_messaging`**: it and `awesome_notifications_fcm` both claim Firebase's messaging
-  service; Android delivers each push to one of them only. Use `awesome_notifications_fcm`.
-* **UnifiedPush's `embedded-fcm-distributor`** library (an FCM fallback for UnifiedPush on
-  Android) declares its own Firebase messaging service, with the same conflict.
-
-<br>
-<br>
-
-# 🔁 Idempotency of Pushes
-
-Push services deliver **at least once**: the same message may arrive twice (a retry after a
-network failure, a resend by your server). Every push package of the family is **idempotent**:
-a push that was already received creates no notification and emits no event again.
-
-## The idempotency key
-
-Your server sets an **`idempotencyKey`** at the top level of the payload: a text that
-identifies the event, the same in every resend of that event and different for every other
-event (an order id plus its status, a message id, a UUID created with the event).
-
-```json
-{
-  "idempotencyKey": "order-1234-shipped",
-  "content": { "id": 1234, "channelKey": "orders", "title": "Your order has shipped" }
-}
-```
-
-With FCM it is one more data key (`"idempotencyKey": "order-1234-shipped"` next to `content`).
-Without it, each package falls back to the id its push service gives the message, when there is
-one:
-
-| Package | Key without `idempotencyKey` |
-|---|---|
-| `awesome_notifications_fcm` | the message id Firebase gives every message |
-| `awesome_notifications_wns` | none: WNS gives the app no message id, so every push counts |
-| `awesome_notifications_unifiedpush` | the message id the distributor gives, when it gives one |
-
-The service's id only recognizes a message the service itself delivered twice. Your own key
-also covers the event your server sends again as a new message: prefer it.
-
-## What a repeated push skips
-
-| | First time | Repeated |
-|---|:-:|:-:|
-| The notification is created and shown | ✅ | ❌ |
-| `onNotificationCreated` / `onNotificationDisplayed` | ✅ | ❌ |
-| The silent data handler | ✅ | ❌ |
-
-Each device remembers the **last 100 keys** of each push package, across app restarts (Android:
-the app's preferences; iOS and macOS: the App Group; Web: the service worker's Cache API;
-Windows: a file in `%LOCALAPPDATA%`; Linux: the package's state file). A key received longer
-ago than the last 100 counts as new.
-
-## Limits
-
-* **iOS Notification Service Extension:** iOS shows every push that reaches the extension (only
-  Apple's filtering entitlement lets one drop a push). A repeated push is shown again there, but
-  its events are not emitted again. The extension and the running app keep their keys apart, so
-  each of them handles a push once.
-* **Across services:** the keys are kept per push package. The same event sent through two
-  services to one device is shown twice: send each device's events through one service.
-
-## Idempotency and the notification `id`
-
-The two complement each other: a notification created with the `id` of one already on screen
-**replaces** it, so a repeated push can never pile up on screen; the `idempotencyKey` also keeps
-the events and the silent data from repeating. Give your pushes both.
+| Package | Platforms | Push service |
+|---|---|---|
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Android, iOS, macOS, Web | Firebase Cloud Messaging |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Windows | Windows Push Notification Services |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Android, Linux | UnifiedPush |
+| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | Android, iOS | OneSignal (with its official plugin) |
+| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Android, iOS | Braze (with its official plugin) |
+| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | Android, iOS | Airship (with its official plugin) |
 
 <br>
 <br>
@@ -1423,21 +1309,9 @@ at its root and run the `example/` folder of each package under `packages/`.
 - The channel: it exists (created on `initialize` or `setChannel`) and isn't disabled; a
   notification on an unknown channel is refused, with an error printed when `debug: true`.
 - `displayOnForeground` / `displayOnBackground`: they hide the notification in that app state.
-- Battery optimization, which may delay or drop notifications on some Android devices (see the
-  next issue).
-
-<br>
-
----
-
-## ***Issue:*** My schedules are only displayed after I open my app
-
-***Fix:*** The app or the device is restricted by a battery saving mode. Some manufacturers
-(Xiaomi, Samsung and others) enable it for every new app. Ask your users to remove your app
-from battery optimization; see
-[Optimizing for Doze and App Standby](https://developer.android.com/training/monitoring-device-state/doze-standby)
-and the precision notes of
-[`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules).
+- Battery optimization, which may delay or drop notifications on some Android devices (for
+  schedules, see the precision notes of
+  [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules)).
 
 <br>
 
@@ -1447,22 +1321,7 @@ and the precision notes of
 
 ***Fix***: Each element of a notification must have the type in
 [Notification Structures](#-notification-structures); an invalid one makes the notification
-be refused. The `payload` values must be strings. In FCM data messages, every value is a
-string: each section (`content`, `actionButtons`, …) as a JSON string.
-
-<br>
-
----
-
-## ***Issue***: Using bridging headers with module interfaces is unsupported
-
-***Fix***: Set these build settings on your Runner target:
-* Build Libraries for Distribution => NO
-* Require Only App-Extension-Safe API => NO
-
-... and on your Notification Service Extension target:
-* Build Libraries for Distribution => NO
-* Require Only App-Extension-Safe API => YES
+be refused. The `payload` values must be strings.
 
 <br>
 <br>
@@ -1498,9 +1357,7 @@ Stay up to date with new updates and get community support by subscribing to our
 # ✅ Next steps
 
 - Push providers that complement the family where Firebase Cloud Messaging doesn't reach:
-  Huawei Push Kit (HMS), and UnifiedPush on Android (already on Linux).
-- Linux: taps, buttons and schedules with the app closed, through a small helper bundled with
-  the app.
-- `NotificationAndroidCrontab` schedules.
+  Huawei Push Kit (HMS).
+- Linux: taps and buttons with the app closed, through a small helper bundled with the app.
 
 We are constantly working to improve Awesome Notifications and provide support for new platforms and services. Stay tuned for more updates!

@@ -16,7 +16,9 @@ into the Flutter-free IosAwnCore engine.
   s.source           = { :path => '.' }
   s.source_files = 'awesome_notifications/Sources/awesome_notifications/**/*.swift'
   s.dependency 'Flutter'
-  s.dependency 'IosAwnCore'
+  # Ships inside awesome_notifications (see its IosAwnCore.podspec): the app's
+  # Podfile points to it, since CocoaPods trunk no longer takes new pods.
+  s.dependency 'IosAwnCore', '>= 1.0.0-dev.1'
   s.platform = :ios, '13.0'
 
   # Flutter.framework does not contain a i386 slice.

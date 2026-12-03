@@ -1,6 +1,6 @@
 {
-    "name": "Awesome Push",
-    "short_name": "Awesome Push",
+    "name": "Awesome FCM",
+    "short_name": "Awesome FCM",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#7B0AC4",

@@ -178,6 +178,11 @@ class AwesomeNotificationsFcm {
   }
 
   /// Requests the current Firebase Cloud Messaging registration token.
+  ///
+  /// On iOS and macOS the FCM token needs the APNs token first: a request
+  /// made before it arrives waits for it, and answers as soon as the system
+  /// registers the app. If that registration fails, it throws a
+  /// [PlatformException] with the system's reason.
   Future<String> requestFirebaseAppToken() async {
     if (!isPlatformSupported) return '';
     final bridge = AwesomeNotificationsFcm.bridge;

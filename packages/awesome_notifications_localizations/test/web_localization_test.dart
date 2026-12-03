@@ -75,7 +75,7 @@ void main() {
     controller.setLocalization(language);
     return contentOf(await controller.transform({
       NOTIFICATION_CONTENT: {'title': 'Hello', ...content},
-      if (localizations != null) 'localizations': localizations,
+      'localizations': ?localizations,
     }));
   }
 
@@ -210,7 +210,7 @@ void main() {
               [List<String>? args]) async =>
           (await shown(code, {
             'titleLocKey': key,
-            if (args != null) 'titleLocArgs': args,
+            'titleLocArgs': ?args,
           }))['title'];
       // One argument at a time: two placeholders fail, as on Android.
       expect(await title('pt-br', 'news', ['Ana', '3']), 'Hello');

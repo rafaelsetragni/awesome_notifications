@@ -8,6 +8,7 @@
 // Each add-on package (schedules, localizations, FCM, …) ships its own example
 // showing how it combines with this core.
 import 'dart:io';
+import 'dart:math' show max;
 
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -264,16 +265,26 @@ class NotificationController {
   ///  *********************************************
   ///     CREATE — IMAGE SOURCES
   ///  *********************************************
-  // We demonstrate the assetless image sources here (network + file);
-  // `asset://` and `resource://` are also supported but require bundled media.
+  // We demonstrate the image sources that need no bundled media here
+  // (network, file and resource); `asset://` is also supported. The resource
+  // is the app's own icon, generated with the launcher icons.
   // The network images are pinned to a commit of the plugin repository, so
   // they never expire.
   static const String _imagesRoot =
       'https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/'
       '2f5a5346f36cfea0b8d221062b32a54ae309339f/example/assets/images';
   static const String _networkImage = '$_imagesRoot/awn-rocks-en.jpg';
-  static const String _largeIcon =
-      '$_imagesRoot/awesome-notifications-logo-color.png';
+  // resource:// (Android drawable, iOS/macOS asset catalog image).
+  static const String _appIconResource = 'resource://drawable/res_app_icon';
+  // Only Android, iOS and macOS have resources.
+  static bool get hasResources =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
+  // The web app serves its own icon; Windows and Linux get no large icon.
+  static String? get _largeIcon => kIsWeb
+      ? Uri.base.resolve('icons/Icon-192.png').toString()
+      : hasResources
+      ? _appIconResource
+      : null;
 
   // Network image (https://).
   static Future<void> createImageFromNetwork() async {
@@ -326,15 +337,31 @@ class NotificationController {
     );
   }
 
-  // A notification with a large icon (logo) shown beside the text.
+  // Resource image (resource://), from the app's native resources.
+  static Future<void> createImageFromResource() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
+      content: NotificationContent(
+        id: 14,
+        channelKey: channelKey,
+        title: 'Big picture (Resource)',
+        body: "The app's icon, read from the native resources.",
+        notificationLayout: NotificationLayout.BigPicture,
+        bigPicture: _appIconResource,
+        payload: {'uuid': 'uuid-test'},
+      ),
+    );
+  }
+
+  // A notification with a large icon (the app's icon) shown beside the text.
   static Future<void> createWithLogo() async {
     if (!await _ensureAllowed()) return;
     await AwesomeNotifications().createNotification(
       content: NotificationContent(
         id: 21,
         channelKey: channelKey,
-        title: 'Large icon (logo)',
-        body: 'A large icon (logo) is shown next to the text.',
+        title: 'Large icon',
+        body: "The app's icon is shown next to the text.",
         largeIcon: _largeIcon,
         roundedLargeIcon: true,
         payload: {'uuid': 'uuid-test'},
@@ -649,18 +676,34 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _allowed = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     NotificationController.startListeningNotificationEvents();
     // Handle a notification tap that launched the app from a killed state.
     NotificationController.handleInitialAction();
-    AwesomeNotifications().isNotificationAllowed().then(
-      (allowed) => setState(() => _allowed = allowed),
-    );
+    _refreshAllowed();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The permission may change in the system settings while the app is away.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshAllowed();
+  }
+
+  Future<void> _refreshAllowed() async {
+    final allowed = await AwesomeNotifications().isNotificationAllowed();
+    if (mounted) setState(() => _allowed = allowed);
   }
 
   Future<void> _requestPermission() async {
@@ -729,8 +772,13 @@ class _HomePageState extends State<HomePage> {
             'Big picture from file',
             onPressed: NotificationController.createImageFromFile,
           ),
+          if (NotificationController.hasResources)
+            _WideButton(
+              'Big picture from resource',
+              onPressed: NotificationController.createImageFromResource,
+            ),
           _WideButton(
-            'Large icon (logo)',
+            'Large icon (app icon)',
             onPressed: NotificationController.createWithLogo,
           ),
           const _SectionDivisor('Action buttons'),
@@ -984,170 +1032,265 @@ class _WideButton extends StatelessWidget {
 ///     NOTIFICATION DETAILS PAGE
 ///  *********************************************
 ///
-/// Opened when a notification is tapped. Mirrors the original example's page: a
-/// stretchy, collapsing big-picture header with the large icon overlaid, the
-/// title/body, and the raw received action at the bottom.
-class NotificationPage extends StatefulWidget {
+/// Opened when a notification is tapped, as in the original complete example: the
+/// big picture faded at the top, the large icon in a yellow ring, the title with
+/// the date, the body and, at the base, the payload and the received action.
+class NotificationPage extends StatelessWidget {
   final ReceivedAction action;
 
   const NotificationPage({super.key, required this.action});
 
   @override
-  State<NotificationPage> createState() => _NotificationPageState();
-}
-
-class _NotificationPageState extends State<NotificationPage> {
-  static const String _placeholder =
-      'https://cdn.syncfusion.com/content/images/common/placeholder.gif';
-
-  final ScrollController _scrollController = ScrollController();
-  bool _isCollapsed = false;
-
-  ReceivedAction get action => widget.action;
-  bool get hasTitle => action.title?.isNotEmpty ?? false;
-  bool get hasBody => action.body?.isNotEmpty ?? false;
-  bool get hasLargeIcon => action.largeIconImage != null;
-  bool get hasBigPicture => action.bigPictureImage != null;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_scrollListener);
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _scrollListener() {
-    final pastLimit =
-        _scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 240;
-    if (!hasBigPicture) return;
-    if (_isCollapsed != pastLimit) {
-      setState(() => _isCollapsed = pastLimit);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final double bigPictureSize = MediaQuery.of(context).size.height * 0.4;
-    final double largeIconSize =
-        MediaQuery.of(context).size.height * (hasBigPicture ? 0.16 : 0.2);
-    final bool overImage = hasBigPicture && !_isCollapsed;
+    final mediaQueryData = MediaQuery.of(context);
+    final themeData = Theme.of(context);
+
+    ImageProvider? largeIcon = action.largeIconImage;
+    final ImageProvider? bigPicture = action.bigPictureImage;
+    if (largeIcon == bigPicture) largeIcon = null;
+
+    final double maxSize = max(
+      mediaQueryData.size.width,
+      mediaQueryData.size.height,
+    );
+
+    final DateTime? date = action.displayedDate ?? action.createdDate;
+    final String? dateText = date == null
+        ? null
+        : AwesomeDateUtils.parseDateToString(
+            // The plugin's dates hold UTC time.
+            AwesomeDateUtils.utcToLocal(date),
+            format: 'dd/MM/yyyy HH:mm',
+          );
+
+    final Map<String, String?> payload = action.payload ?? {};
+    final TextStyle? onSurface = themeData.textTheme.bodyMedium?.copyWith(
+      color: themeData.colorScheme.onSurface,
+    );
 
     return Scaffold(
-      body: CustomScrollView(
-        controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverAppBar(
-            elevation: 0,
-            pinned: true,
-            stretch: true,
-            centerTitle: true,
-            backgroundColor: Colors.transparent,
-            systemOverlayStyle: overImage
-                ? SystemUiOverlayStyle.light
-                : SystemUiOverlayStyle.dark,
-            leading: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(
-                Icons.arrow_back_ios_rounded,
-                color: overImage ? Colors.white : Colors.black,
-              ),
-            ),
-            expandedHeight: hasBigPicture
-                ? bigPictureSize + (hasLargeIcon ? 40 : 0)
-                : (hasLargeIcon
-                      ? largeIconSize + 10
-                      : MediaQuery.of(context).padding.top + 28),
-            flexibleSpace: FlexibleSpaceBar(
-              stretchModes: const [StretchMode.zoomBackground],
-              centerTitle: true,
-              expandedTitleScale: 1,
-              collapseMode: CollapseMode.pin,
-              title: !hasLargeIcon
-                  ? null
-                  : Stack(
-                      children: [
-                        Positioned(
-                          bottom: 0,
-                          left: 16,
-                          right: 16,
-                          child: Row(
-                            mainAxisAlignment: hasBigPicture
-                                ? MainAxisAlignment.start
-                                : MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                height: largeIconSize,
-                                width: largeIconSize,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(
-                                    largeIconSize,
-                                  ),
-                                  child: FadeInImage(
-                                    placeholder: const NetworkImage(
-                                      _placeholder,
-                                    ),
-                                    image: action.largeIconImage!,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                            ],
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: bigPicture == null
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: Stack(
+          children: <Widget>[
+            ListView(
+              padding: EdgeInsets.zero,
+              children: <Widget>[
+                Stack(
+                  children: <Widget>[
+                    // The big picture fading out, or a soft shade.
+                    if (bigPicture == null)
+                      Container(
+                        height: mediaQueryData.padding.top + 120,
+                        width: mediaQueryData.size.width,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.black12, Colors.transparent],
                           ),
                         ),
-                      ],
-                    ),
-              background: !hasBigPicture
-                  ? null
-                  : Padding(
-                      padding: EdgeInsets.only(bottom: hasLargeIcon ? 60 : 20),
-                      child: FadeInImage(
-                        placeholder: const NetworkImage(_placeholder),
-                        image: action.bigPictureImage!,
-                        height: bigPictureSize,
-                        width: MediaQuery.of(context).size.width,
-                        fit: BoxFit.cover,
+                      )
+                    else
+                      SizedBox(
+                        height: maxSize * 0.4 + mediaQueryData.padding.top,
+                        width: mediaQueryData.size.width,
+                        child: ShaderMask(
+                          shaderCallback: (rect) =>
+                              const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black,
+                                  Colors.black,
+                                  Colors.transparent,
+                                ],
+                                stops: [0.0, 0.75, 0.98],
+                              ).createShader(
+                                Rect.fromLTRB(0, 0, rect.width, rect.height),
+                              ),
+                          blendMode: BlendMode.dstIn,
+                          child: Image(
+                            image: bigPicture,
+                            width: mediaQueryData.size.width,
+                            // 4 pixels short: no seam under the mask while
+                            // the page slides.
+                            height:
+                                maxSize * 0.4 + mediaQueryData.padding.top - 4,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) =>
+                                const SizedBox(),
+                          ),
+                        ),
+                      ),
+
+                    // The large icon in its yellow ring.
+                    if (largeIcon != null)
+                      Positioned(
+                        left: bigPicture == null
+                            ? mediaQueryData.size.width / 2 - maxSize * 0.08
+                            : 20,
+                        top:
+                            mediaQueryData.padding.top +
+                            (bigPicture == null ? 32 : maxSize * 0.25),
+                        child: CircleAvatar(
+                          radius: maxSize * 0.08,
+                          backgroundColor: const Color(0xffFDCF09),
+                          child: CircleAvatar(
+                            radius: maxSize * 0.075,
+                            backgroundColor: Colors.white,
+                            backgroundImage: largeIcon,
+                          ),
+                        ),
+                      ),
+
+                    // The title and when it was shown.
+                    Container(
+                      width: mediaQueryData.size.width,
+                      padding: EdgeInsets.only(
+                        left: 20,
+                        right: 20,
+                        bottom: 12,
+                        top: bigPicture == null
+                            ? (largeIcon == null
+                                  ? mediaQueryData.padding.top + 72
+                                  : mediaQueryData.padding.top +
+                                        maxSize * 0.16 +
+                                        52)
+                            : maxSize * 0.48,
+                      ),
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text:
+                                  action.titleWithoutHtml ??
+                                  (action.bodyWithoutHtml ?? ''),
+                              style: TextStyle(
+                                fontSize: (action.title?.isEmpty ?? true)
+                                    ? 24
+                                    : 32,
+                                height: 1.2,
+                                color: Colors.black,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (dateText != null)
+                              TextSpan(
+                                text: '\n$dateText',
+                                style: themeData.textTheme.titleSmall?.copyWith(
+                                  color: Colors.black26,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-            ),
-          ),
-          SliverList(
-            delegate: SliverChildListDelegate([
-              Padding(
-                padding: const EdgeInsets.only(bottom: 20, left: 20, right: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (hasTitle)
-                      Text(
-                        action.title!,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    if (hasBody) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        action.bodyWithoutHtml ?? '',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
                   ],
                 ),
+
+                // The body, when the title took the top.
+                if (!(action.title?.isEmpty ?? true) &&
+                    !(action.body?.isEmpty ?? true))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                    child: Text(
+                      action.bodyWithoutHtml ?? '',
+                      style: themeData.textTheme.bodyMedium,
+                    ),
+                  ),
+
+                // The payload and everything the action received.
+                Container(
+                  width: mediaQueryData.size.width,
+                  color: themeData.disabledColor,
+                  padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (action.buttonKeyPressed.isNotEmpty) ...[
+                        Text(
+                          'Button pressed:',
+                          style: themeData.textTheme.titleMedium?.copyWith(
+                            color: themeData.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          action.buttonKeyInput.isEmpty
+                              ? action.buttonKeyPressed
+                              : '${action.buttonKeyPressed}: '
+                                    '${action.buttonKeyInput}',
+                          style: onSurface,
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                      Text(
+                        'Payload:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        payload.isEmpty
+                            ? '(empty)'
+                            : payload.entries
+                                  .map((e) => '${e.key}: ${e.value}')
+                                  .join('\n'),
+                        style: onSurface,
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'ReceivedAction details:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        action.toString(),
+                        style: themeData.textTheme.bodySmall?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            // The rounded back button.
+            Positioned(
+              top: mediaQueryData.padding.top + 12,
+              left: 12,
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      spreadRadius: 4,
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  alignment: Alignment.center,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ),
-              Container(
-                width: double.infinity,
-                color: Colors.black12,
-                padding: const EdgeInsets.all(20),
-                child: Text(action.toString()),
-              ),
-            ]),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

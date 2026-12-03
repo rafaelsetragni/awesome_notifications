@@ -378,9 +378,165 @@ void main() {
     });
   });
 
+  group('android', () {
+    const ntfyApp = 'io.heckel.ntfy';
+    late Map<String, dynamic>? startAnswer;
+    late Map<String, dynamic>? androidRegisterAnswer;
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      startAnswer = {
+        'distributor': ntfyApp,
+        'endpoint': 'https://ntfy.sh/upAbc',
+        'p256dh': 'BKey',
+        'auth': 'secret',
+      };
+      androidRegisterAnswer = {
+        'success': 'REGISTRATION_SUCCEEDED',
+        'distributor': ntfyApp,
+      };
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        switch (call.method) {
+          case 'start':
+            return startAnswer;
+          case 'distributors':
+            return [ntfyApp, 'org.example.other'];
+          case 'register':
+            return androidRegisterAnswer;
+        }
+        return null;
+      });
+    });
+
+    test('initialize sends the options and reads the native state', () async {
+      expect(AwesomeNotificationsUnifiedPush.isPlatformSupported, isTrue);
+      expect(await initialize(vapid: 'V', description: 'My app'), isTrue);
+      expect(calls.single.method, 'start');
+      expect(calls.single.arguments, {'vapid': 'V', 'description': 'My app'});
+      expect(push.distributor, ntfyApp);
+      expect(push.endpoint!.toSubscription(), {
+        'endpoint': 'https://ntfy.sh/upAbc',
+        'keys': {'p256dh': 'BKey', 'auth': 'secret'},
+      });
+      expect(await push.enableAppActivation(), isTrue);
+    });
+
+    test('initialize without options, and without an endpoint yet', () async {
+      startAnswer = {'distributor': null};
+      expect(await initialize(), isTrue);
+      expect(calls.single.arguments, isEmpty);
+      expect(push.endpoint, isNull);
+      expect(push.distributor, isNull);
+    });
+
+    test('false when the native side does not answer', () async {
+      startAnswer = null;
+      expect(await initialize(), isFalse);
+      expect(push.isInitialized, isFalse);
+    });
+
+    test('the distributors are package names', () async {
+      expect(await push.distributors(), [ntfyApp, 'org.example.other']);
+    });
+
+    test('register: the native side chooses and answers', () async {
+      await initialize();
+      final registration = await push.register(distributor: ntfyApp);
+      expect(registration.succeeded, isTrue);
+      expect(registration.distributor, ntfyApp);
+      expect(calls.last.arguments, {'distributor': ntfyApp});
+      expect(push.distributor, ntfyApp);
+    });
+
+    test('register: the reasons of a refusal', () async {
+      await initialize();
+      for (final (reason, failure) in [
+        ('NO_DISTRIBUTOR', UnifiedPushFailure.noDistributor),
+        ('CHOOSE_DISTRIBUTOR', UnifiedPushFailure.chooseDistributor),
+        ('NETWORK', UnifiedPushFailure.network),
+        ('ACTION_REQUIRED', UnifiedPushFailure.actionRequired),
+        ('VAPID_REQUIRED', UnifiedPushFailure.vapidRequired),
+        ('INTERNAL_ERROR', UnifiedPushFailure.internalError),
+      ]) {
+        androidRegisterAnswer = {
+          'success': 'REGISTRATION_FAILED',
+          'reason': reason,
+          'distributor': reason == 'NO_DISTRIBUTOR' ? null : ntfyApp,
+        };
+        final registration = await push.register();
+        expect(registration.failure, failure);
+        expect(calls.last.arguments, isEmpty);
+      }
+      androidRegisterAnswer = null;
+      expect((await push.register()).failure, UnifiedPushFailure.internalError);
+    });
+
+    test('a new endpoint reaches the handler', () async {
+      startAnswer = {};
+      await initialize();
+      await fromDistributor('newEndpoint', {
+        'endpoint': 'https://ntfy.sh/upNew',
+        'p256dh': 'BNew',
+        'auth': 'newSecret',
+      });
+      expect(endpoints.single.url, 'https://ntfy.sh/upNew');
+      expect(endpoints.single.p256dh, 'BNew');
+      expect(push.endpoint!.auth, 'newSecret');
+      // Incomplete: ignored.
+      await fromDistributor('newEndpoint', {'endpoint': 'https://x'});
+      expect(endpoints, hasLength(1));
+    });
+
+    test('data pushes reach the handler as they are', () async {
+      await initialize();
+      final json = utf8.encode('{"order":7}');
+      await fromDistributor('data', {'message': Uint8List.fromList(json)});
+      await fromDistributor(
+          'data', {'message': Uint8List.fromList(utf8.encode('ping'))});
+      expect(messages.first.json, {'order': 7});
+      expect(messages.first.id, isNull);
+      expect(messages.last.text, 'ping');
+      expect(messages.last.json, isNull);
+      // Ignored: empty, not bytes, unknown calls.
+      await fromDistributor('data', {'message': Uint8List(0)});
+      await fromDistributor('data', {'message': 'text'});
+      await fromDistributor('other', {});
+      expect(messages, hasLength(2));
+      expect(created, isEmpty);
+    });
+
+    test('unregistered: forgets the registration and tells the app', () async {
+      await initialize();
+      await fromDistributor('unregistered', {});
+      expect(unregistered, 1);
+      expect(push.endpoint, isNull);
+      expect(push.distributor, isNull);
+    });
+
+    test('unregister asks the native side and forgets', () async {
+      await initialize();
+      await push.unregister();
+      expect(calls.last.method, 'unregister');
+      expect(push.endpoint, isNull);
+    });
+
+    test('without handlers, the events are dropped quietly', () async {
+      await push.initialize(
+          onNewEndpoint: (_) async => throw StateError('app'),
+          onMessage: (_) async => throw StateError('app'));
+      await fromDistributor(
+          'newEndpoint', {'endpoint': 'https://e', 'p256dh': 'k', 'auth': 'a'});
+      await fromDistributor('data', {
+        'message': Uint8List.fromList([1])
+      });
+      await fromDistributor('unregistered', {});
+      expect(push.endpoint, isNull);
+    });
+  });
+
   group('other platforms', () {
     for (final platform in [
-      TargetPlatform.android,
       TargetPlatform.iOS,
       TargetPlatform.macOS,
       TargetPlatform.windows,

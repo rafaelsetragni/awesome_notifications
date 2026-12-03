@@ -24,10 +24,9 @@ class NotificationModel extends Model {
   /// Creates a new instance of the [NotificationModel] class with the given
   /// content and action buttons.
   NotificationModel({
-    NotificationContent? content,
-    List<NotificationActionButton>? actionButtons,
-  })  : _content = content,
-        _actionButtons = actionButtons;
+    this._content,
+    this._actionButtons,
+  });
 
   /// Imports data from a serializable object
   @override

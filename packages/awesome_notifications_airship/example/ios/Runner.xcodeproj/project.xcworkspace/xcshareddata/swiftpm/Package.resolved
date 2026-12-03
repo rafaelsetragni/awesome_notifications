@@ -1,0 +1,23 @@
+{
+  "pins" : [
+    {
+      "identity" : "airship-mobile-framework-proxy",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/urbanairship/airship-mobile-framework-proxy.git",
+      "state" : {
+        "revision" : "3de02b395a874c65f74ee52f1f8f487351f25203",
+        "version" : "16.1.0"
+      }
+    },
+    {
+      "identity" : "ios-library",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/urbanairship/ios-library.git",
+      "state" : {
+        "revision" : "f291ee7d16b8be0060f298f83a83cd0aaf3fde46",
+        "version" : "21.2.0"
+      }
+    }
+  ],
+  "version" : 2
+}

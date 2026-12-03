@@ -46,6 +46,22 @@ open class NotificationBuilder protected constructor(
          * add-on): the core then skips its built-in layout for that model.
          */
         const val CUSTOM_LAYOUT = "awn.customLayout"
+
+        /**
+         * Set by a push add-on on the model it built from a push: the push's
+         * own keys (`String` → `String`), kept in the notification's extras and
+         * in the intent its tap opens, beside the core's (whose keys win). Not
+         * stored in the model the core serializes.
+         */
+        const val PUSH_EXTRAS = "awn.pushExtras"
+
+        /** The push's own keys of [model] (strings only). */
+        internal fun pushExtras(model: Map<String, Any?>): Map<String, String> {
+            val raw = model[PUSH_EXTRAS] as? Map<*, *> ?: return emptyMap()
+            val extras = LinkedHashMap<String, String>()
+            for ((key, value) in raw) if (key is String && value is String) extras[key] = value
+            return extras
+        }
     }
 
     // MARK: - Decorator chain
@@ -73,10 +89,10 @@ open class NotificationBuilder protected constructor(
         }
         if (!hasText(stamped)) {
             return BuildOutcome.Hidden(
-                shownId, stampCreatedLifecycle(model, lifeCycle), displayed = false)
+                shownId, stampCreatedLifecycle(model - PUSH_EXTRAS, lifeCycle), displayed = false)
         }
         if (!shouldDisplay(stamped, lifeCycle)) {
-            return BuildOutcome.Hidden(shownId, stamped, displayed = true)
+            return BuildOutcome.Hidden(shownId, stamped - PUSH_EXTRAS, displayed = true)
         }
         val prepared = prepareLayout(context, stamped)
         val notification = try {
@@ -91,7 +107,7 @@ open class NotificationBuilder protected constructor(
             )
         } ?: return BuildOutcome.Invalid
         val id = notificationId(prepared) ?: return BuildOutcome.Invalid
-        return BuildOutcome.Post(id, notification, prepared)
+        return BuildOutcome.Post(id, notification, prepared - PUSH_EXTRAS)
     }
 
     /** Delegates to the wrapped inner builder (called by decorators). */
@@ -210,9 +226,12 @@ open class NotificationBuilder protected constructor(
      */
     private fun createNotificationContent(
         context: Context,
-        model: Map<String, Any?>,
+        pushModel: Map<String, Any?>,
         groupSummary: Boolean
     ): Notification? {
+        // The push's own keys go to the extras, never into the serialized model.
+        val pushExtras = pushExtras(pushModel)
+        val model = pushModel - PUSH_EXTRAS
         val content = contentMap(model)
         val id = mapUtils.getInt(content[Definitions.NOTIFICATION_ID]) ?: return null
         val channelKey =
@@ -228,7 +247,7 @@ open class NotificationBuilder protected constructor(
         val layout =
             NotificationLayout.from(mapUtils.getString(content[Definitions.NOTIFICATION_LAYOUT]))
         val groupKey = groupKey(content, channel)
-        val contentIntent = contentIntent(context, id, model)
+        val contentIntent = contentIntent(context, id, model, pushExtras)
         val builder = NotificationCompat.Builder(context, channelKey)
             .setSmallIcon(smallIcon(context, content, channel))
             .setAutoCancel(shouldAutoDismiss(content))
@@ -268,6 +287,9 @@ open class NotificationBuilder protected constructor(
         NotificationBuilderRegistry.makeBuilder().decorate(context, model, builder)
 
         val notification = builder.build()
+        for ((key, value) in pushExtras) {
+            if (!notification.extras.containsKey(key)) notification.extras.putString(key, value)
+        }
         setWakeUpScreen(context, content)
         setCategoryFlags(content, notification)
         setBadge(context, content, channel, androidChannel, groupSummary)
@@ -1029,11 +1051,19 @@ open class NotificationBuilder protected constructor(
     // MARK: - Payload injection (tap / dismiss)
 
     /** Tap intent: launches the app carrying the full model JSON. */
-    private fun contentIntent(context: Context, id: Int, model: Map<String, Any?>): PendingIntent {
+    private fun contentIntent(
+        context: Context,
+        id: Int,
+        model: Map<String, Any?>,
+        pushExtras: Map<String, String>
+    ): PendingIntent {
         val launch = context.packageManager
             .getLaunchIntentForPackage(context.packageName) ?: Intent()
         launch.action = Definitions.SELECT_NOTIFICATION
         launch.putExtra(Definitions.NOTIFICATION_JSON, jsonUtils.toJson(model))
+        for ((key, value) in pushExtras) {
+            if (!launch.hasExtra(key)) launch.putExtra(key, value)
+        }
         launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(context, id, launch, pendingFlags())
     }

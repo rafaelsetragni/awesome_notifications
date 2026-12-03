@@ -594,10 +594,10 @@ void main() {
         {
           NOTIFICATION_BUTTON_KEY: key,
           NOTIFICATION_BUTTON_LABEL: '<b>$key</b>',
-          if (type != null) NOTIFICATION_ACTION_TYPE: type,
-          if (auto != null) NOTIFICATION_AUTO_DISMISSIBLE: auto,
-          if (text != null) NOTIFICATION_REQUIRE_INPUT_TEXT: text,
-          if (enabled != null) NOTIFICATION_ENABLED: enabled,
+          NOTIFICATION_ACTION_TYPE: ?type,
+          NOTIFICATION_AUTO_DISMISSIBLE: ?auto,
+          NOTIFICATION_REQUIRE_INPUT_TEXT: ?text,
+          NOTIFICATION_ENABLED: ?enabled,
         };
 
     test('start registers it and takes back the notifications on screen',

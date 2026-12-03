@@ -45,6 +45,10 @@ enum FcmDefinitions {
 
     static let FLAG_IS_SILENT_DATA = "isSilentData"
 
+    /// 0.12.1's error of a failed token request.
+    static let CODE_FCM_EXCEPTION = "FCM_EXCEPTION"
+    static let DETAILED_FCM_TOKEN_EXCEPTION = "awesomeFcmException.FcmException.request.token"
+
     // Apple push envelope keys.
     static let APS = "aps"
     /// The id FCM gives every message (in the push's userInfo).

@@ -9,11 +9,13 @@ import IosAwnCore
 /// `awesome_notifications_fcm` method channel and the Firebase token / topic
 /// operations, forwards token refreshes and silent data to Dart, and turns
 /// incoming pushes into core payloads displayed through the shared engine.
-public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDelegate {
+public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin {
 
     private var channel: FlutterMethodChannel?
     private var silentHandle: Int64 = 0
     private let parser = FcmMessageParser()
+    /// FCM token requests wait here for the APNs token.
+    private let apnsGate = ApnsTokenGate()
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(
@@ -40,10 +42,11 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
                 silentCallbackHandle: silentHandle,
                 debug: debug
             )
-            Messaging.messaging().delegate = self
+            becomeMessagingDelegate()
             DispatchQueue.main.async {
                 UIApplication.shared.registerForRemoteNotifications()
             }
+            deliverCurrentNativeToken()
             deliverCurrentToken()
             result(true)
 
@@ -52,7 +55,19 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
 
         case FcmDefinitions.CHANNEL_METHOD_GET_FCM_TOKEN:
             guard FirebaseApp.app() != nil else { result(""); return }
-            Messaging.messaging().token { token, _ in result(token ?? "") }
+            let waits = apnsGate.whenReady(firebaseHasToken: Messaging.messaging().apnsToken != nil) { error in
+                if let error = error {
+                    // The APNs registration failed: no FCM token without it.
+                    result(FlutterError(
+                        code: FcmDefinitions.CODE_FCM_EXCEPTION,
+                        message: error.localizedDescription,
+                        details: FcmDefinitions.DETAILED_FCM_TOKEN_EXCEPTION))
+                    return
+                }
+                Messaging.messaging().token { token, _ in result(token ?? "") }
+            }
+            // The system answers a registration with the APNs token or its error.
+            if waits { UIApplication.shared.registerForRemoteNotifications() }
 
         case FcmDefinitions.CHANNEL_METHOD_SUBSCRIBE_TOPIC:
             guard let topic = (call.arguments as? [String: Any])?[FcmDefinitions.NOTIFICATION_TOPIC] as? String else {
@@ -67,16 +82,44 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
             Messaging.messaging().unsubscribe(fromTopic: topic) { error in result(error == nil) }
 
         case FcmDefinitions.CHANNEL_METHOD_DELETE_TOKEN:
-            Messaging.messaging().deleteToken { error in result(error == nil) }
+            guard FirebaseApp.app() != nil else { result(false); return }
+            // Firebase needs the APNs token here too.
+            let waits = apnsGate.whenReady(firebaseHasToken: Messaging.messaging().apnsToken != nil) { error in
+                guard error == nil else { result(false); return }
+                Messaging.messaging().deleteToken { error in result(error == nil) }
+            }
+            if waits { UIApplication.shared.registerForRemoteNotifications() }
 
         default:
             result(FlutterMethodNotImplemented)
         }
     }
 
-    // MARK: - MessagingDelegate
+    // MARK: - Messaging delegate
 
-    public func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+    /// Firebase Messaging's delegate, shared with the one it replaces (e.g.
+    /// firebase_messaging's), so both get every token.
+    private lazy var messagingRelay = FcmMessagingRelay { [weak self] token in
+        self?.didReceiveRegistrationToken(token)
+    }
+    private var observesTokenRefresh = false
+
+    private func becomeMessagingDelegate() {
+        let messaging = Messaging.messaging()
+        // Set by key: the relay answers Firebase's callbacks by selector.
+        messaging.setValue(messagingRelay.replacing(messaging.delegate), forKey: "delegate")
+        guard !observesTokenRefresh else { return }
+        observesTokenRefresh = true
+        NotificationCenter.default.addObserver(
+            forName: .MessagingRegistrationTokenRefreshed, object: nil, queue: nil
+        ) { [weak self] notification in
+            guard let self = self else { return }
+            self.messagingRelay.tokenRefreshed(
+                notification.object as? String, currentDelegate: Messaging.messaging().delegate)
+        }
+    }
+
+    private func didReceiveRegistrationToken(_ fcmToken: String?) {
         FcmDefaultsManager.lastToken = fcmToken
         DispatchQueue.main.async { [weak self] in
             self?.channel?.invokeMethod(FcmDefinitions.CHANNEL_METHOD_NEW_FCM_TOKEN, arguments: fcmToken)
@@ -87,11 +130,21 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
 
     public func application(
         _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        // The token requests waiting for APNs get the error now.
+        apnsGate.fail(error)
+    }
+
+    public func application(
+        _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         // Hand APNs to Firebase and surface the raw native token to Dart.
         Messaging.messaging().apnsToken = deviceToken
-        let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
+        let hex = ApnsTokenGate.hex(deviceToken)
+        // The FCM token requests made before it can run now.
+        apnsGate.receive(deviceToken)
         DispatchQueue.main.async { [weak self] in
             self?.channel?.invokeMethod(FcmDefinitions.CHANNEL_METHOD_NEW_NATIVE_TOKEN, arguments: hex)
         }
@@ -115,11 +168,12 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
         let lifeCycle = currentLifeCycle()
         if parser.isDisplayable(info) {
             let notificationId = generateId(info)
-            let model = parser.buildAwesomeMap(
+            var model = parser.buildAwesomeMap(
                 notificationId: notificationId,
                 userInfo: info,
                 lifeCycle: lifeCycle
             )
+            model[NotificationBuilder.pushUserInfoKey] = info
             AwesomeNotifications.shared.createNotification(model) { _ in
                 completionHandler(.newData)
             }
@@ -146,13 +200,26 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
 
     private func deliverCurrentToken() {
         guard FirebaseApp.app() != nil else { return }
-        Messaging.messaging().token { [weak self] token, _ in
-            guard let token = token else { return }
-            FcmDefaultsManager.lastToken = token
-            DispatchQueue.main.async {
-                self?.channel?.invokeMethod(FcmDefinitions.CHANNEL_METHOD_NEW_FCM_TOKEN, arguments: token)
+        apnsGate.whenReady(firebaseHasToken: Messaging.messaging().apnsToken != nil) { [weak self] error in
+            guard error == nil else { return }
+            Messaging.messaging().token { [weak self] token, _ in
+                guard let token = token else { return }
+                FcmDefaultsManager.lastToken = token
+                DispatchQueue.main.async {
+                    self?.channel?.invokeMethod(FcmDefinitions.CHANNEL_METHOD_NEW_FCM_TOKEN, arguments: token)
+                }
             }
         }
+    }
+
+    /// The APNs token may have arrived before Dart listened (or reached
+    /// Firebase through another plugin): Dart gets it on initialize too.
+    private func deliverCurrentNativeToken() {
+        let known = apnsGate.nativeToken
+            ?? (FirebaseApp.app() != nil ? Messaging.messaging().apnsToken : nil)
+        guard let token = known else { return }
+        channel?.invokeMethod(
+            FcmDefinitions.CHANNEL_METHOD_NEW_NATIVE_TOKEN, arguments: ApnsTokenGate.hex(token))
     }
 
     private func currentLifeCycle() -> NotificationLifeCycle {

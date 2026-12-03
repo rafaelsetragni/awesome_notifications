@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- airship_flutter's autopilot calls this extender once Airship is
+             ready, in every app state (also when Airship's messaging service
+             starts the process for a push): it gives Airship this package's
+             notification provider, so the pushes are shown by the core.
+             An app with its own extender calls AwesomeAirship.install from it
+             (see the README). -->
+        <meta-data
+            android:name="com.urbanairship.plugin.extender"
+            android:value="me.carda.awesome_notifications_airship.AwnAirshipPluginExtender" />
+
+        <!-- Reports the user's responses to these notifications to Airship
+             from the process start (a tap may launch a terminated app). -->
+        <provider
+            android:name=".AwnAirshipInitializer"
+            android:authorities="${applicationId}.awn_airship_initializer"
+            android:exported="false" />
+    </application>
+</manifest>

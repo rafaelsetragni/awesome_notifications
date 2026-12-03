@@ -51,6 +51,9 @@ jobs:
           - awesome_notifications_foreground_service
           - awesome_notifications_wns
           - awesome_notifications_unifiedpush
+          - awesome_notifications_onesignal
+          - awesome_notifications_braze
+          - awesome_notifications_airship
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -155,6 +158,10 @@ jobs:
           - awesome_notifications_calls
           - awesome_notifications_live_activities
           - awesome_notifications_foreground_service
+          - awesome_notifications_unifiedpush
+          - awesome_notifications_onesignal
+          - awesome_notifications_braze
+          - awesome_notifications_airship
     steps:
       - uses: actions/checkout@v4
       # Robolectric finds the SDK jars in the local Maven repository and

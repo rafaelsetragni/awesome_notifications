@@ -20,6 +20,7 @@ const _covers =
     '46032aae60fb47f3c372676c77bb59e470956339/example/assets/images';
 
 const _channelKey = 'media_player';
+const Color mainColor = Color(0xFF9D50DD);
 const _notificationId = 100;
 const _sessionId = 'example-player';
 
@@ -54,7 +55,32 @@ Future<void> main() async {
 @pragma('vm:entry-point')
 Future<void> onActionReceivedMethod(ReceivedAction action) async {
   final command = AwesomeNotificationsMedia.commandOf(action);
-  if (command != null) MediaPlayerCentral.handle(command);
+  if (command != null) return MediaPlayerCentral.handle(command);
+  _openNotificationPage(action);
+}
+
+/// If the app was launched by tapping a notification (killed state), the tap
+/// is not delivered to [onActionReceivedMethod] (no listener existed yet):
+/// it is retrieved here instead, and opens the details page.
+Future<void> handleInitialAction() async {
+  final ReceivedAction? action = await AwesomeNotifications()
+      .getInitialNotificationAction(removeFromActionEvents: true);
+  if (action == null) return;
+  final command = AwesomeNotificationsMedia.commandOf(action);
+  if (command != null) return MediaPlayerCentral.handle(command);
+  _openNotificationPage(action);
+}
+
+/// Opens the details page for a tap on the notification itself.
+void _openNotificationPage(ReceivedAction action) {
+  if (action.actionType != ActionType.Default ||
+      action.buttonKeyPressed.isNotEmpty) {
+    return;
+  }
+  MediaExampleApp.navigatorKey.currentState?.pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => NotificationPage(action: action)),
+    (route) => route.isFirst,
+  );
 }
 
 ///  *********************************************
@@ -352,12 +378,211 @@ class MediaPlayerCentral {
 class MediaExampleApp extends StatelessWidget {
   const MediaExampleApp({super.key});
 
+  // Lets the (static) action listener open a page from anywhere.
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
   @override
-  Widget build(BuildContext context) => const MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     title: 'Awesome Notifications Media',
     debugShowCheckedModeBanner: false,
-    home: MediaPlayerPage(),
+    navigatorKey: navigatorKey,
+    theme: ThemeData(colorSchemeSeed: mainColor, useMaterial3: true),
+    home: const HomePage(),
   );
+}
+
+///  *********************************************
+///     HOME PAGE
+///  *********************************************
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  bool _allowed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Handle a notification tap that launched the app from a killed state.
+    handleInitialAction();
+    _refreshAllowed();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The permission may change in the system settings while the app is away.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshAllowed();
+  }
+
+  Future<void> _refreshAllowed() async {
+    final allowed = await AwesomeNotifications().isNotificationAllowed();
+    if (mounted) setState(() => _allowed = allowed);
+  }
+
+  Future<void> _requestPermission() async {
+    await AwesomeNotifications().requestPermissionToSendNotifications();
+    await _refreshAllowed();
+  }
+
+  void _openPlayer() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const MediaPlayerPage()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: mainColor,
+        foregroundColor: Colors.white,
+        title: const Text('Awesome Media Example'),
+      ),
+      body: ValueListenableBuilder<int>(
+        valueListenable: MediaPlayerCentral.changes,
+        builder: (context, _, _) => ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          children: [
+            const _SectionDivisor('Permission'),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  _allowed ? Icons.notifications_active : Icons.notifications_off,
+                  color: mainColor,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _allowed
+                      ? 'Notifications are allowed.'
+                      : 'Notifications are not allowed yet.',
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _WideButton(
+              'Allow notifications',
+              enabled: !_allowed,
+              backgroundColor: mainColor,
+              labelColor: Colors.white,
+              onPressed: _requestPermission,
+            ),
+            const SizedBox(height: 16),
+            const _StatusCard(),
+            const _SectionDivisor('Media player'),
+            _WideButton(
+              'Open the media player',
+              backgroundColor: mainColor,
+              labelColor: Colors.white,
+              onPressed: _openPlayer,
+            ),
+            _WideButton(
+              MediaPlayerCentral.isPlaying ? 'Pause' : 'Play',
+              onPressed: MediaPlayerCentral.playPause,
+            ),
+            _WideButton('Previous', onPressed: MediaPlayerCentral.previous),
+            _WideButton(
+              'Next',
+              enabled: MediaPlayerCentral.hasNext,
+              onPressed: MediaPlayerCentral.next,
+            ),
+            _WideButton(
+              'Stop (removes the media controls)',
+              enabled: MediaPlayerCentral.lifeCycle != MediaLifeCycle.stopped,
+              onPressed: MediaPlayerCentral.stop,
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The simulated player's state, as the system's media controls show it.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final media = MediaPlayerCentral.current;
+    final stopped = MediaPlayerCentral.lifeCycle == MediaLifeCycle.stopped;
+    Widget chip(String label, bool on) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: on ? 0.24 : 0.08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            on ? Icons.check_circle : Icons.remove_circle_outline,
+            size: 16,
+            color: Colors.white.withValues(alpha: on ? 1 : 0.6),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: Colors.white.withValues(alpha: on ? 1 : 0.6),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [mainColor, Color.lerp(mainColor, Colors.black, 0.4)!],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${media.track} · ${media.band}',
+            style: theme.textTheme.titleSmall?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            stopped
+                ? 'Stopped'
+                : '${_MediaPlayerPageState._print(MediaPlayerCentral.position)}'
+                      ' / ${_MediaPlayerPageState._print(media.length)}',
+            style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              chip('Playing', MediaPlayerCentral.isPlaying),
+              chip('Media controls', !stopped),
+              chip('Previous', MediaPlayerCentral.hasPrevious),
+              chip('Next', MediaPlayerCentral.hasNext),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class MediaPlayerPage extends StatefulWidget {
@@ -371,16 +596,6 @@ class _MediaPlayerPageState extends State<MediaPlayerPage> {
   bool closeCaptionOn = false;
   bool isDragging = false;
   Duration dragged = Duration.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    AwesomeNotifications().isNotificationAllowed().then((allowed) {
-      if (!allowed) {
-        AwesomeNotifications().requestPermissionToSendNotifications();
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -444,6 +659,13 @@ class _MediaPlayerPageState extends State<MediaPlayerPage> {
                         vertical: 20,
                       ),
                       children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => Navigator.maybePop(context),
+                          ),
+                        ),
                         _art(media, size, maxSize, contrast, position),
                         const SizedBox(height: 24),
                         Text(
@@ -613,5 +835,346 @@ class _MediaPlayerPageState extends State<MediaPlayerPage> {
   static String _print(Duration duration) {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(duration.inMinutes)}:${two(duration.inSeconds.remainder(60))}';
+  }
+}
+
+///  *********************************************
+///     REUSABLE WIDGETS (inlined to keep this a single-file example)
+///  *********************************************
+///
+/// A section title between two divider lines.
+class _SectionDivisor extends StatelessWidget {
+  final String title;
+
+  const _SectionDivisor(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Row(
+        children: [
+          const Expanded(child: Divider(thickness: 1)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const Expanded(child: Divider(thickness: 1)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A full-width button matching the example's style.
+class _WideButton extends StatelessWidget {
+  final String label;
+  final Color? backgroundColor;
+  final Color? labelColor;
+  final bool enabled;
+  final VoidCallback? onPressed;
+
+  const _WideButton(
+    this.label, {
+    this.backgroundColor,
+    this.labelColor,
+    this.enabled = true,
+    this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: backgroundColor ?? Colors.grey.shade200,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+        ),
+        onPressed: enabled ? onPressed : null,
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14,
+            color: enabled
+                ? (labelColor ?? Colors.black87)
+                : Colors.grey.shade500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+///  *********************************************
+///     NOTIFICATION DETAILS PAGE
+///  *********************************************
+///
+/// Opened when a notification is tapped, as in the original complete example: the
+/// big picture faded at the top, the large icon in a yellow ring, the title with
+/// the date, the body and, at the base, the payload and the received action.
+class NotificationPage extends StatelessWidget {
+  final ReceivedAction action;
+
+  const NotificationPage({super.key, required this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQueryData = MediaQuery.of(context);
+    final themeData = Theme.of(context);
+
+    ImageProvider? largeIcon = action.largeIconImage;
+    final ImageProvider? bigPicture = action.bigPictureImage;
+    if (largeIcon == bigPicture) largeIcon = null;
+
+    final double maxSize = max(
+      mediaQueryData.size.width,
+      mediaQueryData.size.height,
+    );
+
+    final DateTime? date = action.displayedDate ?? action.createdDate;
+    final String? dateText = date == null
+        ? null
+        : AwesomeDateUtils.parseDateToString(
+            // The plugin's dates hold UTC time.
+            AwesomeDateUtils.utcToLocal(date),
+            format: 'dd/MM/yyyy HH:mm',
+          );
+
+    final Map<String, String?> payload = action.payload ?? {};
+    final TextStyle? onSurface = themeData.textTheme.bodyMedium?.copyWith(
+      color: themeData.colorScheme.onSurface,
+    );
+
+    return Scaffold(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: bigPicture == null
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: Stack(
+          children: <Widget>[
+            ListView(
+              padding: EdgeInsets.zero,
+              children: <Widget>[
+                Stack(
+                  children: <Widget>[
+                    // The big picture fading out, or a soft shade.
+                    if (bigPicture == null)
+                      Container(
+                        height: mediaQueryData.padding.top + 120,
+                        width: mediaQueryData.size.width,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.black12, Colors.transparent],
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: maxSize * 0.4 + mediaQueryData.padding.top,
+                        width: mediaQueryData.size.width,
+                        child: ShaderMask(
+                          shaderCallback: (rect) =>
+                              const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black,
+                                  Colors.black,
+                                  Colors.transparent,
+                                ],
+                                stops: [0.0, 0.75, 0.98],
+                              ).createShader(
+                                Rect.fromLTRB(0, 0, rect.width, rect.height),
+                              ),
+                          blendMode: BlendMode.dstIn,
+                          child: Image(
+                            image: bigPicture,
+                            width: mediaQueryData.size.width,
+                            // 4 pixels short: no seam under the mask while
+                            // the page slides.
+                            height:
+                                maxSize * 0.4 + mediaQueryData.padding.top - 4,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) =>
+                                const SizedBox(),
+                          ),
+                        ),
+                      ),
+
+                    // The large icon in its yellow ring.
+                    if (largeIcon != null)
+                      Positioned(
+                        left: bigPicture == null
+                            ? mediaQueryData.size.width / 2 - maxSize * 0.08
+                            : 20,
+                        top:
+                            mediaQueryData.padding.top +
+                            (bigPicture == null ? 32 : maxSize * 0.25),
+                        child: CircleAvatar(
+                          radius: maxSize * 0.08,
+                          backgroundColor: const Color(0xffFDCF09),
+                          child: CircleAvatar(
+                            radius: maxSize * 0.075,
+                            backgroundColor: Colors.white,
+                            backgroundImage: largeIcon,
+                          ),
+                        ),
+                      ),
+
+                    // The title and when it was shown.
+                    Container(
+                      width: mediaQueryData.size.width,
+                      padding: EdgeInsets.only(
+                        left: 20,
+                        right: 20,
+                        bottom: 12,
+                        top: bigPicture == null
+                            ? (largeIcon == null
+                                  ? mediaQueryData.padding.top + 72
+                                  : mediaQueryData.padding.top +
+                                        maxSize * 0.16 +
+                                        52)
+                            : maxSize * 0.48,
+                      ),
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text:
+                                  action.titleWithoutHtml ??
+                                  (action.bodyWithoutHtml ?? ''),
+                              style: TextStyle(
+                                fontSize: (action.title?.isEmpty ?? true)
+                                    ? 24
+                                    : 32,
+                                height: 1.2,
+                                color: Colors.black,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (dateText != null)
+                              TextSpan(
+                                text: '\n$dateText',
+                                style: themeData.textTheme.titleSmall?.copyWith(
+                                  color: Colors.black26,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // The body, when the title took the top.
+                if (!(action.title?.isEmpty ?? true) &&
+                    !(action.body?.isEmpty ?? true))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                    child: Text(
+                      action.bodyWithoutHtml ?? '',
+                      style: themeData.textTheme.bodyMedium,
+                    ),
+                  ),
+
+                // The payload and everything the action received.
+                Container(
+                  width: mediaQueryData.size.width,
+                  color: themeData.disabledColor,
+                  padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (action.buttonKeyPressed.isNotEmpty) ...[
+                        Text(
+                          'Button pressed:',
+                          style: themeData.textTheme.titleMedium?.copyWith(
+                            color: themeData.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          action.buttonKeyInput.isEmpty
+                              ? action.buttonKeyPressed
+                              : '${action.buttonKeyPressed}: '
+                                    '${action.buttonKeyInput}',
+                          style: onSurface,
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                      Text(
+                        'Payload:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        payload.isEmpty
+                            ? '(empty)'
+                            : payload.entries
+                                  .map((e) => '${e.key}: ${e.value}')
+                                  .join('\n'),
+                        style: onSurface,
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'ReceivedAction details:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        action.toString(),
+                        style: themeData.textTheme.bodySmall?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            // The rounded back button.
+            Positioned(
+              top: mediaQueryData.padding.top + 12,
+              left: 12,
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      spreadRadius: 4,
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  alignment: Alignment.center,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

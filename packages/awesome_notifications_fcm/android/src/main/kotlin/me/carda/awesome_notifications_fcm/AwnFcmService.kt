@@ -5,6 +5,7 @@ import android.net.Uri
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import me.carda.android_awn_core.AwesomeNotifications
+import me.carda.android_awn_core.NotificationBuilder
 import kotlin.math.abs
 
 /**
@@ -49,6 +50,16 @@ class AwnFcmService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         FcmDefaultsManager.setLastToken(this, token)
         FcmEventsReceiver.notifyFcmToken(token)
+        // Firebase starts this service instead of firebase_messaging's.
+        FlutterFireBridge.onNewToken(token)
+    }
+
+    override fun onRegistered(installationId: String) {
+        FlutterFireBridge.onRegistered(installationId)
+    }
+
+    override fun onUnregistered(installationId: String) {
+        FlutterFireBridge.onUnregistered(installationId)
     }
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
@@ -67,9 +78,15 @@ class AwnFcmService : FirebaseMessagingService() {
 
         if (parser.isDisplayable(data, notification)) {
             val lifeCycle = FcmLifecycle.current(applicationContext)
+            // The push's own keys stay in the notification and in its tap's
+            // intent (firebase_messaging, for one, recognizes its push by them).
             val model = parser.buildAwesomeMap(
                 applicationContext, notificationId, data, notification, lifeCycle
-            )
+            ) + (NotificationBuilder.PUSH_EXTRAS to FcmPushExtras.of(remoteMessage))
+            // With firebase_messaging, a tap on it is also its push opened.
+            if (FlutterFireBridge.isPresent) {
+                FlutterFireBridge.keepForTap(applicationContext, remoteMessage)
+            }
             AwesomeNotifications(applicationContext).createNotification(model) { /* posted */ }
         } else {
             val silentData = SilentDataModel().apply {

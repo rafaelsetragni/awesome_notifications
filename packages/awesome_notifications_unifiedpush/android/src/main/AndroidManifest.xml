@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Receives the distributor's events (endpoints, messages,
+             unregistrations), in every app state: the official connector binds
+             to it, starting the process when the app is terminated. -->
+        <service
+            android:name=".AwnUnifiedPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

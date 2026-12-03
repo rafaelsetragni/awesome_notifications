@@ -41,14 +41,17 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
 | `awesome_notifications_wns` (this package) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | ⏳ | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ yes · ❌ no · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned
+✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
 <br>
 
@@ -197,20 +200,35 @@ the same in every resend of it and different for every other event.
 
 * **Without it:** every push counts: WNS gives the app no message id.
 * **Memory:** the last 100 keys, kept across app restarts (a file in `%LOCALAPPDATA%\<your app>`).
-
-The whole rule, shared by every push package, is in the core's
-[Idempotency of Pushes](https://pub.dev/packages/awesome_notifications#-idempotency-of-pushes).
+* **Across services:** the keys are kept per push package: send each device's events through one service.
+* **With the notification `id`:** a notification created with the `id` of one already on screen **replaces** it, so a repeated push can never pile up on screen; the `idempotencyKey` also keeps the events and the silent data from repeating. Give your pushes both.
 
 <br>
 
 ## 🧩 With the other push packages
 
-This package covers Windows. To reach every platform, add the other push packages to the same
-app: on each platform only one of them is active, the others answer "unavailable", they share
-nothing, and they read the same payload and emit the same events. Your server keeps, for each
-device, its service and address, and sends each event through that service only. The setup of
-all of them in one app is in the core's
-[Push Notifications on Every Platform](https://pub.dev/packages/awesome_notifications#-push-notifications-on-every-platform).
+This package covers Windows. To reach every platform, add the other push packages to the same app:
+
+| Package | Platforms | Push service | What your server keeps for each device |
+|---|---|---|---|
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Android, iOS, macOS, Web | Firebase Cloud Messaging (APNs on Apple platforms) | the FCM token |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Windows | Windows Push Notification Services | the channel URI |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Android, Linux | UnifiedPush (the distributor the user installed) | a Web Push subscription |
+
+* **They share nothing.** Each package listens to its own push service, so adding one doesn't
+  change how another receives. Where a package's service doesn't exist it answers
+  "unavailable" (`false`, an empty token, `null`) instead of throwing: the same code
+  initializes all of them.
+* **The same payload.** Every push package reads the same awesome payload (`content`,
+  `actionButtons`, `schedule`, `localizations`, `conversation`, …): your server builds a push
+  once. FCM data values must be strings (each section as a JSON string, or dot-flattened
+  keys); WNS and UnifiedPush take the JSON object itself.
+* **The same events.** A push of any service creates the same events as a local notification.
+  `createdSource` is `Firebase` for FCM pushes; WNS and UnifiedPush pushes report `Local` for
+  now.
+* **One service per device.** Your server keeps, for each device, the service it uses and its
+  address, and sends each event through that service only. The idempotency keys are kept per
+  package: an event sent through two services to one device is shown twice.
 
 <br>
 
@@ -224,7 +242,7 @@ all of them in one app is in the core's
 | Push that starts the app | 🧪 packaged apps (MSIX) only |
 | Push while the app is closed | 🧪 packaged apps (MSIX) only |
 
-✅ yes · ❌ no · 🧪 preview (implemented, still being validated) · ⏳ planned
+✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
 - **Unpackaged apps** (a plain `flutter build windows`) receive pushes while they run. For
   Windows to start the app for a push, it needs package identity: package it as MSIX.

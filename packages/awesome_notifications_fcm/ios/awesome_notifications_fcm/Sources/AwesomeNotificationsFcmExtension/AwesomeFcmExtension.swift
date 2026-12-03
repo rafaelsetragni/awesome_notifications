@@ -37,6 +37,9 @@ final class FcmRemoteModelProvider: RemoteModelProvider {
             notificationId: Self.notificationId(userInfo),
             userInfo: userInfo,
             lifeCycle: .terminated)
+        // The push's own keys stay in the shown notification (other delegates,
+        // e.g. firebase_messaging, recognize their push by them).
+        model[NotificationBuilder.pushUserInfoKey] = userInfo
         // Idempotency: iOS shows a push whatever the extension does (dropping
         // one needs the filtering entitlement), but a repeated one emits no
         // event again.

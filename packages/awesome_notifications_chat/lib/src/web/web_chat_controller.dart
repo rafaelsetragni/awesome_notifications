@@ -10,12 +10,10 @@ import '../chat_keys.dart';
 /// sender's avatar) and the page keeps the messages while it is open.
 class WebChatController implements ChatPlatformBridge {
   WebChatController({
-    required bool Function(int id) isShown,
-    required List<int> Function() shownIds,
-    required Future<void> Function(int id) dismiss,
-  })  : _isShown = isShown,
-        _shownIds = shownIds,
-        _dismiss = dismiss;
+    required this._isShown,
+    required this._shownIds,
+    required this._dismiss,
+  });
 
   final bool Function(int id) _isShown;
   final List<int> Function() _shownIds;

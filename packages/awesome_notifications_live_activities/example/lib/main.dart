@@ -11,10 +11,12 @@
 // Each activity keeps its state in the notification's payload, so a button
 // pressed with the app in the background still knows what to send next.
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications_live_activities/awesome_notifications_live_activities.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 const _channel = 'live_activities';
 const _purple = Color(0xFF7B0AC4);
@@ -68,6 +70,25 @@ Future<void> onAction(ReceivedAction action) async {
       if (key == 'PLUS_5') await Focus.extend(Focus.endOf(payload));
       if (key == 'STOP') await Focus.stop();
   }
+  // A tap on the notification (not on its buttons) opens its details page.
+  if (_isTap(action)) _openNotificationPage(action);
+}
+
+bool _isTap(ReceivedAction action) => action.actionType == ActionType.Default && action.buttonKeyPressed.isEmpty;
+
+void _openNotificationPage(ReceivedAction action) {
+  LiveApp.navigatorKey.currentState?.pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => NotificationPage(action: action)),
+    (route) => route.isFirst,
+  );
+}
+
+/// If the app was launched by tapping a notification (killed state), the tap
+/// is not delivered to [onAction]: it is retrieved here instead.
+Future<void> _handleInitialAction() async {
+  final action = await AwesomeNotifications().getInitialNotificationAction(removeFromActionEvents: true);
+  if (action == null || !_isTap(action)) return;
+  _openNotificationPage(action);
 }
 
 // ---------------------------------------------------------------------------
@@ -321,9 +342,13 @@ extension on TimeOfDay {
 class LiveApp extends StatelessWidget {
   const LiveApp({super.key});
 
+  /// Lets the (top-level) action listener open a page from anywhere.
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Awesome Live',
+    navigatorKey: navigatorKey,
     debugShowCheckedModeBanner: false,
     theme: ThemeData(colorSchemeSeed: _purple, useMaterial3: true),
     darkTheme: ThemeData(colorSchemeSeed: _purple, useMaterial3: true, brightness: Brightness.dark),
@@ -362,6 +387,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }),
     ]);
     _log.addListener(_refresh);
+    // Handle a notification tap that launched the app from a killed state.
+    _handleInitialAction();
     _refresh();
   }
 
@@ -414,6 +441,34 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   ActiveLiveActivity? _activity(String id) =>
       _activities.where((a) => a.activityId == id).firstOrNull;
 
+  Future<void> _requestPermission() async {
+    final allowed = await AwesomeNotifications().requestPermissionToSendNotifications();
+    if (!allowed) {
+      _add('Notifications are blocked: allow them in the settings of the system or of the browser');
+    }
+    await _refresh();
+  }
+
+  /// A demo's description and, while it lives, its activity's status.
+  Widget _info(String subtitle, ActiveLiveActivity? activity) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        children: [
+          Text(subtitle, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+          if (activity != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              activity.status.name,
+              style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -421,10 +476,39 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final match = _activity('match');
     final focus = _activity('focus');
     return Scaffold(
-      appBar: AppBar(title: const Text('Awesome Live')),
+      appBar: AppBar(
+        backgroundColor: _purple,
+        foregroundColor: Colors.white,
+        title: const Text('Awesome Live'),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         children: [
+          const _SectionDivisor('Permission'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                _allowed ? Icons.notifications_active : Icons.notifications_off,
+                color: _purple,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _allowed
+                    ? 'Notifications are allowed.'
+                    : 'Notifications are not allowed yet.',
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _WideButton(
+            'Allow notifications',
+            enabled: !_allowed,
+            backgroundColor: _purple,
+            labelColor: Colors.white,
+            onPressed: _requestPermission,
+          ),
+          const SizedBox(height: 16),
           _StatusCard(
             capabilities: _capabilities,
             allowed: _allowed,
@@ -434,70 +518,44 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               if (!await _live.areEnabled()) await _live.requestPermission();
             }),
           ),
-          const SizedBox(height: 16),
-          _DemoCard(
-            icon: Icons.delivery_dining,
-            title: 'Delivery',
-            subtitle: 'Segmented progress, countdown, Next step and Cancel buttons',
-            activity: delivery,
-            actions: [
-              FilledButton(
-                onPressed: () => _run(Delivery.start),
-                child: Text(delivery == null ? 'Order' : 'Order again'),
-              ),
-              OutlinedButton(
-                onPressed: delivery?.status == LiveActivityStatus.active
-                    ? () => _run(() async => Delivery.advance(await _deliveryStep()))
-                    : null,
-                child: const Text('Next step'),
-              ),
-            ],
+          const _SectionDivisor('Delivery'),
+          _info('Segmented progress, countdown, Next step and Cancel buttons', delivery),
+          _WideButton(
+            delivery == null ? 'Order' : 'Order again',
+            onPressed: () => _run(Delivery.start),
           ),
-          const SizedBox(height: 16),
-          _DemoCard(
-            icon: Icons.sports_soccer,
-            title: 'Match',
-            subtitle: 'A scoreboard (versus layout), a running clock, goals from the Lock Screen',
-            activity: match,
-            actions: [
-              FilledButton(onPressed: () => _run(Match.start), child: const Text('Kick off')),
-              OutlinedButton(
-                onPressed: match?.status == LiveActivityStatus.active
-                    ? () => _run(() async => Match.goal(await _match(), home: true))
-                    : null,
-                child: const Text('Goal Lions'),
-              ),
-              OutlinedButton(
-                onPressed: match?.status == LiveActivityStatus.active
-                    ? () => _run(() async => Match.finish(await _match()))
-                    : null,
-                child: const Text('Full time'),
-              ),
-            ],
+          _WideButton(
+            'Next step',
+            enabled: delivery?.status == LiveActivityStatus.active,
+            onPressed: () => _run(() async => Delivery.advance(await _deliveryStep())),
           ),
-          const SizedBox(height: 16),
-          _DemoCard(
-            icon: Icons.timer_outlined,
-            title: 'Focus timer',
-            subtitle: 'The app\'s own layout (customLayout): a 25 minute countdown',
-            activity: focus,
-            actions: [
-              FilledButton(onPressed: () => _run(Focus.start), child: const Text('Start')),
-              OutlinedButton(
-                onPressed: focus != null ? () => _run(Focus.stop) : null,
-                child: const Text('Stop'),
-              ),
-            ],
+          const _SectionDivisor('Match'),
+          _info('A scoreboard (versus layout), a running clock, goals from the Lock Screen', match),
+          _WideButton('Kick off', onPressed: () => _run(Match.start)),
+          _WideButton(
+            'Goal Lions',
+            enabled: match?.status == LiveActivityStatus.active,
+            onPressed: () => _run(() async => Match.goal(await _match(), home: true)),
           ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
+          _WideButton(
+            'Full time',
+            enabled: match?.status == LiveActivityStatus.active,
+            onPressed: () => _run(() async => Match.finish(await _match())),
+          ),
+          const _SectionDivisor('Focus timer'),
+          _info('The app\'s own layout (customLayout): a 25 minute countdown', focus),
+          _WideButton('Start', onPressed: () => _run(Focus.start)),
+          _WideButton(
+            'Stop',
+            enabled: focus != null,
+            onPressed: () => _run(Focus.stop),
+          ),
+          const _SectionDivisor('All activities'),
+          _WideButton(
+            'End everything (core cancelAll)',
             onPressed: () => _run(() => AwesomeNotifications().cancelAll()),
-            icon: const Icon(Icons.clear_all),
-            label: const Text('End everything (core cancelAll)'),
           ),
-          const SizedBox(height: 24),
-          Text('Events', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const _SectionDivisor('Events'),
           for (final line in _log.value)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -506,8 +564,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (_log.value.isEmpty)
             Text(
               'Start an activity, then press its buttons from the notification.',
+              textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,
             ),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -607,11 +667,12 @@ class _StatusCard extends StatelessWidget {
               chip('Push', c?.push == true),
             ],
           ),
-          if (!allowed || !enabled) ...[
+          // The notification permission has its own button, above the card.
+          if (allowed && !enabled) ...[
             const SizedBox(height: 12),
             FilledButton.tonal(
               onPressed: onAllow,
-              child: Text(!allowed ? 'Allow notifications' : 'Allow live activities'),
+              child: const Text('Allow live activities'),
             ),
           ],
           if (pushToStartToken != null) ...[
@@ -627,45 +688,336 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-class _DemoCard extends StatelessWidget {
-  final IconData icon;
-  final String title, subtitle;
-  final ActiveLiveActivity? activity;
-  final List<Widget> actions;
+/// A section title between two divider lines.
+class _SectionDivisor extends StatelessWidget {
+  final String title;
 
-  const _DemoCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.activity,
-    required this.actions,
+  const _SectionDivisor(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Row(
+        children: [
+          const Expanded(child: Divider(thickness: 1)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const Expanded(child: Divider(thickness: 1)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A full-width button matching the example's style.
+class _WideButton extends StatelessWidget {
+  final String label;
+  final Color? backgroundColor;
+  final Color? labelColor;
+  final bool enabled;
+  final VoidCallback? onPressed;
+
+  const _WideButton(
+    this.label, {
+    this.backgroundColor,
+    this.labelColor,
+    this.enabled = true,
+    this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card.outlined(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: theme.colorScheme.primary),
-                const SizedBox(width: 12),
-                Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
-                if (activity != null)
-                  Text(
-                    activity!.status.name,
-                    style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: backgroundColor ?? Colors.grey.shade200,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+        ),
+        onPressed: enabled ? onPressed : null,
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14,
+            color: enabled
+                ? (labelColor ?? Colors.black87)
+                : Colors.grey.shade500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+///  *********************************************
+///     NOTIFICATION DETAILS PAGE
+///  *********************************************
+///
+/// Opened when a notification is tapped, as in the original complete example: the
+/// big picture faded at the top, the large icon in a yellow ring, the title with
+/// the date, the body and, at the base, the payload and the received action.
+class NotificationPage extends StatelessWidget {
+  final ReceivedAction action;
+
+  const NotificationPage({super.key, required this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQueryData = MediaQuery.of(context);
+    final themeData = Theme.of(context);
+
+    ImageProvider? largeIcon = action.largeIconImage;
+    final ImageProvider? bigPicture = action.bigPictureImage;
+    if (largeIcon == bigPicture) largeIcon = null;
+
+    final double maxSize = max(
+      mediaQueryData.size.width,
+      mediaQueryData.size.height,
+    );
+
+    final DateTime? date = action.displayedDate ?? action.createdDate;
+    final String? dateText = date == null
+        ? null
+        : AwesomeDateUtils.parseDateToString(
+            // The plugin's dates hold UTC time.
+            AwesomeDateUtils.utcToLocal(date),
+            format: 'dd/MM/yyyy HH:mm',
+          );
+
+    final Map<String, String?> payload = action.payload ?? {};
+    final TextStyle? onSurface = themeData.textTheme.bodyMedium?.copyWith(
+      color: themeData.colorScheme.onSurface,
+    );
+
+    return Scaffold(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: bigPicture == null
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: Stack(
+          children: <Widget>[
+            ListView(
+              padding: EdgeInsets.zero,
+              children: <Widget>[
+                Stack(
+                  children: <Widget>[
+                    // The big picture fading out, or a soft shade.
+                    if (bigPicture == null)
+                      Container(
+                        height: mediaQueryData.padding.top + 120,
+                        width: mediaQueryData.size.width,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.black12, Colors.transparent],
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: maxSize * 0.4 + mediaQueryData.padding.top,
+                        width: mediaQueryData.size.width,
+                        child: ShaderMask(
+                          shaderCallback: (rect) =>
+                              const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black,
+                                  Colors.black,
+                                  Colors.transparent,
+                                ],
+                                stops: [0.0, 0.75, 0.98],
+                              ).createShader(
+                                Rect.fromLTRB(0, 0, rect.width, rect.height),
+                              ),
+                          blendMode: BlendMode.dstIn,
+                          child: Image(
+                            image: bigPicture,
+                            width: mediaQueryData.size.width,
+                            // 4 pixels short: no seam under the mask while
+                            // the page slides.
+                            height:
+                                maxSize * 0.4 + mediaQueryData.padding.top - 4,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) =>
+                                const SizedBox(),
+                          ),
+                        ),
+                      ),
+
+                    // The large icon in its yellow ring.
+                    if (largeIcon != null)
+                      Positioned(
+                        left: bigPicture == null
+                            ? mediaQueryData.size.width / 2 - maxSize * 0.08
+                            : 20,
+                        top:
+                            mediaQueryData.padding.top +
+                            (bigPicture == null ? 32 : maxSize * 0.25),
+                        child: CircleAvatar(
+                          radius: maxSize * 0.08,
+                          backgroundColor: const Color(0xffFDCF09),
+                          child: CircleAvatar(
+                            radius: maxSize * 0.075,
+                            backgroundColor: Colors.white,
+                            backgroundImage: largeIcon,
+                          ),
+                        ),
+                      ),
+
+                    // The title and when it was shown.
+                    Container(
+                      width: mediaQueryData.size.width,
+                      padding: EdgeInsets.only(
+                        left: 20,
+                        right: 20,
+                        bottom: 12,
+                        top: bigPicture == null
+                            ? (largeIcon == null
+                                  ? mediaQueryData.padding.top + 72
+                                  : mediaQueryData.padding.top +
+                                        maxSize * 0.16 +
+                                        52)
+                            : maxSize * 0.48,
+                      ),
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text:
+                                  action.titleWithoutHtml ??
+                                  (action.bodyWithoutHtml ?? ''),
+                              style: TextStyle(
+                                fontSize: (action.title?.isEmpty ?? true)
+                                    ? 24
+                                    : 32,
+                                height: 1.2,
+                                color: Colors.black,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (dateText != null)
+                              TextSpan(
+                                text: '\n$dateText',
+                                style: themeData.textTheme.titleSmall?.copyWith(
+                                  color: Colors.black26,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // The body, when the title took the top.
+                if (!(action.title?.isEmpty ?? true) &&
+                    !(action.body?.isEmpty ?? true))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                    child: Text(
+                      action.bodyWithoutHtml ?? '',
+                      style: themeData.textTheme.bodyMedium,
+                    ),
                   ),
+
+                // The payload and everything the action received.
+                Container(
+                  width: mediaQueryData.size.width,
+                  color: themeData.disabledColor,
+                  padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (action.buttonKeyPressed.isNotEmpty) ...[
+                        Text(
+                          'Button pressed:',
+                          style: themeData.textTheme.titleMedium?.copyWith(
+                            color: themeData.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          action.buttonKeyInput.isEmpty
+                              ? action.buttonKeyPressed
+                              : '${action.buttonKeyPressed}: '
+                                    '${action.buttonKeyInput}',
+                          style: onSurface,
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                      Text(
+                        'Payload:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        payload.isEmpty
+                            ? '(empty)'
+                            : payload.entries
+                                  .map((e) => '${e.key}: ${e.value}')
+                                  .join('\n'),
+                        style: onSurface,
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'ReceivedAction details:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        action.toString(),
+                        style: themeData.textTheme.bodySmall?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(subtitle, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: actions),
+
+            // The rounded back button.
+            Positioned(
+              top: mediaQueryData.padding.top + 12,
+              left: 12,
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      spreadRadius: 4,
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  alignment: Alignment.center,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+            ),
           ],
         ),
       ),

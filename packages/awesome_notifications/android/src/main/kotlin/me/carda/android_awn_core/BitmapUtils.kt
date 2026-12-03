@@ -169,12 +169,9 @@ class BitmapUtils private constructor() {
         }
     }
 
+    /** 0.12.1 `getBitmapFromResource`: resolved by [getDrawableResourceId]. */
     private fun bitmapFromResource(context: Context, reference: String): Bitmap? {
-        val parts = reference.split("/")
-        if (parts.size < 2) return null
-        val resourceId = context.resources.getIdentifier(
-            parts[1], parts[0], context.packageName
-        )
+        val resourceId = getDrawableResourceId(context, reference)
         if (resourceId == 0) return null
         return try {
             BitmapFactory.decodeResource(context.resources, resourceId)

@@ -59,14 +59,17 @@ Every package of the family, and where each one runs:
 | [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
 | [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | ⏳ | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
 | `awesome_notifications_chat` (this package) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
 | [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ yes · ❌ no · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned
+✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
 <br>
 
@@ -107,7 +110,7 @@ Every package of the family, and where each one runs:
 | Messages by push (`awesome_notifications_fcm`) | ✅ | ✅ (Notification Service Extension) | ✅ while the app runs; plain text when closed | ❌ | ❌ | 🧪 with a page of the app visible; plain text otherwise |
 | Bubbles | ⏳ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ yes · ❌ no · 🧪 preview (implemented, still being validated) · ⏳ planned
+✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
 - **iOS and macOS: communication notifications are mandatory.** Every message of this
   package is a communication notification. There is no fallback to a plain
@@ -239,56 +242,10 @@ Add to `ios/Runner/Info.plist`, inside the top-level `<dict>`:
 
 If the key already exists, just add the `INSendMessageIntent` string to its array.
 
-**4. (Push only) Add a Notification Service Extension.**
-
-Local messages (created by your app) work with steps 1 to 3. A message that arrives by
-push (through `awesome_notifications_fcm`) becomes a communication notification only
-inside a **Notification Service Extension**: iOS runs it before showing the push, and
-the extension rebuilds the push through the same add-ons your app uses. The extension
-products are Swift packages, so this step needs Flutter's Swift Package Manager
-support (`flutter config --enable-swift-package-manager`).
-
-1. Generate Flutter's local packages once: `flutter build ios --config-only`.
-2. In Xcode (`ios/Runner.xcworkspace`), **File → New → Target… → Notification Service
-   Extension**. Name it `NotificationService`, language **Swift**, and answer
-   **Don't Activate** when Xcode asks to activate its scheme.
-3. Select the **NotificationService** target:
-   - **General → Minimum Deployments → iOS 15.0**.
-   - **Signing & Capabilities**: the **same Team as Runner**. An extension must be signed
-     with the app's team and certificate; its bundle id is the app's plus a suffix
-     (e.g. `com.example.app.NotificationService`). Don't add the Communication
-     Notifications capability here: it belongs to the app only.
-4. Add the packages to the extension. In the **NotificationService** target, **General →
-   Frameworks and Libraries → + → Add Other… → Add Package Dependency… → Add Local…**,
-   and add these folders from `ios/Flutter/ephemeral/Packages/.packages/`:
-
-   | Folder | Product to link |
-   |---|---|
-   | `awesome_notifications` | `IosAwnCore` |
-   | `awesome_notifications_fcm` | `AwesomeNotificationsFcmExtension` |
-   | `awesome_notifications_chat` | `AwesomeNotificationsChatExtension` |
-
-5. Replace `NotificationService/NotificationService.swift` with:
-
-   ```swift
-   import AwesomeNotificationsChatExtension
-   import AwesomeNotificationsFcmExtension
-   import IosAwnCore
-
-   class NotificationService: AwesomeServiceExtension {
-       override func registerAddOns() {
-           AwesomeFcmExtension.register()
-           AwesomeChatExtension.register()
-       }
-   }
-   ```
-
-6. Declare `INSendMessageIntent` in the **extension's** `NotificationService/Info.plist`
-   too (the same `NSUserActivityTypes` block of step 3), inside the top-level `<dict>`.
-
-Push messages must carry `"mutable-content": 1` (see [Sending messages by push](#sending-messages-by-push)).
-A push the extension doesn't recognize, or one it fails to rebuild, is shown as it
-arrived.
+**4. (Push only) Messages by push.** A chat message that arrives by push
+(through [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm))
+becomes a communication notification inside that package's Notification Service Extension,
+with the chat add-on registered: see *Add-ons in the extension* in its README.
 
 On iOS (and macOS), a group message shows the **group's** picture with the sender's name, like
 WhatsApp, as long as the group has more than one member besides the user (`participants`
@@ -324,12 +281,10 @@ same keys to **both** `macos/Runner/DebugProfile.entitlements` and
 **3. Declare the `INSendMessageIntent` activity type** in `macos/Runner/Info.plist`,
 exactly as on iOS (step 3 above).
 
-**4. (Push only) Enable push.** Follow the macOS setup of `awesome_notifications_fcm`:
-the **Push Notifications** capability (in both entitlements files, `com.apple.developer.aps-environment`)
-and `macos/Runner/GoogleService-Info.plist` added to the Runner target. While the app
-runs, a chat push shows as a communication notification, once. macOS has no Notification
-Service Extension support in this package yet: with the app closed, the push shows its
-alert as plain text.
+**4. (Push only) Messages by push.** Set up push on macOS as
+[`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) describes.
+While the app runs, a chat push shows as a communication notification, once. With the app
+closed, the push shows its alert as plain text.
 
 The group's picture works as on iOS (see the note at the end of [Configuring
 iOS](#-configuring-ios-required)).
@@ -500,9 +455,9 @@ With `awesome_notifications_fcm` installed, a push carries the same conversation
 `createNotification`, as JSON strings in the FCM `data` block: `content` (the
 notification, with the `Messaging` or `MessagingGroup` layout) and `conversation` (the
 `NotificationConversation`, with the [model's keys](#-model-reference)). Android needs
-nothing else, even with the app killed; iOS needs the
-[Notification Service Extension](#-configuring-ios-required) (step 4); macOS builds it
-while the app runs ([Configuring macOS](#-configuring-macos-required), step 4).
+nothing else, even with the app killed; iOS needs the chat add-on in the FCM package's
+extension ([Configuring iOS](#-configuring-ios-required), step 4); macOS builds it while
+the app runs ([Configuring macOS](#-configuring-macos-required), step 4).
 
 An FCM v1 message to a group:
 
@@ -639,23 +594,8 @@ outside that section.
 Call `addReply` after handling the typed text.
 
 **iOS: a push shows the alert's text as it is, not as a communication notification**
-The extension didn't run or didn't recognize the push: check `"mutable-content": 1` and an
-`alert` in `aps`, that the **NotificationService** extension is embedded in Runner, and
-that its `Info.plist` declares `INSendMessageIntent`. On the iOS Simulator,
-`xcrun simctl push` never runs the extension: test with a real push (FCM / APNs).
-
-**Xcode, extension target: "Entitlement com.apple.developer.usernotifications.communication
-not found and could not be included in profile"**
-Remove the Communication Notifications capability (and its entitlements file) from the
-**NotificationService** target: it belongs to the Runner target only.
-
-**Xcode: "Embedded binary is not signed with the same certificate as the parent app"**
-The extension's **Team** differs from Runner's. Select the same Team in both targets.
-
-**FCM answers `401 Invalid APNs credential` (`THIRD_PARTY_AUTH_ERROR`)**
-Firebase has no APNs key, or a key from another team. Upload the APNs authentication key
-(`.p8`) of the team that signs the app in **Project settings → Cloud Messaging**, with its
-Key ID and Team ID.
+See *Troubleshooting the extension* in the README of
+[`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm).
 
 <br>
 

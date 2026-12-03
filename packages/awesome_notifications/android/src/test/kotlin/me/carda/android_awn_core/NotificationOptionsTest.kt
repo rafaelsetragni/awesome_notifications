@@ -180,6 +180,72 @@ class NotificationOptionsTest {
         assertSame(notification.contentIntent, notification.fullScreenIntent)
     }
 
+    private fun pushModel(id: Int = 1) = mapOf(
+        Definitions.NOTIFICATION_CONTENT to mapOf(
+            Definitions.NOTIFICATION_ID to id,
+            Definitions.NOTIFICATION_CHANNEL_KEY to "ch",
+            Definitions.NOTIFICATION_TITLE to "Title"
+        ),
+        NotificationBuilder.PUSH_EXTRAS to mapOf(
+            "google.message_id" to "0:42%abc",
+            "from" to "sender",
+            Definitions.NOTIFICATION_JSON to "not this one",
+            Notification.EXTRA_TITLE to "not this title",
+            "number" to 7
+        )
+    )
+
+    @Test fun thePushKeysAreInTheNotificationAndInTheTapIntent() {
+        channel()
+        val notification = builder.createNotificationContent(context, pushModel())!!
+        assertEquals("0:42%abc", notification.extras.getString("google.message_id"))
+        assertEquals("sender", notification.extras.getString("from"))
+        assertFalse(notification.extras.containsKey("number"))
+        val tap = shadowOf(notification.contentIntent).savedIntent
+        assertEquals("0:42%abc", tap.getStringExtra("google.message_id"))
+        assertEquals("sender", tap.getStringExtra("from"))
+        assertFalse(tap.hasExtra("number"))
+    }
+
+    @Test fun theCoresKeysWinOverThePushKeys() {
+        channel()
+        val notification = builder.createNotificationContent(context, pushModel())!!
+        assertEquals("Title", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        val tap = shadowOf(notification.contentIntent).savedIntent
+        assertTrue(tap.getStringExtra(Definitions.NOTIFICATION_JSON)!!.startsWith("{"))
+        assertEquals(Definitions.SELECT_NOTIFICATION, tap.action)
+    }
+
+    @Test fun thePushKeysAreNotInTheSerializedModel() {
+        channel()
+        val notification = builder.createNotificationContent(context, pushModel())!!
+        val stored = builder.notificationModel(shadowOf(notification.contentIntent).savedIntent)!!
+        assertFalse(stored.containsKey(NotificationBuilder.PUSH_EXTRAS))
+        val dismiss = builder.notificationModel(shadowOf(notification.deleteIntent).savedIntent)!!
+        assertFalse(dismiss.containsKey(NotificationBuilder.PUSH_EXTRAS))
+        // Nor in the model the build hands back for the events.
+        val outcome = builder.build(context, pushModel(2)) as BuildOutcome.Post
+        assertFalse(outcome.model.containsKey(NotificationBuilder.PUSH_EXTRAS))
+        assertEquals("0:42%abc", outcome.notification.extras.getString("google.message_id"))
+    }
+
+    @Test fun aHiddenPushKeepsNoPushKeysInItsModel() {
+        channel()
+        val untitled = pushModel() + (Definitions.NOTIFICATION_CONTENT to mapOf(
+            Definitions.NOTIFICATION_ID to 3, Definitions.NOTIFICATION_CHANNEL_KEY to "ch"))
+        val hidden = builder.build(context, untitled) as BuildOutcome.Hidden
+        assertFalse(hidden.model.containsKey(NotificationBuilder.PUSH_EXTRAS))
+    }
+
+    @Test fun withoutPushKeysNothingIsAdded() {
+        channel()
+        val plain = build()
+        assertFalse(plain.extras.containsKey("google.message_id"))
+        assertFalse(plain.extras.containsKey("from"))
+        val tap = shadowOf(plain.contentIntent).savedIntent
+        assertEquals(setOf(Definitions.NOTIFICATION_JSON), tap.extras!!.keySet())
+    }
+
     @Test fun noFullScreenIntentUnlessTrue() {
         channel()
         assertNull(build().fullScreenIntent)
