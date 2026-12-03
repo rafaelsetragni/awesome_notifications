@@ -33,10 +33,18 @@ final class FcmRemoteModelProvider: RemoteModelProvider {
         guard parser.isDisplayable(userInfo) else { return nil }
         // An extension never knows the app's state: as 0.12, the push was
         // received with the app considered killed.
-        return parser.buildAwesomeMap(
+        var model = parser.buildAwesomeMap(
             notificationId: Self.notificationId(userInfo),
             userInfo: userInfo,
             lifeCycle: .terminated)
+        // Idempotency: iOS shows a push whatever the extension does (dropping
+        // one needs the filtering entitlement), but a repeated one emits no
+        // event again.
+        if FcmIdempotency.isDuplicate(
+            FcmIdempotency.key(of: userInfo), scope: FcmIdempotency.extensionScope) {
+            model[AwesomeServiceExtension.repeatedPushKey] = true
+        }
+        return model
     }
 
     /// The content's id, or one derived from the time (like the plugin does).

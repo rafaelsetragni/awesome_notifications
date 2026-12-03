@@ -20,20 +20,26 @@ import 'package:flutter/widgets.dart';
 ///  * handling silent (data-only) messages in the background/terminated app,
 ///  * subscribing to topics and managing the token.
 ///
-/// Push is available where Firebase Cloud Messaging is (Android, iOS, macOS).
-/// Elsewhere (for now Windows, Linux and web) every method answers "unavailable"
-/// (`false` / an empty token) instead of throwing, so the same app code runs on
-/// every platform; check [isPlatformSupported] to adapt the UI.
+/// Push is available where Firebase Cloud Messaging is (Android, iOS, macOS
+/// and the web). On Windows and Linux, where Firebase doesn't deliver pushes,
+/// every method answers "unavailable" (`false` / an empty token) instead of
+/// throwing, so the same app code runs on every platform; check
+/// [isPlatformSupported] to adapt the UI.
 class AwesomeNotificationsFcm {
   static bool _isInitialized = false;
   static bool get isInitialized => _isInitialized;
 
   /// Whether push through Firebase Cloud Messaging exists on this platform.
   static bool get isPlatformSupported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS);
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  /// Internal: platform implementations only. Not part of the public API.
+  ///
+  /// Set by a platform implementation that doesn't use the channel (web).
+  static FcmPlatformBridge? bridge;
 
   PushTokenHandler? _tokenFcmHandler;
   PushTokenHandler? _tokenNativeHandler;
@@ -55,14 +61,29 @@ class AwesomeNotificationsFcm {
   /// [onFcmSilentDataHandle] handles silent (data-only) pushes — it must be a
   /// top-level or static function so it can be resolved from a background isolate.
   /// [onNativeTokenHandle] optionally receives the raw native (APNs) token.
+  /// [webVapidKey] is the web push certificate's public key of the Firebase
+  /// project (Project settings → Cloud Messaging → Web configuration); the
+  /// web needs it, the other platforms ignore it.
   /// [debug] enables verbose native logging.
   Future<bool> initialize({
     required PushTokenHandler onFcmTokenHandle,
     required FcmSilentDataHandler onFcmSilentDataHandle,
     PushTokenHandler? onNativeTokenHandle,
+    String? webVapidKey,
     bool debug = false,
   }) async {
     WidgetsFlutterBinding.ensureInitialized();
+
+    final bridge = AwesomeNotificationsFcm.bridge;
+    if (bridge != null) {
+      // The web: no background isolate, the handlers run in the page.
+      _tokenFcmHandler = onFcmTokenHandle;
+      return _isInitialized = await bridge.initialize(
+        vapidKey: webVapidKey,
+        onToken: onFcmTokenHandle,
+        onSilentData: onFcmSilentDataHandle,
+      );
+    }
 
     if (!isPlatformSupported) {
       debugPrint('Awesome Notifications FCM: push is not available on '
@@ -148,34 +169,46 @@ class AwesomeNotificationsFcm {
   }
 
   /// Whether Firebase is fully available (configured) on the device.
-  Future<bool> get isFirebaseAvailable async =>
-      isPlatformSupported &&
-      (await _channel.invokeMethod<bool>(CHANNEL_METHOD_IS_FCM_AVAILABLE) ??
-          false);
+  Future<bool> get isFirebaseAvailable async {
+    if (!isPlatformSupported) return false;
+    final bridge = AwesomeNotificationsFcm.bridge;
+    if (bridge != null) return bridge.isFirebaseAvailable();
+    return await _channel.invokeMethod<bool>(CHANNEL_METHOD_IS_FCM_AVAILABLE) ??
+        false;
+  }
 
   /// Requests the current Firebase Cloud Messaging registration token.
   Future<String> requestFirebaseAppToken() async {
     if (!isPlatformSupported) return '';
+    final bridge = AwesomeNotificationsFcm.bridge;
+    if (bridge != null) return bridge.token();
     return await _channel.invokeMethod<String>(CHANNEL_METHOD_GET_FCM_TOKEN) ??
         '';
   }
 
-  /// Subscribes the device to an FCM [topic].
+  /// Subscribes the device to an FCM [topic]. Not on the web: Firebase's web
+  /// SDK has no topics (your server subscribes the token instead).
   Future<bool> subscribeToTopic(String topic) async =>
       isPlatformSupported &&
+      AwesomeNotificationsFcm.bridge == null &&
       (await _channel.invokeMethod<bool>(
               CHANNEL_METHOD_SUBSCRIBE_TOPIC, {NOTIFICATION_TOPIC: topic}) ??
           false);
 
-  /// Unsubscribes the device from an FCM [topic].
+  /// Unsubscribes the device from an FCM [topic] (not on the web).
   Future<bool> unsubscribeToTopic(String topic) async =>
       isPlatformSupported &&
+      AwesomeNotificationsFcm.bridge == null &&
       (await _channel.invokeMethod<bool>(
               CHANNEL_METHOD_UNSUBSCRIBE_TOPIC, {NOTIFICATION_TOPIC: topic}) ??
           false);
 
   /// Deletes the current registration token, forcing a new one to be issued.
-  Future<bool> deleteToken() async =>
-      isPlatformSupported &&
-      (await _channel.invokeMethod<bool>(CHANNEL_METHOD_DELETE_TOKEN) ?? false);
+  Future<bool> deleteToken() async {
+    if (!isPlatformSupported) return false;
+    final bridge = AwesomeNotificationsFcm.bridge;
+    if (bridge != null) return bridge.deleteToken();
+    return await _channel.invokeMethod<bool>(CHANNEL_METHOD_DELETE_TOKEN) ??
+        false;
+  }
 }

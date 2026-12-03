@@ -14,13 +14,26 @@ import 'package:flutter_test/flutter_test.dart';
 
 class FakeWebApi implements WebNotificationApi {
   @override
+  bool get hasActions => false;
+  @override
+  String get pageUrl => 'https://app.example/';
+  @override
+  Future<void> prepare(String serviceWorkerUrl) async {}
+  @override
+  Future<List<Map<String, dynamic>>> shownModels() async => const [];
+  @override
+  WebNotificationEvent? takeLaunchEvent() => null;
+  @override
+  set onEvent(void Function(WebNotificationEvent event)? handler) {}
+  @override
   String? permission = 'granted';
   final List<WebNotificationOptions> shown = [];
   final Map<String, String> storage = {};
 
   @override
   bool show(String tag, WebNotificationOptions options,
-      {required void Function() onClick, required void Function() onClose}) {
+      {required void Function(String buttonKey) onClick,
+      required void Function() onClose}) {
     shown.add(options);
     return true;
   }

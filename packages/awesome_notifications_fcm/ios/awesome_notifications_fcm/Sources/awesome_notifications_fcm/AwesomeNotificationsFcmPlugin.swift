@@ -105,6 +105,13 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
         var info: [String: Any] = [:]
         for (key, value) in userInfo { info["\(key)"] = value }
 
+        // Idempotency: a push already received creates nothing and emits no
+        // event again.
+        if FcmIdempotency.isDuplicate(FcmIdempotency.key(of: info), scope: FcmIdempotency.appScope) {
+            completionHandler(.noData)
+            return true
+        }
+
         let lifeCycle = currentLifeCycle()
         if parser.isDisplayable(info) {
             let notificationId = generateId(info)

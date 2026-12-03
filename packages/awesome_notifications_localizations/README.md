@@ -40,19 +40,21 @@ summary, large icon, big picture and action button labels — all from a single
 
 Every package of the family, and where each one runs:
 
-| Package | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| `awesome_notifications_localizations` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| `awesome_notifications_localizations` (this package) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | ⏳ | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ yes · ❌ no · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned
 
 <br>
 
@@ -237,10 +239,10 @@ field it provides.
 | Feature                                            | Android | iOS | macOS | Windows | Linux | Web |
 | -------------------------------------------------- | :-----: | :-: | :---: | :-----: | :---: | :-: |
 | Translated title / body / summary / images         |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
-| Translated action button labels                    |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | ⏳  |
+| Translated action button labels                    |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
 | `titleLocKey` / `bodyLocKey` from string resources |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ yes · ❌ no · 🧪 preview (implemented, still being validated) · ⏳ planned
 
 On macOS, add the strings to `macos/Runner/<language>.lproj/Localizable.strings`
 just like on iOS. On Windows, Linux and Web, the strings come from the JSON assets
@@ -248,8 +250,8 @@ described in [Localization keys](#-localization-keys).
 
 On Web, the language is kept by the browser (each browser profile has its own),
 and the default is the browser's language. The browser shows the title, the body
-and the images; it has no place for the summary, and the action buttons, whose
-labels are translated as well, don't appear yet.
+and the images, with the translated button labels; it has no place for the
+summary.
 
 Where Android and iOS behave differently (a missing key, several
 arguments), macOS follows iOS, and Windows, Linux and Web follow Android.

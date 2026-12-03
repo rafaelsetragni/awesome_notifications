@@ -34,9 +34,15 @@ class AwnFcmService : FirebaseMessagingService() {
             super.handleIntent(intent)
             return
         }
-        // Only FCM's own id: a sender's data key (e.g. `message_id`) is no id.
-        if (alreadyReceived(intent.getStringExtra(EXTRA_MESSAGE_ID))) return
         val extras = intent.extras ?: return
+        // Idempotency: a push already received creates nothing and emits no
+        // event again. The key is the payload's, else FCM's own message id (a
+        // sender's data key such as `message_id` is no id).
+        val key = FcmIdempotency.keyOf(
+            intent.getStringExtra(FcmIdempotency.PAYLOAD_KEY),
+            intent.getStringExtra(EXTRA_MESSAGE_ID)
+        )
+        if (FcmIdempotency.isDuplicate(this, key)) return
         onMessageReceived(RemoteMessage(extras))
     }
 
@@ -83,18 +89,6 @@ class AwnFcmService : FirebaseMessagingService() {
         private const val EXTRA_MESSAGE_TYPE = "message_type"
         private const val MESSAGE_TYPE_GCM = "gcm"
         private const val EXTRA_MESSAGE_ID = "google.message_id"
-
-        /** The last message ids received: FCM may deliver one twice. */
-        private val recentIds = ArrayDeque<String>()
-
-        @Synchronized
-        internal fun alreadyReceived(messageId: String?): Boolean {
-            if (messageId.isNullOrEmpty()) return false
-            if (recentIds.contains(messageId)) return true
-            if (recentIds.size >= 10) recentIds.removeFirst()
-            recentIds.addLast(messageId)
-            return false
-        }
     }
 
     /** Derives a stable notification id from the FCM message id, else random. */

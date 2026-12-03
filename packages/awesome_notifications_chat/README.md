@@ -52,19 +52,21 @@ Android conversations, direct and in a group, with an inline reply (right).*
 
 Every package of the family, and where each one runs:
 
-| Package | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| `awesome_notifications_chat` (this package) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | ⏳ | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| `awesome_notifications_chat` (this package) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
+✅ yes · ❌ no · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned
 
 <br>
 
@@ -95,17 +97,17 @@ Every package of the family, and where each one runs:
 
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Sender name and text | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Sender avatar | ✅ (Android 9+) | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| Sender name and text | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| Sender avatar | ✅ (Android 9+) | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | System conversation | ✅ Conversations section (Android 11+) | ✅ communication notification | ✅ communication notification | ❌ | ❌ | ❌ |
-| History in one notification | ✅ (last 25 messages) | ❌ (one notification per message, grouped by conversation) | ❌ (grouped by conversation) | ⏳ | ⏳ | ⏳ |
-| Group name | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Group picture | ✅ (conversation shortcut icon) | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Reply from the notification | ✅ | ✅ | ✅ | ⏳ | ⏳ | ❌ |
-| Messages by push (`awesome_notifications_fcm`) | ✅ | ✅ (Notification Service Extension) | ✅ while the app runs; plain text when closed | ❌ | ❌ | ⏳ |
+| History in one notification | ✅ (last 25 messages) | ❌ (one notification per message, grouped by conversation) | ❌ (grouped by conversation) | 🧪 (while the app runs) | 🧪 (while the app runs) | 🧪 (while the page is open) |
+| Group name | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| Group picture | ✅ (conversation shortcut icon) | ✅ | ✅ | 🧪 (with your own messages) | 🧪 (with your own messages) | 🧪 (with your own messages) |
+| Reply from the notification | ✅ | ✅ | ✅ | 🧪 | 🧪 (servers with inline reply, such as KDE Plasma) | ❌ |
+| Messages by push (`awesome_notifications_fcm`) | ✅ | ✅ (Notification Service Extension) | ✅ while the app runs; plain text when closed | ❌ | ❌ | 🧪 with a page of the app visible; plain text otherwise |
 | Bubbles | ⏳ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not possible on this platform
+✅ yes · ❌ no · 🧪 preview (implemented, still being validated) · ⏳ planned
 
 - **iOS and macOS: communication notifications are mandatory.** Every message of this
   package is a communication notification. There is no fallback to a plain
@@ -115,6 +117,14 @@ Every package of the family, and where each one runs:
   sender avatars need Android 9 and the Conversations section Android 11.
 - Use `AwesomeNotificationsChat().capabilities()` to adapt your UI to what the current
   platform can do (history, reply, avatar, system conversation).
+- **Windows, Linux and the Web** have no conversations of their own: the package shows
+  the conversation in a regular notification. The title is the group's name or the other
+  person's, the body the messages (with each sender's name in a group, or when you
+  replied), and the large icon the other person's round avatar (in a group, the
+  sender's, or the group picture with your own messages). Your own `title`, `body`,
+  `largeIcon` and `payload` keys win. The history lives in memory: it starts again
+  when the app restarts (Web: when the page reloads) and when the notification is
+  dismissed or opened, as on Android.
 
 <br>
 <br>
@@ -461,7 +471,10 @@ static Future<void> onActionReceivedMethod(ReceivedAction action) async {
 
 On Android, `addReply` adds the reply to the conversation and stops the "sending"
 indicator; skip it and Android keeps showing that indicator. On iOS and macOS it does
-nothing (the system never shows the user's own messages).
+nothing (the system never shows the user's own messages). On Windows and Linux the
+notification leaves the screen with the reply, so the reply shows with the
+conversation's next message. The Web has no reply box: the browser's notification
+can't take typed text.
 
 `conversationIdOf` reads the `conversationId` the package adds to the notification's
 `payload` (unless you set that key yourself).

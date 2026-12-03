@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications/src/web/web_notifications_engine.dart';
 import 'package:flutter/services.dart';
@@ -6,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 class ShownNotification {
   ShownNotification(this.options, this.onClick, this.onClose);
   final WebNotificationOptions options;
-  final void Function() onClick;
+  final void Function(String buttonKey) onClick;
   final void Function() onClose;
 }
 
@@ -23,6 +25,33 @@ class FakeWebApi implements WebNotificationApi {
   final List<String> closed = [];
   final List<int> badges = [];
   final Map<String, String> storage = {};
+  @override
+  bool hasActions = false;
+  String? preparedWith;
+  List<Map<String, dynamic>> stillShown = [];
+  WebNotificationEvent? launch;
+  void Function(WebNotificationEvent event)? eventHandler;
+
+  @override
+  Future<void> prepare(String serviceWorkerUrl) async =>
+      preparedWith = serviceWorkerUrl;
+
+  @override
+  String get pageUrl => 'https://app.example/#/home';
+
+  @override
+  Future<List<Map<String, dynamic>>> shownModels() async => stillShown;
+
+  @override
+  WebNotificationEvent? takeLaunchEvent() {
+    final event = launch;
+    launch = null;
+    return event;
+  }
+
+  @override
+  set onEvent(void Function(WebNotificationEvent event)? handler) =>
+      eventHandler = handler;
 
   @override
   Future<String?> requestPermission() async {
@@ -33,7 +62,8 @@ class FakeWebApi implements WebNotificationApi {
 
   @override
   bool show(String tag, WebNotificationOptions options,
-      {required void Function() onClick, required void Function() onClose}) {
+      {required void Function(String buttonKey) onClick,
+      required void Function() onClose}) {
     if (refuse) return false;
     shown[tag] = ShownNotification(options, onClick, onClose);
     return true;
@@ -62,7 +92,8 @@ class FakeWebApi implements WebNotificationApi {
       value == null ? storage.remove(key) : storage[key] = value;
 
   /// The user clicks the body of the notification of [id].
-  void click(int id) => shown[WebNotificationsEngine.tagOf(id)]!.onClick();
+  void click(int id, [String buttonKey = '']) =>
+      shown[WebNotificationsEngine.tagOf(id)]!.onClick(buttonKey);
 
   /// The user closes the notification of [id].
   void userClose(int id) =>
@@ -550,6 +581,246 @@ void main() {
       expect(engine.badge, 0);
       expect(api.storage, isEmpty);
       expect(api.badges, [3, 0]);
+    });
+  });
+
+  group('service worker', () {
+    Map<String, dynamic> withButtons(List<Object> buttons,
+            [Map<String, dynamic> content = const {}]) =>
+        {...model(content), NOTIFICATION_BUTTONS: buttons};
+
+    Map<String, dynamic> button(String key,
+            {String? type, bool? auto, bool? text, bool? enabled}) =>
+        {
+          NOTIFICATION_BUTTON_KEY: key,
+          NOTIFICATION_BUTTON_LABEL: '<b>$key</b>',
+          if (type != null) NOTIFICATION_ACTION_TYPE: type,
+          if (auto != null) NOTIFICATION_AUTO_DISMISSIBLE: auto,
+          if (text != null) NOTIFICATION_REQUIRE_INPUT_TEXT: text,
+          if (enabled != null) NOTIFICATION_ENABLED: enabled,
+        };
+
+    test('start registers it and takes back the notifications on screen',
+        () async {
+      api.stillShown = [
+        model({NOTIFICATION_ID: 4}),
+        {NOTIFICATION_CONTENT: <String, dynamic>{}},
+      ];
+      await engine.start('assets/sw.js');
+      expect(api.preparedWith, 'assets/sw.js');
+      expect(engine.activeIds, [4]);
+      engine.remove();
+      expect(api.closed, ['awn.4']);
+    });
+
+    test('the buttons it can show, and what it keeps', () async {
+      api.hasActions = true;
+      await engine.present(withButtons([
+        button('OPEN'),
+        button('LATER', type: ActionType.SilentAction.name),
+        button('PIN', type: ActionType.KeepOnTop.name),
+        button('STAY', type: ActionType.SilentAction.name, auto: false),
+        button('NO', type: ActionType.DismissAction.name),
+        button('REPLY', text: true),
+        button('OFF', enabled: false),
+        {NOTIFICATION_BUTTON_LABEL: 'no key'},
+        'not a button',
+      ], {
+        NOTIFICATION_AUTO_DISMISSIBLE: false,
+      }));
+      final options = api.shown['awn.1']!.options;
+      expect([for (final action in options.actions) action.key],
+          ['OPEN', 'LATER', 'PIN', 'STAY', 'NO']);
+      expect(options.actions.first.label, 'OPEN');
+      expect(options.data!['appUrl'], 'https://app.example/#/home');
+      expect(options.data!['focus'], ['', 'OPEN']);
+      expect(options.data!['keep'], ['', 'PIN', 'STAY']);
+      expect(
+          (options.data!['model'] as Map)[NOTIFICATION_BUTTONS], hasLength(9));
+    });
+
+    test('without it, no buttons', () async {
+      await engine.present(withButtons([button('OPEN')]));
+      expect(api.shown['awn.1']!.options.actions, isEmpty);
+      expect(engine.optionsOf({}, null).data, isNull);
+    });
+
+    test('a click on a button reports it, with its action type', () async {
+      api.hasActions = true;
+      await engine.present(withButtons([
+        button('PIN', type: ActionType.KeepOnTop.name),
+        button('LATER', type: ActionType.SilentAction.name),
+      ]));
+      api.click(1, 'PIN');
+      await pumpEventQueue();
+      expect(actions.single.buttonKeyPressed, 'PIN');
+      expect(actions.single.actionType, ActionType.KeepOnTop);
+      expect(engine.isActive(1), isTrue);
+      expect(api.focused, 0);
+
+      api.click(1, 'LATER');
+      await pumpEventQueue();
+      expect(actions.last.buttonKeyPressed, 'LATER');
+      expect(actions.last.actionType, ActionType.SilentAction);
+      expect(engine.isActive(1), isFalse);
+      expect(api.closed, ['awn.1']);
+    });
+
+    test('a DismissAction button is a dismissal', () async {
+      api.hasActions = true;
+      await engine.present(
+          withButtons([button('NO', type: ActionType.DismissAction.name)]));
+      api.click(1, 'NO');
+      await pumpEventQueue();
+      expect(actions, isEmpty);
+      expect(dismissed.single.id, 1);
+      expect(engine.isActive(1), isFalse);
+    });
+
+    test('the events of a notification shown before a reload', () async {
+      await engine.start('sw.js');
+      final shownBefore = withButtons([button('OPEN')], {NOTIFICATION_ID: 9});
+      api.eventHandler!(WebNotificationEvent(
+          isClick: true, tag: 'awn.9', buttonKey: 'OPEN', model: shownBefore));
+      await pumpEventQueue();
+      expect(actions.single.id, 9);
+      expect(actions.single.buttonKeyPressed, 'OPEN');
+      expect(actions.single.title, 'Title');
+
+      api.eventHandler!(WebNotificationEvent(
+          isClick: false, tag: 'awn.9', model: model({NOTIFICATION_ID: 9})));
+      await pumpEventQueue();
+      expect(dismissed.single.id, 9);
+
+      // Not ours, or without its model: nothing.
+      api.eventHandler!(const WebNotificationEvent(isClick: true, tag: 'x.1'));
+      api.eventHandler!(
+          const WebNotificationEvent(isClick: true, tag: 'awn.2'));
+      await pumpEventQueue();
+      expect(actions, hasLength(1));
+      expect(WebNotificationsEngine.idOf('awn.12'), 12);
+      expect(WebNotificationsEngine.idOf('awn.x'), isNull);
+    });
+
+    group('launch', () {
+      test('the click that opened the app, once, as Terminated', () async {
+        api.launch = WebNotificationEvent(
+            isClick: true,
+            tag: 'awn.3',
+            buttonKey: 'OPEN',
+            model: withButtons([button('OPEN')], {NOTIFICATION_ID: 3}));
+        await engine.start('sw.js');
+        final action = engine.takeLaunchAction()!;
+        expect(action.id, 3);
+        expect(action.buttonKeyPressed, 'OPEN');
+        expect(action.actionLifeCycle, NotificationLifeCycle.Terminated);
+
+        await engine.deliverLaunchAction();
+        await engine.deliverLaunchAction();
+        expect(actions, [action]);
+        // Taken after it was delivered: still answered.
+        expect(engine.takeLaunchAction(remove: true), same(action));
+      });
+
+      test('removed from the action events before the listener', () async {
+        api.launch = WebNotificationEvent(
+            isClick: true, tag: 'awn.3', model: model({NOTIFICATION_ID: 3}));
+        await engine.start('sw.js');
+        expect(engine.takeLaunchAction(remove: true)!.buttonKeyPressed, '');
+        await engine.deliverLaunchAction();
+        expect(actions, isEmpty);
+      });
+
+      test('needs the action listener', () async {
+        api.launch = WebNotificationEvent(
+            isClick: true, tag: 'awn.3', model: model({NOTIFICATION_ID: 3}));
+        await engine.start('sw.js');
+        engine.actionHandler = null;
+        await engine.deliverLaunchAction();
+        engine.actionHandler = (a) async => actions.add(a);
+        await engine.deliverLaunchAction();
+        expect(actions, hasLength(1));
+      });
+
+      test('nothing for a closing, a dismissal or a model without id',
+          () async {
+        for (final launch in [
+          WebNotificationEvent(
+              isClick: false, tag: 'awn.3', model: model({NOTIFICATION_ID: 3})),
+          WebNotificationEvent(
+              isClick: true,
+              tag: 'awn.3',
+              model: model({
+                NOTIFICATION_ID: 3,
+                NOTIFICATION_ACTION_TYPE: ActionType.DismissAction.name,
+              })),
+          const WebNotificationEvent(isClick: true, tag: 'awn.3'),
+          WebNotificationEvent(
+              isClick: true,
+              tag: 'awn.3',
+              model: model({NOTIFICATION_ID: 'x'})),
+        ]) {
+          final fresh = WebNotificationsEngine(FakeWebApi()..launch = launch,
+              assetUrl: (key) => key);
+          await fresh.start('sw.js');
+          expect(fresh.takeLaunchAction(), isNull);
+        }
+        await engine.start('sw.js');
+        expect(engine.takeLaunchAction(), isNull);
+        await engine.deliverLaunchAction();
+        expect(actions, isEmpty);
+      });
+    });
+  });
+
+  group('launch address', () {
+    String launch(Object message) =>
+        Uri.encodeQueryComponent(jsonEncode(message));
+    final click = {
+      'awn': 'click',
+      'tag': 'awn.2',
+      'action': 'OPEN',
+      'model': model({NOTIFICATION_ID: 2}),
+    };
+
+    test('the click the service worker opened the page with', () {
+      final event = WebLaunch.eventOf(
+          'https://a.b/app/?x=1&awn_launch=${launch(click)}#/home')!;
+      expect(event.isClick, isTrue);
+      expect(event.tag, 'awn.2');
+      expect(event.buttonKey, 'OPEN');
+      expect((event.model![NOTIFICATION_CONTENT] as Map)[NOTIFICATION_ID], 2);
+      final body = WebLaunch.eventOf('https://a.b/?awn_launch=${launch({
+            'awn': 'click',
+            'tag': 'awn.2'
+          })}')!;
+      expect(body.buttonKey, '');
+      expect(body.model, isNull);
+    });
+
+    test('nothing without a valid click', () {
+      for (final href in [
+        'https://a.b/',
+        'https://a.b/?awn_launch=not-json',
+        'https://a.b/?awn_launch=${launch([1])}',
+        'https://a.b/?awn_launch=${launch({'awn': 'close', 'tag': 'awn.2'})}',
+        'https://a.b/?awn_launch=${launch({'awn': 'click'})}',
+        'http://[',
+      ]) {
+        expect(WebLaunch.eventOf(href), isNull, reason: href);
+      }
+    });
+
+    test('the page address without it', () {
+      expect(
+          WebLaunch.withoutLaunch(
+              'https://a.b/app/?x=1&awn_launch=${launch(click)}#/home'),
+          'https://a.b/app/?x=1#/home');
+      expect(WebLaunch.withoutLaunch('https://a.b:8080/?awn_launch=1'),
+          'https://a.b:8080/');
+      expect(
+          WebLaunch.withoutLaunch('https://a.b/?y=2#f'), 'https://a.b/?y=2#f');
+      expect(WebLaunch.withoutLaunch('http://['), 'http://[');
     });
   });
 }

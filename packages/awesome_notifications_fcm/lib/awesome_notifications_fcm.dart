@@ -5,6 +5,7 @@ import 'package:awesome_notifications_fcm/src/models/fcm_silent_data.dart';
 export 'src/awesome_notifications_fcm_core.dart';
 export 'src/models/fcm_silent_data.dart';
 export 'src/exceptions/exceptions.dart';
+export 'src/web/fcm_platform_bridge.dart';
 
 /// Callback that receives a new FCM (or native APNs) registration token.
 typedef PushTokenHandler = Future<void> Function(String token);

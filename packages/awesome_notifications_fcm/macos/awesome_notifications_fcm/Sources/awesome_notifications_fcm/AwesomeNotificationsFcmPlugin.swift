@@ -163,6 +163,13 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin, MessagingDe
     private func didReceiveRemoteNotification(_ userInfo: [String: Any]) {
         Messaging.messaging().appDidReceiveMessage(userInfo)
 
+        // Idempotency: a push already received creates nothing and emits no
+        // event again (its raw copy, if macOS showed one, is removed).
+        if FcmIdempotency.isDuplicate(FcmIdempotency.key(of: userInfo), scope: FcmIdempotency.appScope) {
+            if parser.isDisplayable(userInfo) { removeRawCopy(of: userInfo) }
+            return
+        }
+
         let lifeCycle = currentLifeCycle()
         if parser.isDisplayable(userInfo) {
             let model = parser.buildAwesomeMap(

@@ -37,3 +37,6 @@ flutter:
         pluginClass: AwesomeNotificationsChatPlugin
       windows:
         pluginClass: AwesomeNotificationsChatPluginCApi
+      web:
+        pluginClass: AwesomeNotificationsChatWeb
+        fileName: awesome_notifications_chat_web.dart

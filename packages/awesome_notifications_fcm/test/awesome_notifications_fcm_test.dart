@@ -87,7 +87,7 @@ void main() {
     });
   });
 
-  group('platforms without push yet (Windows, Linux)', () {
+  group('platforms without Firebase push (Windows, Linux)', () {
     for (final platform in [
       TargetPlatform.windows,
       TargetPlatform.linux,

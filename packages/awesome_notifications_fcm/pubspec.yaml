@@ -26,6 +26,8 @@ dependencies:
   # Firebase must be initialized by the host app; we depend on it so the native
   # side can query FirebaseApp availability and the app shares one Firebase.
   firebase_core: ^5.2.0
+  # The web: registers Firebase Messaging, which firebase_core loads.
+  firebase_core_web: ^4.2.0
 
 dev_dependencies:
   flutter_test:
@@ -43,3 +45,6 @@ flutter:
         pluginClass: AwesomeNotificationsFcmPlugin
       macos:
         pluginClass: AwesomeNotificationsFcmPlugin
+      web:
+        pluginClass: AwesomeNotificationsFcmWeb
+        fileName: awesome_notifications_fcm_web.dart

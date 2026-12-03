@@ -47,9 +47,15 @@ jobs:
           cmake --build build/awn_localizations_tests
           ctest --test-dir build/awn_localizations_tests --output-on-failure
 
+      - name: Desktop chat unit tests
+        run: |
+          cmake -S packages/awesome_notifications_chat/desktop/awn_chat/tests -B build/awn_chat_tests
+          cmake --build build/awn_chat_tests
+          ctest --test-dir build/awn_chat_tests --output-on-failure
+
       - name: Build the examples (Linux)
         run: |
-          for package in awesome_notifications awesome_notifications_schedules awesome_notifications_localizations; do
+          for package in awesome_notifications awesome_notifications_schedules awesome_notifications_localizations awesome_notifications_chat awesome_notifications_unifiedpush; do
             (cd packages/$package/example && flutter pub get && flutter build linux --debug)
           done
 

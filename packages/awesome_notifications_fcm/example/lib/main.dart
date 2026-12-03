@@ -1,6 +1,7 @@
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
@@ -34,9 +35,36 @@ Future<void> onSilentDataReceived(FcmSilentData silentData) async {
       'Silent data: ${silentData.data} (source: ${silentData.createdSource})');
 }
 
+/// The web app of your Firebase project (Project settings → Your apps → Web),
+/// given when running: `flutter run -d web-server --dart-define=...` (see the
+/// README). The other platforms read their config files.
+const String _webApiKey = String.fromEnvironment('FIREBASE_WEB_API_KEY');
+const String _webAppId = String.fromEnvironment('FIREBASE_WEB_APP_ID');
+const String _webSenderId = String.fromEnvironment('FIREBASE_WEB_SENDER_ID');
+const String _webProjectId = String.fromEnvironment('FIREBASE_WEB_PROJECT_ID');
+
+/// The web push certificate's public key (Project settings → Cloud
+/// Messaging → Web configuration).
+const String _webVapidKey = String.fromEnvironment('FIREBASE_WEB_VAPID_KEY');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp(
+      options: kIsWeb
+          ? const FirebaseOptions(
+              apiKey: _webApiKey,
+              appId: _webAppId,
+              messagingSenderId: _webSenderId,
+              projectId: _webProjectId,
+            )
+          : null,
+    );
+  } catch (error) {
+    // Firebase isn't configured for this platform: the app still runs, and
+    // the token shows it.
+    debugPrint('Firebase not initialized: $error');
+  }
 
   await AwesomeNotifications().initialize(
     // The status bar icon: a white glyph on transparent (Android draws only
@@ -56,6 +84,7 @@ Future<void> main() async {
     onFcmTokenHandle: onFcmTokenReceived,
     onNativeTokenHandle: onNativeTokenReceived,
     onFcmSilentDataHandle: onSilentDataReceived,
+    webVapidKey: _webVapidKey.isEmpty ? null : _webVapidKey,
     debug: true,
   );
 

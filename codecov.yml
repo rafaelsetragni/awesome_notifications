@@ -42,6 +42,12 @@ flags:
   awesome_notifications_fcm:
     paths:
       - packages/awesome_notifications_fcm/
+  awesome_notifications_wns:
+    paths:
+      - packages/awesome_notifications_wns/
+  awesome_notifications_unifiedpush:
+    paths:
+      - packages/awesome_notifications_unifiedpush/
   awesome_notifications_chat:
     paths:
       - packages/awesome_notifications_chat/

@@ -1,3 +1,9 @@
+## 1.0.0-dev.10
+
+* Idempotency: a push already received (the payload's `idempotencyKey`, else Firebase's message id) creates no notification and emits no event again, on Android, iOS, macOS and the web; the last 100 keys are kept across restarts. On iOS a repeated push the Notification Service Extension builds still shows, without its events.
+* Web support (preview): the Firebase token, displayed pushes (through the core while a page of the app is visible, by the service worker otherwise) and silent data while a page is open. Pass the web push key to `initialize(webVapidKey: ...)`; the pushes arrive in the core's service worker, with nothing else to set up.
+* Windows and Linux: marked as not possible, since Firebase Cloud Messaging doesn't deliver pushes to desktop apps. The calls keep answering "unavailable".
+
 ## 1.0.0-dev.9
 
 * Android: upgrading the package without `flutter clean` could leave classes out of the app, in debug and in release (a missing class at run time, or an app that doesn't compile), because of Kotlin's incremental compilation. Each package now compiles again when its version changes. An app that is already missing classes is fixed by upgrading to this version, or by `flutter clean`.

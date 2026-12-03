@@ -1,0 +1,29 @@
+name: awesome_notifications_unifiedpush
+description: "Linux push notifications for awesome_notifications through UnifiedPush: the user's distributor, encrypted Web Push messages."
+repository: https://github.com/rafaelsetragni/awesome_notifications
+homepage: https://discord.awesome-notifications.carda.me/
+version: 1.0.0-dev.10
+# Resolved as part of the awesome_notifications monorepo (Dart pub workspace).
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  awesome_notifications: ^1.0.0-dev.9
+  # The Web Push encryption (RFC 8291): P-256, HKDF and AES-128-GCM, in Dart.
+  pointycastle: ^4.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      linux:
+        pluginClass: AwesomeNotificationsUnifiedpushPlugin

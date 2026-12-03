@@ -1,3 +1,10 @@
+## 1.0.0-dev.10
+
+* README: two new sections, "Push Notifications on Every Platform" (the push packages in one app: which one runs where, the same payload and events, what not to combine) and "Idempotency of Pushes" (the `idempotencyKey`, what a repeated push skips, its limits).
+* iOS: a push its provider marks as already received is shown by the Notification Service Extension without its created and displayed events again (idempotency of `awesome_notifications_fcm`). Web: the service worker drops a repeated push.
+* Web: the notifications are shown by a service worker the plugin registers by itself. They have action buttons, their clicks reach the app after a reload, and a click that brings the app opens it when its tab was closed, as the launch action (`getInitialNotificationAction`). Without a secure page (`https` or `localhost`) the page notifications are used, as before.
+* Web: `getInitialNotificationAction` answers the click that opened the app.
+
 ## 1.0.0-dev.9
 
 * Android: upgrading the package without `flutter clean` could leave classes out of the app, in debug and in release (a missing class at run time, or an app that doesn't compile), because of Kotlin's incremental compilation. Each package now compiles again when its version changes. An app that is already missing classes is fixed by upgrading to this version, or by `flutter clean`.

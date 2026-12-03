@@ -14,6 +14,8 @@ APPS = {
   'awesome_notifications_calls':         ('calls',         'Awesome Calls'),
   'awesome_notifications_live_activities': ('live_activities', 'Awesome Live'),
   'awesome_notifications_foreground_service': ('foreground_service', 'Awesome Service'),
+  'awesome_notifications_wns': ('wns', 'Awesome WNS'),
+  'awesome_notifications_unifiedpush': ('unifiedpush', 'Awesome UnifiedPush'),
 }
 TOP = '#%02X%02X%02X' % mk.TOP; BOTTOM = '#%02X%02X%02X' % mk.BOTTOM
 

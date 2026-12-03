@@ -13,6 +13,8 @@ final class FcmServiceExtensionTests: XCTestCase {
         NotificationBuilderRegistry.shared.clearForTest()
         AwesomeServiceExtension.resetAddOnsForTest()
         CriticalAlertUtils.setCache(false)
+        FcmIdempotency.forgetAll(scope: FcmIdempotency.extensionScope)
+        _ = LostEventsManager.shared.takeAll()
     }
 
     override func tearDown() {
@@ -62,5 +64,37 @@ final class FcmServiceExtensionTests: XCTestCase {
         }
         // A non-numeric flattened id also falls back to the time.
         XCTAssertNotNil(id(provider.model(from: request(["content.id": "abc", "content.title": "Hi"]))))
+    }
+
+    func testARepeatedPushIsShownWithNoEventsAgain() {
+        RemoteModelProviderRegistry.shared.register(FcmRemoteModelProvider())
+        let push = request([
+            "gcm.message_id": "1234",
+            "content": "{\"id\":21,\"channelKey\":\"push\",\"title\":\"Once\"}",
+        ])
+        XCTAssertEqual(AwesomeServiceExtension.render(push).title, "Once")
+        XCTAssertEqual(LostEventsManager.shared.takeAll().map(\.eventType),
+                       [Definitions.EVENT_NOTIFICATION_CREATED, Definitions.EVENT_NOTIFICATION_DISPLAYED])
+
+        // iOS shows it again (only the filtering entitlement could drop it),
+        // but nothing is told twice.
+        XCTAssertEqual(AwesomeServiceExtension.render(push).title, "Once")
+        XCTAssertTrue(LostEventsManager.shared.takeAll().isEmpty)
+
+        // The sender's key wins over the message id.
+        let keyed = request([
+            "gcm.message_id": "5678",
+            "idempotencyKey": "order-7",
+            "content": "{\"id\":22,\"channelKey\":\"push\",\"title\":\"Order\"}",
+        ])
+        _ = AwesomeServiceExtension.render(keyed)
+        XCTAssertEqual(LostEventsManager.shared.takeAll().count, 2)
+        let resent = request([
+            "gcm.message_id": "9999",
+            "idempotencyKey": "order-7",
+            "content": "{\"id\":22,\"channelKey\":\"push\",\"title\":\"Order\"}",
+        ])
+        _ = AwesomeServiceExtension.render(resent)
+        XCTAssertTrue(LostEventsManager.shared.takeAll().isEmpty)
     }
 }

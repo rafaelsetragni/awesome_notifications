@@ -1,14 +1,13 @@
 #include "include/awesome_notifications_chat/awesome_notifications_chat_plugin.h"
 
 #include <flutter_linux/flutter_linux.h>
-#include <gtk/gtk.h>
-#include <sys/utsname.h>
+#include <gio/gio.h>
 
 #include <cstring>
 
-#include "awesome_notifications_chat_plugin_private.h"
+#include "awn_chat/chat.h"
 
-#define AWESOME_NOTIFICATIONS_CHAT_PLUGIN(obj) \
+#define AWESOME_NOTIFICATIONS_CHAT_PLUGIN(obj)                                     \
   (G_TYPE_CHECK_INSTANCE_CAST((obj), awesome_notifications_chat_plugin_get_type(), \
                               AwesomeNotificationsChatPlugin))
 
@@ -16,61 +15,49 @@ struct _AwesomeNotificationsChatPlugin {
   GObject parent_instance;
 };
 
-G_DEFINE_TYPE(AwesomeNotificationsChatPlugin, awesome_notifications_chat_plugin, g_object_get_type())
+G_DEFINE_TYPE(AwesomeNotificationsChatPlugin, awesome_notifications_chat_plugin,
+              g_object_get_type())
 
-// Called when a method call is received from Flutter.
-static void awesome_notifications_chat_plugin_handle_method_call(
-    AwesomeNotificationsChatPlugin* self,
-    FlMethodCall* method_call) {
-  g_autoptr(FlMethodResponse) response = nullptr;
-
-  const gchar* method = fl_method_call_get_name(method_call);
-
-  if (strcmp(method, "getPlatformVersion") == 0) {
-    response = get_platform_version();
-  } else {
-    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
-  }
-
-  fl_method_call_respond(method_call, response, nullptr);
-}
-
-FlMethodResponse* get_platform_version() {
-  struct utsname uname_data = {};
-  uname(&uname_data);
-  g_autofree gchar *version = g_strdup_printf("Linux %s", uname_data.version);
-  g_autoptr(FlValue) result = fl_value_new_string(version);
-  return FL_METHOD_RESPONSE(fl_method_success_response_new(result));
-}
-
-static void awesome_notifications_chat_plugin_dispose(GObject* object) {
-  G_OBJECT_CLASS(awesome_notifications_chat_plugin_parent_class)->dispose(object);
-}
-
-static void awesome_notifications_chat_plugin_class_init(AwesomeNotificationsChatPluginClass* klass) {
-  G_OBJECT_CLASS(klass)->dispose = awesome_notifications_chat_plugin_dispose;
-}
+static void awesome_notifications_chat_plugin_class_init(
+    AwesomeNotificationsChatPluginClass* klass) {}
 
 static void awesome_notifications_chat_plugin_init(AwesomeNotificationsChatPlugin* self) {}
 
-static void method_call_cb(FlMethodChannel* channel, FlMethodCall* method_call,
-                           gpointer user_data) {
-  AwesomeNotificationsChatPlugin* plugin = AWESOME_NOTIFICATIONS_CHAT_PLUGIN(user_data);
-  awesome_notifications_chat_plugin_handle_method_call(plugin, method_call);
+namespace {
+
+/// Whether the notification server takes typed replies ("inline-reply" in its
+/// GetCapabilities, as KDE Plasma's); false when there is no server.
+bool ServerTakesReplies() {
+  GError* error = nullptr;
+  GDBusConnection* bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &error);
+  if (bus == nullptr) {
+    g_clear_error(&error);
+    return false;
+  }
+  GVariant* reply = g_dbus_connection_call_sync(
+      bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+      "org.freedesktop.Notifications", "GetCapabilities", nullptr, G_VARIANT_TYPE("(as)"),
+      G_DBUS_CALL_FLAGS_NONE, 1000, nullptr, &error);
+  g_object_unref(bus);
+  if (reply == nullptr) {
+    g_clear_error(&error);
+    return false;
+  }
+  bool inlineReply = false;
+  GVariantIter* capabilities = nullptr;
+  const gchar* capability = nullptr;
+  g_variant_get(reply, "(as)", &capabilities);
+  while (g_variant_iter_next(capabilities, "&s", &capability)) {
+    if (std::strcmp(capability, "inline-reply") == 0) inlineReply = true;
+  }
+  g_variant_iter_free(capabilities);
+  g_variant_unref(reply);
+  return inlineReply;
 }
 
+}  // namespace
+
 void awesome_notifications_chat_plugin_register_with_registrar(FlPluginRegistrar* registrar) {
-  AwesomeNotificationsChatPlugin* plugin = AWESOME_NOTIFICATIONS_CHAT_PLUGIN(
-      g_object_new(awesome_notifications_chat_plugin_get_type(), nullptr));
-
-  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
-  g_autoptr(FlMethodChannel) channel =
-      fl_method_channel_new(fl_plugin_registrar_get_messenger(registrar),
-                            "awesome_notifications_chat",
-                            FL_METHOD_CODEC(codec));
-  fl_method_channel_set_method_call_handler(channel, method_call_cb,
-                                            g_object_ref(plugin),
-                                            g_object_unref);
-
-  g_object_unref(plugin);
+  // Conversations as freedesktop notifications; the core draws them.
+  awn_chat::RegisterChat(awn::AwesomeNotifications::shared(), ServerTakesReplies);
 }

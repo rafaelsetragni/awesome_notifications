@@ -61,6 +61,10 @@ flutter:
         pluginClass: AwesomeNotificationsWeb
         fileName: awesome_notifications_web.dart
 
+  # The service worker of the web notifications (registered by the plugin).
+  assets:
+    - web/awesome_notifications_sw.js
+
   # To add assets to your plugin package, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
