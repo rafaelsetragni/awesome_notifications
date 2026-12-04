@@ -45,6 +45,12 @@ jobs:
           cmake --build build/awn_localizations_tests --config Debug
           ctest --test-dir build/awn_localizations_tests -C Debug --output-on-failure
 
+      - name: Desktop chat unit tests
+        run: |
+          cmake -S packages/awesome_notifications_chat/desktop/awn_chat/tests -B build/awn_chat_tests
+          cmake --build build/awn_chat_tests --config Debug
+          ctest --test-dir build/awn_chat_tests -C Debug --output-on-failure
+
       # Each example is built through a short drive letter mapped to the repo (subst): MSVC is limited
       # to 260-character paths, and the runner's checkout path plus the long
       # plugin names (.plugin_symlinks, build/plugins/<name>/<name>.dir) exceed it.
@@ -67,5 +73,27 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           subst Y: "$PWD"
           Set-Location Y:\packages\awesome_notifications_localizations\example
+          flutter pub get
+          flutter build windows --debug
+
+      - name: Build chat example (Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          subst Z: "$PWD"
+          Set-Location Z:\packages\awesome_notifications_chat\example
+          flutter pub get
+          flutter build windows --debug
+
+      # Downloads the Windows App SDK from nuget.org and generates its C++/WinRT
+      # projection at configure time.
+      - name: Build WNS example (Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          subst W: "$PWD"
+          Set-Location W:\packages\awesome_notifications_wns\example
           flutter pub get
           flutter build windows --debug

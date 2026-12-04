@@ -1,3 +1,15 @@
+## 1.0.0-dev.10
+
+* Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.
+* README: restructured for the 1.0.0 packages. It covers the core only and points to the package of each feature (schedules, translations, push…), whose README has its setup and details.
+* iOS: a push its provider marks as already received is shown by the Notification Service Extension without its created and displayed events again (idempotency of `awesome_notifications_fcm`). Web: the service worker drops a repeated push.
+* Web: the notifications are shown by a service worker the plugin registers by itself. They have action buttons, their clicks reach the app after a reload, and a click that brings the app opens it when its tab was closed, as the launch action (`getInitialNotificationAction`). Without a secure page (`https` or `localhost`) the page notifications are used, as before.
+* Web: `getInitialNotificationAction` answers the click that opened the app.
+* iOS and macOS: the notification delegate another plugin (or the app) had set keeps receiving the notifications that aren't this plugin's, and also sees the taps on the pushes this plugin shows. This plugin still decides how its own notifications are presented, and reports their events as before.
+* Push add-ons can keep a push's own keys in the notification shown: in its `userInfo` on iOS and macOS, and on Android in its extras and in the intent its tap opens. The app and other push plugins can then recognize the push. The core's own keys always win, and these keys aren't part of the notification's events.
+* Android: `ResourceImage` (and `ReceivedNotification.largeIconImage` / `bigPictureImage` with a `resource://` image) loads the image again. `getDrawableData` failed on any reference with the `resource://` prefix.
+* iOS and macOS: CocoaPods support. CocoaPods trunk no longer accepts new pods, so the `IosAwnCore` pod ships inside this package: with CocoaPods, add `pod 'IosAwnCore', :path => ...` to the app's `Podfile` (see the iOS and macOS setup). Swift Package Manager needs nothing.
+
 ## 1.0.0-dev.9
 
 * Android: upgrading the package without `flutter clean` could leave classes out of the app, in debug and in release (a missing class at run time, or an app that doesn't compile), because of Kotlin's incremental compilation. Each package now compiles again when its version changes. An app that is already missing classes is fixed by upgrading to this version, or by `flutter clean`.

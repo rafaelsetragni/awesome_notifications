@@ -131,6 +131,53 @@ let package = Package(
             name: "FcmLogicTests",
             dependencies: ["FcmLogic"],
             path: "native/apple/Tests/FcmLogicTests"
+        ),
+        // The push add-ons built on each vendor's official plugin. Their
+        // extension targets that link the vendor's SDK (OneSignal, Airship)
+        // are left out: those binaries are iOS-only.
+        .target(
+            name: "OneSignalLogic",
+            dependencies: ["IosAwnCore"],
+            path: "packages/awesome_notifications_onesignal/ios/awesome_notifications_onesignal/Sources/awesome_notifications_onesignal",
+            exclude: ["AwesomeNotificationsOnesignalPlugin.swift", "PrivacyInfo.xcprivacy"]
+        ),
+        .testTarget(
+            name: "OneSignalLogicTests",
+            dependencies: ["OneSignalLogic"],
+            path: "packages/awesome_notifications_onesignal/ios/Tests/OneSignalLogicTests"
+        ),
+        .target(
+            name: "BrazeLogic",
+            dependencies: ["IosAwnCore"],
+            path: "packages/awesome_notifications_braze/ios/awesome_notifications_braze/Sources/awesome_notifications_braze",
+            exclude: ["AwesomeNotificationsBrazePlugin.swift", "PrivacyInfo.xcprivacy"]
+        ),
+        .target(
+            name: "AwesomeNotificationsBrazeExtension",
+            dependencies: ["IosAwnCore"],
+            path: "packages/awesome_notifications_braze/ios/awesome_notifications_braze/Sources/AwesomeNotificationsBrazeExtension",
+            exclude: ["PrivacyInfo.xcprivacy"]
+        ),
+        .testTarget(
+            name: "BrazeLogicTests",
+            dependencies: ["BrazeLogic", "IosAwnCore"],
+            path: "packages/awesome_notifications_braze/ios/awesome_notifications_braze/Tests/BrazeLogicTests"
+        ),
+        .testTarget(
+            name: "BrazeExtensionTests",
+            dependencies: ["AwesomeNotificationsBrazeExtension", "IosAwnCore"],
+            path: "packages/awesome_notifications_braze/ios/awesome_notifications_braze/Tests/BrazeExtensionTests"
+        ),
+        .target(
+            name: "AwesomeNotificationsAirshipLogic",
+            dependencies: ["IosAwnCore"],
+            path: "packages/awesome_notifications_airship/ios/awesome_notifications_airship/Sources/AwesomeNotificationsAirshipLogic",
+            exclude: ["PrivacyInfo.xcprivacy"]
+        ),
+        .testTarget(
+            name: "AirshipLogicTests",
+            dependencies: ["AwesomeNotificationsAirshipLogic", "IosAwnCore"],
+            path: "packages/awesome_notifications_airship/ios/Tests/AirshipLogicTests"
         )
     ]
 )

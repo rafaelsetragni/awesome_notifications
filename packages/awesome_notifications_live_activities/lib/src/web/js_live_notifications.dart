@@ -74,7 +74,7 @@ class JsLiveNotifications implements LiveNotificationApi {
       'tag': tag,
       'renotify': renotify,
       'requireInteraction': requireInteraction,
-      if (icon != null) 'icon': icon,
+      'icon': ?icon,
     }.jsify();
     final _Notification notification;
     try {

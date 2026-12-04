@@ -23,8 +23,7 @@ class ResourceImage extends ImageProvider<ResourceImage> {
   ///
   /// The arguments must not be null.
   const ResourceImage(this.drawablePath,
-      {this.scale = 1.0, AwesomeNotifications? awesomeNotifications})
-      : _awesomeNotifications = awesomeNotifications;
+      {this.scale = 1.0, this._awesomeNotifications});
 
   final String drawablePath;
   final AwesomeNotifications? _awesomeNotifications;

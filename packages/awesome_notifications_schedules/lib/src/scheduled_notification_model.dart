@@ -19,8 +19,8 @@ class ScheduledNotificationModel extends NotificationModel {
   ScheduledNotificationModel({
     super.content,
     super.actionButtons,
-    NotificationSchedule? schedule,
-  }) : _schedule = schedule;
+    this._schedule,
+  });
 
   /// Imports data from a serializable object.
   @override

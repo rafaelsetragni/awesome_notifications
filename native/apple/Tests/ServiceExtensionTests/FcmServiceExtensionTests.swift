@@ -13,6 +13,8 @@ final class FcmServiceExtensionTests: XCTestCase {
         NotificationBuilderRegistry.shared.clearForTest()
         AwesomeServiceExtension.resetAddOnsForTest()
         CriticalAlertUtils.setCache(false)
+        FcmIdempotency.forgetAll(scope: FcmIdempotency.extensionScope)
+        _ = LostEventsManager.shared.takeAll()
     }
 
     override func tearDown() {
@@ -41,6 +43,8 @@ final class FcmServiceExtensionTests: XCTestCase {
         ])) { delivered.append($0) }
         waitUntil("rendered") { delivered.count == 1 }
         XCTAssertEqual(delivered[0].title, "From the server")
+        XCTAssertNotNil(delivered[0].userInfo[Definitions.NOTIFICATION_JSON])
+        XCTAssertNotNil(delivered[0].userInfo["content"], "the push's own keys are kept")
         // registerAddOns registered the FCM provider.
         XCTAssertNotNil(RemoteModelProviderRegistry.shared.model(from: request(["content.title": "x"])))
     }
@@ -62,5 +66,37 @@ final class FcmServiceExtensionTests: XCTestCase {
         }
         // A non-numeric flattened id also falls back to the time.
         XCTAssertNotNil(id(provider.model(from: request(["content.id": "abc", "content.title": "Hi"]))))
+    }
+
+    func testARepeatedPushIsShownWithNoEventsAgain() {
+        RemoteModelProviderRegistry.shared.register(FcmRemoteModelProvider())
+        let push = request([
+            "gcm.message_id": "1234",
+            "content": "{\"id\":21,\"channelKey\":\"push\",\"title\":\"Once\"}",
+        ])
+        XCTAssertEqual(AwesomeServiceExtension.render(push).title, "Once")
+        XCTAssertEqual(LostEventsManager.shared.takeAll().map(\.eventType),
+                       [Definitions.EVENT_NOTIFICATION_CREATED, Definitions.EVENT_NOTIFICATION_DISPLAYED])
+
+        // iOS shows it again (only the filtering entitlement could drop it),
+        // but nothing is told twice.
+        XCTAssertEqual(AwesomeServiceExtension.render(push).title, "Once")
+        XCTAssertTrue(LostEventsManager.shared.takeAll().isEmpty)
+
+        // The sender's key wins over the message id.
+        let keyed = request([
+            "gcm.message_id": "5678",
+            "idempotencyKey": "order-7",
+            "content": "{\"id\":22,\"channelKey\":\"push\",\"title\":\"Order\"}",
+        ])
+        _ = AwesomeServiceExtension.render(keyed)
+        XCTAssertEqual(LostEventsManager.shared.takeAll().count, 2)
+        let resent = request([
+            "gcm.message_id": "9999",
+            "idempotencyKey": "order-7",
+            "content": "{\"id\":22,\"channelKey\":\"push\",\"title\":\"Order\"}",
+        ])
+        _ = AwesomeServiceExtension.render(resent)
+        XCTAssertTrue(LostEventsManager.shared.takeAll().isEmpty)
     }
 }

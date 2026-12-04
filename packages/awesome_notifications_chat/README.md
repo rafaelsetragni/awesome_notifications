@@ -12,14 +12,8 @@
 ![codecov badge](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_chat)
 
 Chat notifications for [awesome_notifications](https://pub.dev/packages/awesome_notifications):
-Android **conversations** and iOS / macOS **communication notifications**, from one
-shared Person model.
-
-Show messages the way messaging apps do: with the sender's photo and name, the
-group's name, the history of the conversation and a reply typed right in the
-notification. You describe the people of a conversation once, in Dart, and the
-package turns them into an `androidx.core.app.Person` on Android and an `INPerson`
-on iOS and macOS.
+show messages the way messaging apps do, with the sender's photo and name, the group's
+name, the conversation's history and a reply typed right in the notification.
 
 ![Ana's message on the iOS lock screen, in the app and as Android conversations](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-chat.jpg)
 
@@ -30,42 +24,21 @@ Android conversations, direct and in a group, with an inline reply (right).*
 
 ### **Key Features:**
 
-* **Android conversations:** `MessagingStyle` with each sender's name and avatar, a
-  conversation shortcut that puts the notification in the **Conversations** section
-  (Android 11+), and the history of the conversation in one notification.
-* **iOS / macOS communication notifications:** the sender's photo replaces the app
-  icon, with the sender and group names; the messages of a conversation are grouped
-  together in Notification Center.
-* **Reply from the notification:** the typed text reaches your app, and Android adds
-  it to the conversation.
-* **One-to-one and group conversations**, with the `Messaging` and
-  `MessagingGroup` layouts.
-* **Messages by push** with `awesome_notifications_fcm`: Android builds them even with
-  the app killed, iOS through a Notification Service Extension, macOS while the app
-  runs.
-* **The same Person model everywhere**, validated before it reaches the platform.
+* **Android conversations**, in the Conversations section of Android 11+.
+* **iOS / macOS communication notifications**, with the sender's photo instead of the app icon.
+* **Reply from the notification.**
+* **One-to-one and group conversations.**
+* **Messages by push** with `awesome_notifications_fcm`.
+* **One Person model** for every platform.
 
 <br>
 <br>
 
 # 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
-| Package | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| `awesome_notifications_chat` (this package) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
-
+<br>
 <br>
 
 # 📙 Table of Contents
@@ -76,7 +49,6 @@ Every package of the family, and where each one runs:
   - [🤖 Configuring Android](#-configuring-android)
   - [🍎 Configuring iOS (required)](#-configuring-ios-required)
   - [🖥 Configuring macOS (required)](#-configuring-macos-required)
-  - [✅ Checking the setup](#-checking-the-setup)
 - [📨 Sending chat messages](#-sending-chat-messages)
   - [People](#people)
   - [A one-to-one conversation](#a-one-to-one-conversation)
@@ -95,26 +67,29 @@ Every package of the family, and where each one runs:
 
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Sender name and text | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Sender avatar | ✅ (Android 9+) | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| Sender name and text | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| Sender avatar | ✅ (Android 9+) | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
 | System conversation | ✅ Conversations section (Android 11+) | ✅ communication notification | ✅ communication notification | ❌ | ❌ | ❌ |
-| History in one notification | ✅ (last 25 messages) | ❌ (one notification per message, grouped by conversation) | ❌ (grouped by conversation) | ⏳ | ⏳ | ⏳ |
-| Group name | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Group picture | ✅ (conversation shortcut icon) | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Reply from the notification | ✅ | ✅ | ✅ | ⏳ | ⏳ | ❌ |
-| Messages by push (`awesome_notifications_fcm`) | ✅ | ✅ (Notification Service Extension) | ✅ while the app runs; plain text when closed | ❌ | ❌ | ⏳ |
+| History in one notification | ✅ (last 25 messages) | ❌ (one notification per message, grouped by conversation) | ❌ (grouped by conversation) | 🧪 (while the app runs) | 🧪 (while the app runs) | 🧪 (while the page is open) |
+| Group name | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| Group picture | ✅ (conversation shortcut icon) | ✅ | ✅ | 🧪 (with your own messages) | 🧪 (with your own messages) | 🧪 (with your own messages) |
+| Reply from the notification | ✅ | ✅ | ✅ | 🧪 | 🧪 (servers with inline reply, such as KDE Plasma) | ❌ |
+| Messages by push (`awesome_notifications_fcm`) | ✅ | ✅ (Notification Service Extension) | ✅ while the app runs; plain text when closed | ❌ | ❌ | 🧪 with a page of the app visible; plain text otherwise |
 | Bubbles | ⏳ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
-✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
-- **iOS and macOS: communication notifications are mandatory.** Every message of this
-  package is a communication notification. There is no fallback to a plain
-  notification: when the app is not set up for them, creating the notification fails
-  with an error. Follow the setup below before sending the first message.
-- **Minimum versions:** iOS 15 and macOS 12. Android: the core's minimum (API 24);
-  sender avatars need Android 9 and the Conversations section Android 11.
-- Use `AwesomeNotificationsChat().capabilities()` to adapt your UI to what the current
-  platform can do (history, reply, avatar, system conversation).
+- **iOS and macOS: communication notifications are mandatory.** There is no fallback to
+  a plain notification: without the [iOS](#-configuring-ios-required) /
+  [macOS](#-configuring-macos-required) setup, creating the message fails with an error.
+- **Minimum versions:** iOS 15, macOS 12, and the core's Android minimum (API 24).
+- **Windows, Linux and the Web** have no conversations of their own: the conversation
+  shows in a regular notification (title: the group's or the other person's name; body:
+  the messages; large icon: the other person's round avatar, or in a group the sender's,
+  or the group picture with your own messages). Your own `title`, `body`, `largeIcon` and
+  `payload` keys win. The history lives in memory: it starts again when the app
+  restarts (Web: when the page reloads) and when the notification is dismissed or opened.
+- `AwesomeNotificationsChat().capabilities()` tells what the current platform can do.
 
 <br>
 <br>
@@ -125,9 +100,9 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9       # the core
-  awesome_notifications_chat: ^1.0.0-dev.9  # this package (same version line as the core)
-  awesome_notifications_fcm: ^1.0.0-dev.9   # only to receive messages by push
+  awesome_notifications: ^1.0.0-dev.10       # the core
+  awesome_notifications_chat: ^1.0.0-dev.10  # this package (same version line as the core)
+  awesome_notifications_fcm: ^1.0.0-dev.10   # only to receive messages by push
 ```
 
 2. Get the packages:
@@ -136,27 +111,19 @@ dependencies:
 flutter pub get
 ```
 
-3. Configure each platform you ship, as described below. Android needs nothing beyond
-   the core's setup; **iOS and macOS need a capability and an `Info.plist` entry**.
+3. Configure each platform you ship, as described below.
 
-> **What changes when you add this package:** it takes over the
-> `NotificationLayout.Messaging` and `NotificationLayout.MessagingGroup` layouts. From
-> then on, a notification with one of those layouts **must** carry a
+> With this package installed, every `NotificationLayout.Messaging` and
+> `NotificationLayout.MessagingGroup` notification **must** carry a
 > `NotificationConversation` (see [Migrating from the 0.12.1 Messaging
-> layouts](#-migrating-from-the-0121-messaging-layouts)). Without this package, the core
-> keeps showing those layouts exactly as 0.12.1 did.
+> layouts](#-migrating-from-the-0121-messaging-layouts)).
 
 <br>
 
 ## 🤖 Configuring Android
 
-Nothing to add beyond the core's Android setup (minimum SDK, the
-`POST_NOTIFICATIONS` permission request on Android 13+).
-
-Recommended:
-
-1. Create a dedicated channel for chat messages with `NotificationImportance.High`,
-   so messages pop up on screen:
+Nothing to add beyond the core's setup. Recommended: a dedicated channel with
+`NotificationImportance.High`, so messages pop up on screen:
 
 ```dart
 NotificationChannel(
@@ -167,25 +134,16 @@ NotificationChannel(
 )
 ```
 
-2. Keep one notification id per conversation (see [Sending chat
-   messages](#-sending-chat-messages)): Android rebuilds the conversation's history from
-   the notification that is already on screen.
-
-How it works on Android: each message publishes (or updates) a **long-lived conversation
-shortcut** whose id is the conversation id. That shortcut is what lets Android 11+ show
-the notification in the Conversations section and let the user mark it as a priority
-conversation. When you remove a conversation for good (leaving a group, deleting a
-chat), call `removeConversation`, which also removes the shortcut. You can turn the
-shortcut off for a conversation with `shortcut: false` (the notification is then still a
-`MessagingStyle`, outside the Conversations section).
+Each conversation publishes a long-lived **conversation shortcut** (its id is the
+conversation id), which puts the notification in the Conversations section. Turn it off
+for a conversation with `shortcut: false` (the notification stays a `MessagingStyle`,
+outside that section).
 
 <br>
 
 ## 🍎 Configuring iOS (required)
 
-Communication notifications need **iOS 15** and two things in your Xcode project: the
-**Communication Notifications capability** and the **`INSendMessageIntent` user activity
-type**. Do these steps once per app:
+Do these steps once per app:
 
 **1. Raise the iOS deployment target to 15.0.**
 
@@ -211,14 +169,14 @@ Xcode creates (or updates) `ios/Runner/Runner.entitlements` with:
 <true/>
 ```
 
-With automatic signing, Xcode also enables the capability on your App ID in the Apple
-Developer portal. If you sign manually, enable **Communication Notifications** on the
-App ID (Certificates, Identifiers & Profiles → Identifiers → your app) and download a new
-provisioning profile.
+With automatic signing, Xcode also enables the capability on your App ID. If you sign
+manually, enable **Communication Notifications** on the App ID (Certificates,
+Identifiers & Profiles → Identifiers → your app) and download a new provisioning profile.
 
 **3. Declare the `INSendMessageIntent` activity type.**
 
-Add to `ios/Runner/Info.plist`, inside the top-level `<dict>`:
+Add to `ios/Runner/Info.plist`, inside the top-level `<dict>` (if the key already
+exists, just add the string to its array):
 
 ```xml
 <key>NSUserActivityTypes</key>
@@ -227,69 +185,13 @@ Add to `ios/Runner/Info.plist`, inside the top-level `<dict>`:
 </array>
 ```
 
-If the key already exists, just add the `INSendMessageIntent` string to its array.
-
-**4. (Push only) Add a Notification Service Extension.**
-
-Local messages (created by your app) work with steps 1 to 3. A message that arrives by
-push (through `awesome_notifications_fcm`) becomes a communication notification only
-inside a **Notification Service Extension**: iOS runs it before showing the push, and
-the extension rebuilds the push through the same add-ons your app uses. The extension
-products are Swift packages, so this step needs Flutter's Swift Package Manager
-support (`flutter config --enable-swift-package-manager`).
-
-1. Generate Flutter's local packages once: `flutter build ios --config-only`.
-2. In Xcode (`ios/Runner.xcworkspace`), **File → New → Target… → Notification Service
-   Extension**. Name it `NotificationService`, language **Swift**, and answer
-   **Don't Activate** when Xcode asks to activate its scheme.
-3. Select the **NotificationService** target:
-   - **General → Minimum Deployments → iOS 15.0**.
-   - **Signing & Capabilities**: the **same Team as Runner**. An extension must be signed
-     with the app's team and certificate; its bundle id is the app's plus a suffix
-     (e.g. `com.example.app.NotificationService`). Don't add the Communication
-     Notifications capability here: it belongs to the app only.
-4. Add the packages to the extension. In the **NotificationService** target, **General →
-   Frameworks and Libraries → + → Add Other… → Add Package Dependency… → Add Local…**,
-   and add these folders from `ios/Flutter/ephemeral/Packages/.packages/`:
-
-   | Folder | Product to link |
-   |---|---|
-   | `awesome_notifications` | `IosAwnCore` |
-   | `awesome_notifications_fcm` | `AwesomeNotificationsFcmExtension` |
-   | `awesome_notifications_chat` | `AwesomeNotificationsChatExtension` |
-
-5. Replace `NotificationService/NotificationService.swift` with:
-
-   ```swift
-   import AwesomeNotificationsChatExtension
-   import AwesomeNotificationsFcmExtension
-   import IosAwnCore
-
-   class NotificationService: AwesomeServiceExtension {
-       override func registerAddOns() {
-           AwesomeFcmExtension.register()
-           AwesomeChatExtension.register()
-       }
-   }
-   ```
-
-6. Declare `INSendMessageIntent` in the **extension's** `NotificationService/Info.plist`
-   too (the same `NSUserActivityTypes` block of step 3), inside the top-level `<dict>`.
-
-Push messages must carry `"mutable-content": 1` (see [Sending messages by push](#sending-messages-by-push)).
-A push the extension doesn't recognize, or one it fails to rebuild, is shown as it
-arrived.
-
-On iOS (and macOS), a group message shows the **group's** picture with the sender's name, like
-WhatsApp, as long as the group has more than one member besides the user (`participants`
-with two or more people). A "group" with a single other person reads as a one-to-one
-conversation and shows the sender's photo.
+**4. (Push only)** Register the chat add-on in the Notification Service Extension of
+[`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm): see
+*Add-ons in the extension* in its README.
 
 <br>
 
 ## 🖥 Configuring macOS (required)
-
-Communication notifications need **macOS 12**.
 
 **1. Raise the macOS deployment target to 12.0** (Runner target, **General** →
 **Minimum Deployments**, and `platform :osx, '12.0'` in `macos/Podfile` if you use
@@ -312,50 +214,24 @@ same keys to **both** `macos/Runner/DebugProfile.entitlements` and
 ```
 
 **3. Declare the `INSendMessageIntent` activity type** in `macos/Runner/Info.plist`,
-exactly as on iOS (step 3 above).
+exactly as on iOS.
 
-**4. (Push only) Enable push.** Follow the macOS setup of `awesome_notifications_fcm`:
-the **Push Notifications** capability (in both entitlements files, `com.apple.developer.aps-environment`)
-and `macos/Runner/GoogleService-Info.plist` added to the Runner target. While the app
-runs, a chat push shows as a communication notification, once. macOS has no Notification
-Service Extension support in this package yet: with the app closed, the push shows its
-alert as plain text.
-
-The group's picture works as on iOS (see the note at the end of [Configuring
-iOS](#-configuring-ios-required)).
-
-<br>
-
-## ✅ Checking the setup
-
-On iOS and macOS the package checks the setup before each message and fails the
-`createNotification` call when something is missing:
-
-```
-PlatformException(INSUFFICIENT_PERMISSIONS,
-  Communication notifications are not set up: add the Communication Notifications
-  capability and INSendMessageIntent to NSUserActivityTypes (see the package README),
-  insufficientPermissions.communicationNotifications)
-```
-
-What it can check: the `INSendMessageIntent` entry in `Info.plist` (iOS and macOS) and the
-entitlement itself (macOS). iOS doesn't let an app read its own entitlements, so on iOS a
-missing **capability** is not detected at runtime: the message then shows as a plain
-notification, with the app icon instead of the sender's photo. If you see the app icon,
-go back to step 2.
+**4. (Push only)** Set up push on macOS as
+[`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm)
+describes. While the app runs, a chat push shows as a communication notification; with
+the app closed, it shows its alert as plain text.
 
 <br>
 <br>
 
 # 📨 Sending chat messages
 
-A chat message is a regular `createNotification` from the core with:
-
-- the `Messaging` layout (one-to-one) or the `MessagingGroup` layout (group), and
-- a `NotificationConversation` in `extensions`.
-
-Each conversation should always use **the same notification id**: on Android the new
-message joins the history of the notification already on screen.
+A chat message is a regular `createNotification` with the `Messaging` (one-to-one) or
+`MessagingGroup` (group) layout and a `NotificationConversation` in `extensions`. Use
+**the same notification id** for every message of a conversation: on Android the new
+message joins the history of the notification already on screen. The content's `title`
+and `body` can stay empty: the package fills them with the sender (or group) name and
+the message text.
 
 <br>
 
@@ -397,9 +273,6 @@ await AwesomeNotifications().createNotification(
 );
 ```
 
-The content's `title` and `body` can stay empty: the package fills them with the sender
-(or group) name and the message text.
-
 <br>
 
 ## A group conversation
@@ -423,6 +296,10 @@ await AwesomeNotifications().createNotification(
   ],
 );
 ```
+
+On iOS and macOS the group's picture shows (with the sender's name) only when
+`participants` has two or more people; with a single other person, the message reads as
+one-to-one and shows the sender's photo.
 
 <br>
 
@@ -459,9 +336,13 @@ static Future<void> onActionReceivedMethod(ReceivedAction action) async {
 }
 ```
 
-On Android, `addReply` adds the reply to the conversation and stops the "sending"
-indicator; skip it and Android keeps showing that indicator. On iOS and macOS it does
-nothing (the system never shows the user's own messages).
+- **Android:** `addReply` adds the reply to the conversation and stops the "sending"
+  indicator; without it, that indicator stays.
+- **iOS and macOS:** `addReply` does nothing (the system never shows the user's own
+  messages).
+- **Windows and Linux:** the notification leaves the screen with the reply, which shows
+  with the conversation's next message.
+- **Web:** no reply box; the browser's notification can't take typed text.
 
 `conversationIdOf` reads the `conversationId` the package adds to the notification's
 `payload` (unless you set that key yourself).
@@ -476,20 +357,19 @@ await AwesomeNotificationsChat().removeConversation('family'); // also forgets t
 final onScreen = await AwesomeNotificationsChat().listActiveConversations();
 ```
 
-`removeConversation` also removes the Android conversation shortcut and the iOS donated
-interactions. Use it when the conversation is gone for good, not just read.
+Use `removeConversation` when the conversation is gone for good (leaving a group,
+deleting a chat): it also removes the Android conversation shortcut and the iOS donated
+interactions.
 
 <br>
 
 ## Sending messages by push
 
-With `awesome_notifications_fcm` installed, a push carries the same conversation as
-`createNotification`, as JSON strings in the FCM `data` block: `content` (the
-notification, with the `Messaging` or `MessagingGroup` layout) and `conversation` (the
-`NotificationConversation`, with the [model's keys](#-model-reference)). Android needs
-nothing else, even with the app killed; iOS needs the
-[Notification Service Extension](#-configuring-ios-required) (step 4); macOS builds it
-while the app runs ([Configuring macOS](#-configuring-macos-required), step 4).
+With `awesome_notifications_fcm`, a push carries the same conversation as JSON strings in
+the FCM `data` block: `content` (the notification, with the `Messaging` or
+`MessagingGroup` layout) and `conversation` (the `NotificationConversation`, with the
+[model's keys](#-model-reference)). Android builds it even with the app killed; iOS and
+macOS need step 4 of their setup.
 
 An FCM v1 message to a group:
 
@@ -514,18 +394,17 @@ An FCM v1 message to a group:
 }
 ```
 
-- **No top-level `notification` block** (as in `awesome_notifications_fcm`): on
-  Android the Firebase SDK would show it by itself, without the conversation. Android
-  builds the message from `data` alone.
-- **iOS needs `aps.alert` and `"mutable-content": 1`**: iOS runs the extension only for
+- **No top-level `notification` block:** on Android the Firebase SDK would show it by
+  itself, without the conversation.
+- **iOS needs `aps.alert` and `"mutable-content": 1`:** iOS runs the extension only for
   a push with an alert, and shows that alert as it is when the extension can't run.
-- **Put the message text in the alert's `body`, without the sender's name.** The alert
-  is the content's starting point, and a body already in the content wins over the
-  message text. iOS already shows the sender as the title and the group's name as the
-  subtitle, so "Ana: On my way" would repeat the name. The alert's `title` is replaced
-  by the sender on iOS; use the group's name (or the sender's, one-to-one) for when the
-  extension can't run.
+- **Put only the message text in the alert's `body`** (not "Ana: On my way"): a body
+  already in the content wins over the message text, and iOS already shows the sender
+  and the group's name. For the alert's `title`, use the group's name (or the sender's,
+  one-to-one): iOS replaces it with the sender, and shows it as it is when the extension
+  can't run.
 
+<br>
 <br>
 
 # 🏗 Model reference
@@ -564,20 +443,17 @@ An FCM v1 message to a group:
 | `shortcut` | bool | no (`true`) | Android: publish the conversation shortcut |
 
 Invalid models throw an `AwesomeNotificationsException` in Dart, before anything reaches
-the platform. Natively (for messages that don't come from Dart), the same rules answer
-`INVALID_ARGUMENTS`.
+the platform; messages that don't come from Dart fail with `INVALID_ARGUMENTS`.
 
 <br>
 <br>
 
 # 🔁 Migrating from the 0.12.1 Messaging layouts
 
-In 0.12.1, the `Messaging` and `MessagingGroup` layouts used the content fields: `title` was
-the sender, `body` the message, `largeIcon` the avatar and `summary` the group name, and
-Android stacked the messages of a `groupKey` in one notification.
-
-Without this package, 1.0.0 keeps exactly that behavior. With this package installed, those
-layouts require a `NotificationConversation`:
+In 0.12.1 the `Messaging` and `MessagingGroup` layouts were built from the content fields.
+Without this package they still are. With it, they require a `NotificationConversation`,
+and one without it fails with `INVALID_ARGUMENTS`, so update every place that creates
+those layouts:
 
 | 0.12.1 content field | With this package |
 |---|---|
@@ -587,10 +463,6 @@ layouts require a `NotificationConversation`:
 | `summary` (group name) | `title` of the conversation |
 | `groupKey` (the conversation) | `id` of the conversation |
 
-A `Messaging` / `MessagingGroup` notification without a conversation now fails with
-`INVALID_ARGUMENTS` instead of showing the 0.12.1 layout. Installing the package is your
-choice of the new behavior, so update every place that creates those layouts.
-
 <br>
 <br>
 
@@ -598,13 +470,21 @@ choice of the new behavior, so update every place that creates those layouts.
 
 **`INSUFFICIENT_PERMISSIONS` / `insufficientPermissions.communicationNotifications` (iOS,
 macOS)**
+
+```
+PlatformException(INSUFFICIENT_PERMISSIONS,
+  Communication notifications are not set up: add the Communication Notifications
+  capability and INSendMessageIntent to NSUserActivityTypes (see the package README),
+  insufficientPermissions.communicationNotifications)
+```
+
 The setup is incomplete: check the `NSUserActivityTypes` entry in `Info.plist` and, on
-macOS, the entitlement in both entitlements files. See [Configuring
-iOS](#-configuring-ios-required).
+macOS, the entitlement in both entitlements files.
 
 **iOS shows the app icon instead of the sender's photo**
-The Communication Notifications capability is missing or not in the provisioning profile
-(iOS can't detect it at runtime). Add it in **Signing & Capabilities** and rebuild.
+The Communication Notifications capability is missing or not in the provisioning profile.
+iOS can't detect it at runtime, so no error is raised. Add it in **Signing &
+Capabilities** and rebuild.
 
 **macOS build error: "Provisioning profile ... doesn't include the Communication
 Notifications capability" or "No Accounts"**
@@ -626,23 +506,8 @@ outside that section.
 Call `addReply` after handling the typed text.
 
 **iOS: a push shows the alert's text as it is, not as a communication notification**
-The extension didn't run or didn't recognize the push: check `"mutable-content": 1` and an
-`alert` in `aps`, that the **NotificationService** extension is embedded in Runner, and
-that its `Info.plist` declares `INSendMessageIntent`. On the iOS Simulator,
-`xcrun simctl push` never runs the extension: test with a real push (FCM / APNs).
-
-**Xcode, extension target: "Entitlement com.apple.developer.usernotifications.communication
-not found and could not be included in profile"**
-Remove the Communication Notifications capability (and its entitlements file) from the
-**NotificationService** target: it belongs to the Runner target only.
-
-**Xcode: "Embedded binary is not signed with the same certificate as the parent app"**
-The extension's **Team** differs from Runner's. Select the same Team in both targets.
-
-**FCM answers `401 Invalid APNs credential` (`THIRD_PARTY_AUTH_ERROR`)**
-Firebase has no APNs key, or a key from another team. Upload the APNs authentication key
-(`.p8`) of the team that signs the app in **Project settings → Cloud Messaging**, with its
-Key ID and Team ID.
+See *Troubleshooting the extension* in the README of
+[`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm).
 
 <br>
 

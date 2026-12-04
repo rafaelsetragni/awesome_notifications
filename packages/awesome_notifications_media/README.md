@@ -11,12 +11,12 @@
 ![Full tests workflow](https://github.com/rafaelsetragni/awesome_notifications/actions/workflows/dart.yml/badge.svg?branch=master)
 ![codecov badge](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_media)
 
-Media controls for [awesome_notifications](https://pub.dev/packages/awesome_notifications): the system's own media player for your
-app, on **Android, iOS, macOS, Windows, Linux and the Web**, from one model.
+Media controls for [awesome_notifications](https://pub.dev/packages/awesome_notifications):
+the system's own media player for your app, from one model.
 
 **The package doesn't play audio:** your player (just_audio, audioplayers, your own)
-plays; this package mirrors its state on the system controls and sends the user's
-commands back to your app.
+plays; this package shows its state on the system controls and sends the user's commands
+back to your app.
 
 ![The same player on the iOS lock screen, in the app and in the Android Quick Settings](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/30bf59533a2d324f2de0ded285511bef6ede2e98/assets/readme/awesome-notifications-media.jpg)
 
@@ -27,37 +27,20 @@ and in the Android Quick Settings (right).*
 
 ### **Key Features:**
 
-* **The system's own media controls** on every platform, with the cover art, the
-  track, the artist and a progress bar that advances by itself.
-* **Standard controls drawn by the system:** play, pause, stop, previous / next
-  track, skip back / forward by seconds, seek, fast forward and rewind.
-* **Commands where you want them:** in `onActionReceivedMethod` (Android delivers
-  them even with the app killed), in a stream, or both.
-* **Position from the model or from your player's stream**, without re-sending the
-  notification every second.
-* **One model everywhere**, validated before it reaches the platform.
+* **The system's own media controls**, with cover art and a progress bar.
+* **Play, pause, skip, seek, fast forward and rewind**, drawn by the system.
+* **Commands even with the app killed** (Android).
+* **Position kept in step** with your player, without re-sending every second.
+* **One model** for every platform.
 
 <br>
 <br>
 
 # 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
-| Package | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| `awesome_notifications_media` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
-
+<br>
 <br>
 
 # 📙 Table of Contents
@@ -76,7 +59,7 @@ Every package of the family, and where each one runs:
   - [Keeping the position in step](#keeping-the-position-in-step)
   - [Stopping](#stopping)
 - [⏳ Running in the background](#-running-in-the-background)
-- [🔍 How it works on each platform](#-how-it-works-on-each-platform)
+- [🔍 Platform notes](#-platform-notes)
 - [🏗 Model reference](#-model-reference)
 - [🩺 Troubleshooting](#-troubleshooting)
 
@@ -94,10 +77,9 @@ Every package of the family, and where each one runs:
 | Lock screen | ✅ | ✅ | ❌ | 🧪 | ❌ | ❌ |
 | Commands with the app killed | ✅ | ❌ (see [background](#-running-in-the-background)) | ❌ | ❌ | ❌ | ❌ |
 
-✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not possible on this platform
+✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
-Use `AwesomeNotificationsMedia().capabilities()` to adapt your UI to what the current
-platform shows.
+`AwesomeNotificationsMedia().capabilities()` tells what the current platform shows.
 
 <br>
 <br>
@@ -105,9 +87,8 @@ platform shows.
 # ⚠️ Breaking change from 0.12.1
 
 With this package installed, the `NotificationLayout.MediaPlayer` layout **requires** a
-`NotificationMedia` in `extensions`. A `MediaPlayer` notification without one fails with
-`INVALID_ARGUMENTS` (`arguments.invalid.notificationMedia`) instead of showing the 0.12.1
-layout. Without this package, the core keeps the 0.12.1 layout exactly as it was.
+`NotificationMedia` in `extensions`; without one it fails with `INVALID_ARGUMENTS`.
+Without this package, the core shows the 0.12.1 layout as before.
 
 | 0.12.1 content field | With this package |
 |---|---|
@@ -119,11 +100,6 @@ layout. Without this package, the core keeps the 0.12.1 layout exactly as it was
 | buttons `MEDIA_PLAY`, `MEDIA_NEXT`… with app icons | `controls: {MediaControl.play, MediaControl.skipNext, …}`, drawn by the system |
 | actions in `onActionReceivedMethod` by button key | the same handler, read with `AwesomeNotificationsMedia.commandOf` |
 
-Media models are also refused, with `INVALID_ARGUMENTS`, when they carry a
-**schedule** (`arguments.invalid.notificationMedia.schedule`) or arrive by **push**
-(`arguments.invalid.notificationMedia.push`): media controls mirror a player that is
-playing now, in the app.
-
 <br>
 <br>
 
@@ -133,8 +109,8 @@ playing now, in the app.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9        # the core
-  awesome_notifications_media: ^1.0.0-dev.9  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0-dev.10        # the core
+  awesome_notifications_media: ^1.0.0-dev.10  # this package (same version line as the core)
 ```
 
 2. Get the packages:
@@ -143,8 +119,7 @@ dependencies:
 flutter pub get
 ```
 
-3. Create a channel for the player (Android shows the media notification in it; keep it
-   quiet):
+3. Create a quiet channel for the player (Android shows the media notification in it):
 
 ```dart
 NotificationChannel(
@@ -162,9 +137,8 @@ NotificationChannel(
 ## 🤖 Configuring Android
 
 Nothing to add beyond the core's setup. To keep **playing** in the background, your
-player needs a foreground service of type `mediaPlayback` (Android 14+: the
-`FOREGROUND_SERVICE_MEDIA_PLAYBACK` permission); player packages such as audio_service
-provide it. See [Running in the background](#-running-in-the-background).
+player needs a `mediaPlayback` foreground service (see [Running in the
+background](#-running-in-the-background)).
 
 <br>
 
@@ -173,15 +147,10 @@ provide it. See [Running in the background](#-running-in-the-background).
 iOS shows Now Playing (lock screen, Control Center, Dynamic Island) only while your app
 **plays audio** with an active audio session. Do these steps once per app:
 
-**1. Enable background audio.** It is a capability declared in Xcode, not a permission:
-the user is never asked.
-
-1. Open `ios/Runner.xcworkspace`, select the **Runner** target, **Signing &
-   Capabilities**.
-2. Click **+ Capability** → **Background Modes** → check **Audio, AirPlay, and Picture
-   in Picture**.
-
-Xcode adds to `ios/Runner/Info.plist`:
+**1. Enable background audio** (a capability, not a permission: the user is never
+asked). Open `ios/Runner.xcworkspace`, select the **Runner** target, **Signing &
+Capabilities** → **+ Capability** → **Background Modes** → check **Audio, AirPlay, and
+Picture in Picture**. Xcode adds to `ios/Runner/Info.plist`:
 
 ```xml
 <key>UIBackgroundModes</key>
@@ -189,9 +158,6 @@ Xcode adds to `ios/Runner/Info.plist`:
     <string>audio</string>
 </array>
 ```
-
-Without it, iOS suspends your app a few seconds after it leaves the screen: the audio
-stops, the Now Playing card goes away and the commands never arrive.
 
 **2. Activate the audio session while playing,** with the `playback` category. Player
 packages do it (just_audio through audio_session:
@@ -205,9 +171,8 @@ packages do it (just_audio through audio_session:
 
 ## 🖥 Configuring macOS
 
-Nothing required: macOS shows Now Playing without an audio session. To load an `https`
-cover, keep `com.apple.security.network.client` in both
-`macos/Runner/DebugProfile.entitlements` and `macos/Runner/Release.entitlements`.
+Nothing required. To load an `https` cover, keep `com.apple.security.network.client` in
+both `macos/Runner/DebugProfile.entitlements` and `macos/Runner/Release.entitlements`.
 
 <br>
 
@@ -227,10 +192,10 @@ Nothing to configure.
 
 # 🎵 Showing what is playing
 
-A media player is a regular `createNotification` from the core with the `MediaPlayer`
-layout and a `NotificationMedia` in `extensions`. Send it again (same id) on every
-change of your player: play, pause, seek, next track. Between changes the system
-advances the position by itself.
+A media player is a regular `createNotification` with the `MediaPlayer` layout and a
+`NotificationMedia` in `extensions`. Send it again (same id) on every change of your
+player: play, pause, seek, next track. Between changes the system advances the position
+by itself.
 
 ```dart
 await AwesomeNotifications().createNotification(
@@ -260,8 +225,9 @@ await AwesomeNotifications().createNotification(
 );
 ```
 
-The content's `title` and `body` can stay empty: the package fills them with the
-track and the artist.
+The content's `title` and `body` can stay empty: the package fills them with the track
+and the artist. A media model can't be **scheduled** or sent by **push**
+(`INVALID_ARGUMENTS`): it mirrors a player that is playing now, in the app.
 
 <br>
 
@@ -326,19 +292,17 @@ media notification.
 
 ## Keeping the position in step
 
-Two ways, pick one per session:
+Pick one per session:
 
-- **In the model** (the default): send `position` with each change. The system advances
-  it while playing from the position, the speed and the time of the update.
-- **From your player's stream:**
+- **In the model** (the default): send `position` with each change; the system advances
+  it while playing.
+- **From your player's stream** (at most one update per second, and a seek at once):
 
 ```dart
 AwesomeNotificationsMedia().bindPosition('main-player', player.positionStream);
 // …
 AwesomeNotificationsMedia().unbindPosition('main-player');
 ```
-
-`bindPosition` sends at most one update per second, and a jump (a seek) at once.
 
 <br>
 
@@ -352,56 +316,45 @@ await AwesomeNotificationsMedia().stop('main-player');
 dismissing the media notification through the core (`cancel`, `dismiss`, `cancelAll`,
 by channel or group) ends its session the same way, playing or not.
 
-On Android 11+ the user can't swipe a media notification away (the system pins it
-while its session lives), and hiding the player in Quick Settings doesn't tell your
-app: the session ends only through `stop` or the core's cancel / dismiss. Below
-Android 11, a swipe-away ends it too.
+On Android 11+ the user can't swipe a media notification away, and hiding the player in
+Quick Settings doesn't tell your app: the session ends only through `stop` or the core's
+cancel / dismiss. Below Android 11, a swipe-away ends it too.
 
 <br>
 <br>
 
 # ⏳ Running in the background
 
-A media app must keep running while it plays: the system controls only reach a process
-that is alive, except on Android, where a command can start a killed app.
+The system controls only reach a process that is alive, except on Android, where a
+command can start a killed app.
 
 | Platform | App killed or suspended | What your app needs |
 |---|---|---|
-| Android | Commands still reach `onActionReceivedMethod`, in a background isolate | A foreground service of type `mediaPlayback` to keep playing (your player's job) |
+| Android | Commands still reach `onActionReceivedMethod`, in a background isolate | A foreground service of type `mediaPlayback` to keep playing (Android 14+: the `FOREGROUND_SERVICE_MEDIA_PLAYBACK` permission); player packages such as audio_service provide it |
 | iOS | Without background audio, iOS suspends the app: audio stops, Now Playing goes away, commands never arrive. A force-quit app is never relaunched for a command | The **Audio** background mode and an active `playback` audio session ([setup](#-configuring-ios-required)) |
 | macOS | Runs while open; once quit, Now Playing is removed | Nothing |
 | Windows, Linux | Commands reach only a running app | Nothing |
 | Web | Commands reach only an open page that plays media | A media element playing |
 
-On **Android 13+**, when the system kills your app's process the media player
-disappears from the shade and Quick Settings (its session died with the process), even
-though the notification record remains; it comes back when your app posts again.
+On **Android 13+**, when the system kills your app's process the player disappears from
+the shade and Quick Settings (even though the notification record remains); it comes
+back when your app posts again.
 
 <br>
 <br>
 
-# 🔍 How it works on each platform
+# 🔍 Platform notes
 
-The same model and the same rules everywhere; what differs is what each system can
-show.
-
-- **Events:** a media notification fires the core's created and displayed events on
-  every platform, like any other notification, so your listeners see it as usual.
-- **Where it shows:** Android posts a real media notification; iOS, macOS, Windows,
-  Linux and the Web show the system's media controls instead and post no notification.
+- **Where it shows:** Android posts a real media notification; the other platforms show
+  their media controls and post no notification. The core's created and displayed events
+  fire everywhere, as for any notification.
 - **Sessions:** Android keeps one system session per `sessionId`. The other platforms
-  have one media player per app: the session updated last owns it, and stopping it
-  clears it.
-- **Refused models** (`INVALID_ARGUMENTS`):
-
-| Detailed code | When |
-|---|---|
-| `arguments.invalid.notificationMedia` | `MediaPlayer` layout without a `NotificationMedia` |
-| `arguments.invalid.notificationMedia.layout` | a `NotificationMedia` with another layout |
-| `arguments.invalid.notificationMedia.schedule` | a media model with a schedule |
-| `arguments.invalid.notificationMedia.push` | a media model that came by push |
-
-- **Playback state** (`NotificationPlayState`) as each system knows it:
+  have one media player per app: the session updated last owns it.
+- **Android:** below Android 13 play and pause share a slot; up to 3 controls show in the
+  compact view; the controls' accessibility labels are in English.
+- **Speed:** Linux and the Web report 1.0 while paused (the paused state stops their
+  clock).
+- **Playback state** (`NotificationPlayState`) as each system shows it:
 
 | State | Android | iOS / macOS (rate) | Windows | Linux (MPRIS) | Web |
 |---|---|---|---|---|---|
@@ -409,14 +362,6 @@ show.
 | `paused` | paused | paused (0) | Paused | Paused | paused |
 | `buffering`, `connecting`, `previous`, `next`, `skippingToQueueItem` | the matching state | paused (0) | Changing | Paused | playing |
 | `stopped`, `none`, `unknown`, `error` | the matching state | paused (0) | Stopped | Stopped | none |
-
-- **Android specifics:** controls are drawn from the session (Android 13+ ignores the
-  notification's own actions while the session has them); below Android 13 play and
-  pause share a slot, chosen by the state; second skips, stop, fast forward and rewind
-  are custom actions; up to 3 controls show in the compact view. The controls'
-  accessibility labels are in English.
-- **Speed:** systems that can't take a zero rate (Linux, the Web) report 1.0 while
-  paused; the paused state already stops their clock.
 
 <br>
 <br>
@@ -460,7 +405,13 @@ duration, a zero duration, a negative speed, a zero skip interval) throw an
 # 🩺 Troubleshooting
 
 **`INVALID_ARGUMENTS` / `arguments.invalid.notificationMedia…`**
-See the table in [How it works on each platform](#-how-it-works-on-each-platform).
+
+| Detailed code | When |
+|---|---|
+| `arguments.invalid.notificationMedia` | `MediaPlayer` layout without a `NotificationMedia` |
+| `arguments.invalid.notificationMedia.layout` | a `NotificationMedia` with another layout |
+| `arguments.invalid.notificationMedia.schedule` | a media model with a schedule |
+| `arguments.invalid.notificationMedia.push` | a media model that came by push |
 
 **iOS shows nothing on the lock screen or in Control Center**
 Your app isn't playing audio with an active `playback` audio session, or the Audio

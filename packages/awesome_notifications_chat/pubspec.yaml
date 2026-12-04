@@ -2,7 +2,7 @@ name: awesome_notifications_chat
 description: "Chat notifications for awesome_notifications: Android conversations and iOS / macOS communication notifications, with a shared Person model."
 repository: https://github.com/rafaelsetragni/awesome_notifications
 homepage: https://discord.awesome-notifications.carda.me/
-version: 1.0.0-dev.9
+version: 1.0.0-dev.10
 resolution: workspace
 
 screenshots:
@@ -10,13 +10,13 @@ screenshots:
     path: screenshots/awesome_notifications_chat.jpg
 
 environment:
-  sdk: '>=3.6.0 <4.0.0'
-  flutter: '>=3.3.0'
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
 
 dev_dependencies:
   flutter_test:
@@ -37,3 +37,6 @@ flutter:
         pluginClass: AwesomeNotificationsChatPlugin
       windows:
         pluginClass: AwesomeNotificationsChatPluginCApi
+      web:
+        pluginClass: AwesomeNotificationsChatWeb
+        fileName: awesome_notifications_chat_web.dart

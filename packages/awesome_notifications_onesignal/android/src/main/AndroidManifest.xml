@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reports the opens to OneSignal (the SDK asks for it too). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- The OneSignal SDK hands every push to this class, in every app
+             state, before displaying it: the core shows it instead. An app with
+             its own extension extends AwnOneSignalNotificationExtension and
+             declares it here with tools:replace="android:value". -->
+        <meta-data
+            android:name="com.onesignal.NotificationServiceExtension"
+            android:value="me.carda.awesome_notifications_onesignal.AwnOneSignalNotificationExtension" />
+    </application>
+</manifest>

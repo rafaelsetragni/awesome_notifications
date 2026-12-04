@@ -13,8 +13,7 @@
 
 Multi-language support for [awesome_notifications](https://pub.dev/packages/awesome_notifications).
 
-Show your notifications in the user's language: translate the title, body,
-summary, large icon, big picture and action button labels — all from a single
+Show your notifications in the user's language, declared once in a single
 `createNotification` call.
 
 ![The same notification in German on iOS and in Chinese on Android](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-localizations.jpg)
@@ -28,46 +27,26 @@ summary, large icon, big picture and action button labels — all from a single
 
 * **Everything translated:** title, body, summary, large icon, big picture and
   button labels.
-* **Every language in one call:** the translations go in `extensions:` of the same
-  `createNotification`.
+* **Every language in one call:** the translations go in `extensions:`.
 * **The language you choose,** with `setLocalization`, or the device's own language.
-* **Safe fallbacks:** a field you don't translate keeps the default, and a language
-  that isn't in the map shows the default content.
+* **Safe fallbacks:** anything not translated shows the default content.
 
 <br>
 
 ## 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| `awesome_notifications_localizations` (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
 ## 📲 Installation
 
-Add this package together with `awesome_notifications` to your `pubspec.yaml`:
-
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9
-  awesome_notifications_localizations: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
+  awesome_notifications_localizations: ^1.0.0-dev.10
 ```
 
-Initialize Awesome Notifications as usual (see the
-[awesome_notifications](https://pub.dev/packages/awesome_notifications) docs).
 Nothing else to configure.
 
 <br>
@@ -81,9 +60,8 @@ import 'package:awesome_notifications_localizations/awesome_notifications_locali
 
 ### Choosing the language
 
-Set the language your notifications should be shown in with `setLocalization`. It
-takes a case-insensitive language code (e.g. `"en"`, `"pt-br"`, `"es"`). Pass
-`null` to use the device's system language.
+`setLocalization` takes a case-insensitive language code (e.g. `"en"`, `"pt-br"`, `"es"`);
+`null` uses the device's language.
 
 ```dart
 await AwesomeNotificationsLocalizations().setLocalization(languageCode: 'pt-br');
@@ -98,12 +76,9 @@ String currentLanguageCode =
 
 ### Creating a translated notification
 
-Create the notification as usual with `AwesomeNotifications().createNotification`,
-and attach the translations through `extensions` with a `NotificationLocalizations`
-holding a map keyed by language code. Each entry is a `NotificationLocalization`
-with the translated content for that language. The notification is shown in the
-current language; any field you don't translate keeps the default, and if the
-current language isn't in the map the default content is used.
+Add a `NotificationLocalizations` to `extensions`, with a `NotificationLocalization` per
+language code. A field you don't translate keeps the default, and a language that isn't in
+the map shows the default content.
 
 ```dart
 await AwesomeNotifications().createNotification(
@@ -153,9 +128,6 @@ await AwesomeNotifications().createNotification(
 );
 ```
 
-> Notifications that don't need translation are created the same way, just
-> without the `NotificationLocalizations` extension.
-
 <br>
 
 ### `NotificationLocalization` fields
@@ -203,9 +175,10 @@ Add the strings to your Android resource folders, e.g.
 </resources>
 ```
 
-On iOS, add the same keys to `ios/Runner/pt-BR.lproj/Localizable.strings` (add
-the language to the Runner project in Xcode so the file is bundled). The
-`<language>-<REGION>.lproj` folder is tried first, then `<language>.lproj`:
+On iOS, add the same keys to `ios/Runner/pt-BR.lproj/Localizable.strings` (add the language
+to the Runner project in Xcode so the file is bundled); on macOS, to
+`macos/Runner/<language>.lproj/Localizable.strings`. The `<language>-<REGION>.lproj` folder
+is tried first, then `<language>.lproj`:
 
 ```
 "notification_title" = "Este %@ está em Português do Brasil";
@@ -237,19 +210,15 @@ field it provides.
 | Feature                                            | Android | iOS | macOS | Windows | Linux | Web |
 | -------------------------------------------------- | :-----: | :-: | :---: | :-----: | :---: | :-: |
 | Translated title / body / summary / images         |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
-| Translated action button labels                    |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | ⏳  |
+| Translated action button labels                    |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
 | `titleLocKey` / `bodyLocKey` from string resources |   ✅    | ✅  |  ✅   |   🧪    |  🧪   | 🧪  |
 
-✅ supported · 🧪 preview (implemented, still being validated against the 0.12.1 behavior) · ⏳ planned · ❌ not possible on this platform
-
-On macOS, add the strings to `macos/Runner/<language>.lproj/Localizable.strings`
-just like on iOS. On Windows, Linux and Web, the strings come from the JSON assets
-described in [Localization keys](#-localization-keys).
+✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
 On Web, the language is kept by the browser (each browser profile has its own),
 and the default is the browser's language. The browser shows the title, the body
-and the images; it has no place for the summary, and the action buttons, whose
-labels are translated as well, don't appear yet.
+and the images, with the translated button labels; it has no place for the
+summary.
 
 Where Android and iOS behave differently (a missing key, several
 arguments), macOS follows iOS, and Windows, Linux and Web follow Android.

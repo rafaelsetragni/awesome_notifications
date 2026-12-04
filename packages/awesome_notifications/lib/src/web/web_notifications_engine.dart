@@ -18,6 +18,10 @@ export 'web_notification_api.dart';
 ///   it's hidden.
 /// * The permission covers Alert and Sound; the rest has no web meaning
 ///   (notSupported), as on desktop.
+/// * With the service worker, the buttons are shown (not the ones that need
+///   typed text, nor the disabled ones), a click reaches the app after a
+///   reload, and a click that brings the app opens it when it was closed: that
+///   click is the launch action.
 class WebNotificationsEngine {
   WebNotificationsEngine(
     this.api, {
@@ -44,7 +48,56 @@ class WebNotificationsEngine {
 
   static String tagOf(int id) => 'awn.$id';
 
+  static int? idOf(String tag) =>
+      tag.startsWith('awn.') ? int.tryParse(tag.substring(4)) : null;
+
+  /// The click that opened the app (lifecycle Terminated), until it is taken.
+  ReceivedAction? _launchAction;
+  bool _launchDelivered = false;
+  bool _launchRemoved = false;
+
   // MARK: - Setup
+
+  /// Starts the service worker at [serviceWorkerUrl], takes back the
+  /// notifications still on screen and the click that opened the page.
+  Future<void> start(String serviceWorkerUrl) async {
+    api.onEvent = _onEvent;
+    await api.prepare(serviceWorkerUrl);
+    for (final model in await api.shownModels()) {
+      final id = _idOfModel(model);
+      if (id != null) _shown.putIfAbsent(id, () => model);
+    }
+    final launch = api.takeLaunchEvent();
+    final model = launch?.model;
+    final id = model == null ? null : _idOfModel(model);
+    if (launch == null || !launch.isClick || model == null || id == null) {
+      return;
+    }
+    final content = _contentOf(model);
+    final actionType =
+        _actionTypeOf(content, _buttonOf(model, launch.buttonKey));
+    if (actionType == ActionType.DismissAction.name) return;
+    _launchAction = _actionOf(content, launch.buttonKey, actionType,
+        NotificationLifeCycle.Terminated);
+  }
+
+  /// The click that opened the app; [remove] keeps it from the action
+  /// listener (when it hasn't received it yet).
+  ReceivedAction? takeLaunchAction({bool remove = false}) {
+    if (remove) _launchRemoved = true;
+    return _launchAction;
+  }
+
+  /// Gives the launch action to the action listener once, as the native
+  /// platforms do after `setListeners`.
+  Future<void> deliverLaunchAction() async {
+    final action = _launchAction;
+    final handler = actionHandler;
+    if (action == null || handler == null) return;
+    if (_launchDelivered || _launchRemoved) return;
+    _launchDelivered = true;
+    await handler(action);
+  }
 
   bool initialize(List<Map<String, dynamic>> channels) {
     for (final channel in channels) {
@@ -59,6 +112,9 @@ class WebNotificationsEngine {
   }
 
   bool removeChannel(String channelKey) => _channels.remove(channelKey) != null;
+
+  /// The keys of the channels, in the order they were set.
+  List<String> get channelKeys => _channels.keys.toList();
 
   Map<String, dynamic>? channel(String? key) =>
       key == null ? null : _channels[key];
@@ -126,8 +182,8 @@ class WebNotificationsEngine {
     }
     final shown = api.show(
       tagOf(id),
-      optionsOf(content, channel),
-      onClick: () => _onClick(id),
+      optionsOf(content, channel, model: stamped),
+      onClick: (buttonKey) => _onClick(id, buttonKey),
       onClose: () => _onClosed(id),
     );
     if (!shown) return false;
@@ -196,9 +252,11 @@ class WebNotificationsEngine {
     }
   }
 
-  /// The browser's options for a notification's [content] on [channel].
+  /// The browser's options for a notification's [content] on [channel]; with
+  /// its [model], the buttons and what the service worker needs.
   WebNotificationOptions optionsOf(
-      Map<String, dynamic> content, Map<String, dynamic>? channel) {
+      Map<String, dynamic> content, Map<String, dynamic>? channel,
+      {Map<String, dynamic>? model}) {
     final layout = content[NOTIFICATION_LAYOUT];
     final body = plainText(content[NOTIFICATION_BODY] as String?);
     final lines = [if (body.isNotEmpty) body];
@@ -228,7 +286,80 @@ class WebNotificationsEngine {
           importance == NotificationImportance.Low.name,
       requireInteraction: content[NOTIFICATION_LOCKED] == true,
       renotify: channel?[NOTIFICATION_ONLY_ALERT_ONCE] != true,
+      actions: [
+        if (api.hasActions)
+          for (final button in _visibleButtons(model))
+            WebNotificationAction(button[NOTIFICATION_BUTTON_KEY] as String,
+                plainText(button[NOTIFICATION_BUTTON_LABEL] as String?)),
+      ],
+      data: model == null ? null : _workerData(model, content),
     );
+  }
+
+  /// The buttons a browser can show: not the ones that need typed text (it
+  /// has no text box), nor the disabled ones.
+  static List<Map> _visibleButtons(Map<String, dynamic>? model) => [
+        for (final button in _buttonsOf(model))
+          if (button[NOTIFICATION_BUTTON_KEY] is String &&
+              (button[NOTIFICATION_BUTTON_KEY] as String).isNotEmpty &&
+              button[NOTIFICATION_REQUIRE_INPUT_TEXT] != true &&
+              button[NOTIFICATION_ENABLED] != false)
+            button,
+      ];
+
+  static List<Map> _buttonsOf(Map<String, dynamic>? model) {
+    final buttons = model?[NOTIFICATION_BUTTONS];
+    return [
+      if (buttons is List)
+        for (final button in buttons)
+          if (button is Map) button
+    ];
+  }
+
+  static Map? _buttonOf(Map<String, dynamic> model, String buttonKey) {
+    if (buttonKey.isEmpty) return null;
+    for (final button in _buttonsOf(model)) {
+      if (button[NOTIFICATION_BUTTON_KEY] == buttonKey) return button;
+    }
+    return null;
+  }
+
+  /// The action type of the body (no [button]) or of a button.
+  static String _actionTypeOf(Map<String, dynamic> content, Map? button) {
+    final type = button != null
+        ? button[NOTIFICATION_ACTION_TYPE]
+        : content[NOTIFICATION_ACTION_TYPE];
+    return type is String ? type : ActionType.Default.name;
+  }
+
+  /// Whether a click on the body (no [button]) or a button leaves the
+  /// notification on screen.
+  static bool _keeps(Map<String, dynamic> content, Map? button) {
+    final type = _actionTypeOf(content, button);
+    if (type == ActionType.DismissAction.name) return false;
+    if (type == ActionType.KeepOnTop.name) return true;
+    return (button ?? content)[NOTIFICATION_AUTO_DISMISSIBLE] == false;
+  }
+
+  /// What the service worker keeps with the notification.
+  Map<String, dynamic> _workerData(
+      Map<String, dynamic> model, Map<String, dynamic> content) {
+    final buttons = _visibleButtons(model);
+    String keyOf(Map? button) =>
+        button == null ? '' : button[NOTIFICATION_BUTTON_KEY] as String;
+    return {
+      'model': model,
+      'appUrl': api.pageUrl,
+      'focus': [
+        for (final button in [null, ...buttons])
+          if (_actionTypeOf(content, button) == ActionType.Default.name)
+            keyOf(button),
+      ],
+      'keep': [
+        for (final button in [null, ...buttons])
+          if (_keeps(content, button)) keyOf(button),
+      ],
+    };
   }
 
   /// The URL the browser loads an image from: http(s) as is, asset:// through
@@ -260,16 +391,16 @@ class WebNotificationsEngine {
 
   // MARK: - Browser callbacks
 
-  /// A click on the body: as a tap on a native notification. It leaves the
-  /// screen unless it's KeepOnTop or not autoDismissible, the page comes to
-  /// the front for a Default action, and a DismissAction is a dismissal.
-  Future<void> _onClick(int id) async {
+  /// A click on the body ('' [buttonKey]) or a button: as a tap on a native
+  /// notification. It leaves the screen unless it's KeepOnTop or not
+  /// autoDismissible, the page comes to the front for a Default action, and a
+  /// DismissAction is a dismissal.
+  Future<void> _onClick(int id, [String buttonKey = '']) async {
     final model = _shown[id];
     if (model == null) return;
-    final content = Map<String, dynamic>.from(
-        (model[NOTIFICATION_CONTENT] as Map?) ?? const {});
-    final actionType =
-        content[NOTIFICATION_ACTION_TYPE] as String? ?? ActionType.Default.name;
+    final content = _contentOf(model);
+    final button = _buttonOf(model, buttonKey);
+    final actionType = _actionTypeOf(content, button);
     // The lifecycle the click found the app in.
     final current = lifeCycle;
 
@@ -278,21 +409,45 @@ class WebNotificationsEngine {
       await _emitDismissed(content, current);
       return;
     }
-    final keep = actionType == ActionType.KeepOnTop.name ||
-        content[NOTIFICATION_AUTO_DISMISSIBLE] == false;
-    if (!keep) _forget(id, close: true);
+    if (!_keeps(content, button)) _forget(id, close: true);
     if (actionType == ActionType.Default.name) api.focusPage();
 
     final handler = actionHandler;
     if (handler == null) return;
-    await handler(ReceivedAction().fromMap({
-      ...content,
-      NOTIFICATION_BUTTON_KEY_PRESSED: '',
-      NOTIFICATION_BUTTON_KEY_INPUT: '',
-      NOTIFICATION_ACTION_DATE: _date(),
-      NOTIFICATION_ACTION_LIFECYCLE: current.name,
-      NOTIFICATION_ACTION_TYPE: actionType,
-    }));
+    await handler(_actionOf(content, buttonKey, actionType, current));
+  }
+
+  ReceivedAction _actionOf(Map<String, dynamic> content, String buttonKey,
+          String actionType, NotificationLifeCycle current) =>
+      ReceivedAction().fromMap({
+        ...content,
+        NOTIFICATION_BUTTON_KEY_PRESSED: buttonKey,
+        NOTIFICATION_BUTTON_KEY_INPUT: '',
+        NOTIFICATION_ACTION_DATE: _date(),
+        NOTIFICATION_ACTION_LIFECYCLE: current.name,
+        NOTIFICATION_ACTION_TYPE: actionType,
+      });
+
+  /// An event of a notification shown before this page (re)loaded.
+  Future<void> _onEvent(WebNotificationEvent event) async {
+    final id = idOf(event.tag);
+    final model = event.model;
+    if (id == null || model == null) return;
+    _shown.putIfAbsent(id, () => model);
+    if (event.isClick) {
+      await _onClick(id, event.buttonKey);
+    } else {
+      await _onClosed(id);
+    }
+  }
+
+  static Map<String, dynamic> _contentOf(Map<String, dynamic> model) =>
+      Map<String, dynamic>.from(
+          (model[NOTIFICATION_CONTENT] as Map?) ?? const {});
+
+  static int? _idOfModel(Map<String, dynamic> model) {
+    final id = _contentOf(model)[NOTIFICATION_ID];
+    return id is int ? id : null;
   }
 
   /// The user (or the browser) closed it.

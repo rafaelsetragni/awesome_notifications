@@ -6,12 +6,14 @@
 
     <application>
         <!-- Receives every FCM push (foreground / background / terminated) and
-             hands it to the awesome_notifications engine or the silent handler. -->
+             hands it to the awesome_notifications engine or the silent handler.
+             Firebase starts the messaging service of the highest priority:
+             this one, also when firebase_messaging declares its own. -->
         <service
             android:name=".AwnFcmService"
             android:exported="false"
             android:directBootAware="true">
-            <intent-filter>
+            <intent-filter android:priority="1">
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>

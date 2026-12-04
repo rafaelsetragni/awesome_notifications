@@ -73,12 +73,23 @@ open class NotificationBuilder {
         // stored in the delivered notification's userInfo and round-trips to the
         // displayed/action events (otherwise a tapped notification reports a null
         // createdDate). Mirrors the original core's registerCreateEvent.
+        var model = model
+        let pushUserInfo = model.removeValue(forKey: Self.pushUserInfoKey) as? [String: Any]
         let stampedModel = stampCreatedLifecycle(into: model, lifeCycle: AppLifeCycle.current)
         guard let (id, content) = createNotificationContent(fromModel: stampedModel) else {
             return nil
         }
+        // The push's own keys stay readable by other notification delegates
+        // (e.g. firebase_messaging); the core's keys win.
+        for (key, value) in pushUserInfo ?? [:] where content.userInfo[key] == nil {
+            content.userInfo[key] = value
+        }
         return BuiltNotification(id: id, content: content, trigger: nil, model: stampedModel)
     }
+
+    /// Set by a push add-on on the model it built from a push: the push's
+    /// payload, kept in the notification's `userInfo` beside the core's keys.
+    public static let pushUserInfoKey = "awn.pushUserInfo"
 
     /// Delegates to the wrapped inner builder (called by decorators).
     public func next(_ model: [String: Any]) throws -> BuiltNotification? {

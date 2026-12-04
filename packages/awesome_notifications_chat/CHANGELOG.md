@@ -1,3 +1,11 @@
+## 1.0.0-dev.10
+
+* Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.
+* Windows, Linux and Web (preview): a conversation is shown in a regular notification, with the group's or the other person's name, the messages of the conversation and the round avatar. The same validation as on Android, iOS and macOS: the `Messaging` layouts require a `NotificationConversation`.
+* Windows and Linux: replies typed in the notification (Linux: servers with inline reply, such as KDE Plasma) are shown with the conversation's next message.
+* `AwesomeNotificationsChat` answers on the web too.
+* iOS and macOS: builds with CocoaPods, through the `IosAwnCore` pod of `awesome_notifications` (one line in the app's `Podfile`, see its iOS setup). With CocoaPods, the Notification Service Extension links the `AwesomeNotificationsChatExtension` pod this package ships (see the FCM extension's setup).
+
 ## 1.0.0-dev.9
 
 * Android: upgrading the package without `flutter clean` could leave classes out of the app, in debug and in release (a missing class at run time, or an app that doesn't compile), because of Kotlin's incremental compilation. Each package now compiles again when its version changes. An app that is already missing classes is fixed by upgrading to this version, or by `flutter clean`.

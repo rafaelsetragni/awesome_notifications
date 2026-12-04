@@ -15,6 +15,9 @@ A new Flutter plugin project.
   s.source           = { :path => '.' }
   s.source_files = 'awesome_notifications_chat/Sources/awesome_notifications_chat/**/*.swift'
   s.dependency 'Flutter'
+  # Ships inside awesome_notifications (see its IosAwnCore.podspec): the app's
+  # Podfile points to it, since CocoaPods trunk no longer takes new pods.
+  s.dependency 'IosAwnCore', '>= 1.0.0-dev.1'
   s.platform = :ios, '15.0'
 
   # Flutter.framework does not contain a i386 slice.

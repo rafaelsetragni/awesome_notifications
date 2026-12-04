@@ -17,14 +17,11 @@ import 'localized_strings.dart';
 ///   images and the button labels.
 class WebLocalizationController implements LocalizationsPlatformBridge {
   WebLocalizationController({
-    required String? Function(String key) read,
-    required void Function(String key, String? value) write,
-    required String Function() systemLanguage,
-    required LocalizedStrings strings,
-  })  : _read = read,
-        _write = write,
-        _systemLanguage = systemLanguage,
-        _strings = strings;
+    required this._read,
+    required this._write,
+    required this._systemLanguage,
+    required this._strings,
+  });
 
   final String? Function(String key) _read;
   final void Function(String key, String? value) _write;

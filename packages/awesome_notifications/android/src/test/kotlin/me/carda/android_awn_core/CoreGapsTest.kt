@@ -115,6 +115,13 @@ class BitmapSourcesTest {
         assertNull(bitmaps.getBitmapFromSource(context, "resource://nothing"))
     }
 
+    @Test fun resourcePngWithOrWithoutThePrefix() {
+        // The Dart ResourceImage asks with the full "resource://" reference.
+        assertNotNull(bitmaps.getResourcePng(context, "resource://drawable/$DRAWABLE"))
+        assertNotNull(bitmaps.getResourcePng(context, "drawable/$DRAWABLE"))
+        assertNull(bitmaps.getResourcePng(context, "resource://drawable/missing"))
+    }
+
     @Test fun roundedImagesKeepTheirSize() {
         val file = File(context.cacheDir, "round.png").apply { writeBytes(pngBytes()) }
         val rounded = bitmaps.getBitmapFromSource(context, "file://" + file.absolutePath, true)!!

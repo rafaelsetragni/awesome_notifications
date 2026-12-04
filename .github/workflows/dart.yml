@@ -49,6 +49,11 @@ jobs:
           - awesome_notifications_calls
           - awesome_notifications_live_activities
           - awesome_notifications_foreground_service
+          - awesome_notifications_wns
+          - awesome_notifications_unifiedpush
+          - awesome_notifications_onesignal
+          - awesome_notifications_braze
+          - awesome_notifications_airship
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -86,6 +91,7 @@ jobs:
       matrix:
         package:
           - awesome_notifications_localizations
+          - awesome_notifications_chat
           - awesome_notifications_media
           - awesome_notifications_calls
           - awesome_notifications_live_activities
@@ -100,6 +106,17 @@ jobs:
       - name: Test in Chrome
         run: flutter test --platform chrome $(grep -l "@TestOn('browser')" test/*.dart)
         working-directory: packages/${{ matrix.package }}
+
+  # The service worker of the web notifications, in Node.
+  service-worker-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Service worker unit tests
+        run: node --test packages/awesome_notifications/test/service_worker/*.cjs
 
   # Downloads the Android SDK jars the Robolectric tests run on (10 jars, about
   # 1.4 GB) once, into a cache every Android job restores. Without it each job
@@ -141,6 +158,10 @@ jobs:
           - awesome_notifications_calls
           - awesome_notifications_live_activities
           - awesome_notifications_foreground_service
+          - awesome_notifications_unifiedpush
+          - awesome_notifications_onesignal
+          - awesome_notifications_braze
+          - awesome_notifications_airship
     steps:
       - uses: actions/checkout@v4
       # Robolectric finds the SDK jars in the local Maven repository and

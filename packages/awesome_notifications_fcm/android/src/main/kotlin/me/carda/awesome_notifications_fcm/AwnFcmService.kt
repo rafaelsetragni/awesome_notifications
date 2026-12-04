@@ -5,6 +5,7 @@ import android.net.Uri
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import me.carda.android_awn_core.AwesomeNotifications
+import me.carda.android_awn_core.NotificationBuilder
 import kotlin.math.abs
 
 /**
@@ -34,15 +35,31 @@ class AwnFcmService : FirebaseMessagingService() {
             super.handleIntent(intent)
             return
         }
-        // Only FCM's own id: a sender's data key (e.g. `message_id`) is no id.
-        if (alreadyReceived(intent.getStringExtra(EXTRA_MESSAGE_ID))) return
         val extras = intent.extras ?: return
+        // Idempotency: a push already received creates nothing and emits no
+        // event again. The key is the payload's, else FCM's own message id (a
+        // sender's data key such as `message_id` is no id).
+        val key = FcmIdempotency.keyOf(
+            intent.getStringExtra(FcmIdempotency.PAYLOAD_KEY),
+            intent.getStringExtra(EXTRA_MESSAGE_ID)
+        )
+        if (FcmIdempotency.isDuplicate(this, key)) return
         onMessageReceived(RemoteMessage(extras))
     }
 
     override fun onNewToken(token: String) {
         FcmDefaultsManager.setLastToken(this, token)
         FcmEventsReceiver.notifyFcmToken(token)
+        // Firebase starts this service instead of firebase_messaging's.
+        FlutterFireBridge.onNewToken(token)
+    }
+
+    override fun onRegistered(installationId: String) {
+        FlutterFireBridge.onRegistered(installationId)
+    }
+
+    override fun onUnregistered(installationId: String) {
+        FlutterFireBridge.onUnregistered(installationId)
     }
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
@@ -61,9 +78,15 @@ class AwnFcmService : FirebaseMessagingService() {
 
         if (parser.isDisplayable(data, notification)) {
             val lifeCycle = FcmLifecycle.current(applicationContext)
+            // The push's own keys stay in the notification and in its tap's
+            // intent (firebase_messaging, for one, recognizes its push by them).
             val model = parser.buildAwesomeMap(
                 applicationContext, notificationId, data, notification, lifeCycle
-            )
+            ) + (NotificationBuilder.PUSH_EXTRAS to FcmPushExtras.of(remoteMessage))
+            // With firebase_messaging, a tap on it is also its push opened.
+            if (FlutterFireBridge.isPresent) {
+                FlutterFireBridge.keepForTap(applicationContext, remoteMessage)
+            }
             AwesomeNotifications(applicationContext).createNotification(model) { /* posted */ }
         } else {
             val silentData = SilentDataModel().apply {
@@ -83,18 +106,6 @@ class AwnFcmService : FirebaseMessagingService() {
         private const val EXTRA_MESSAGE_TYPE = "message_type"
         private const val MESSAGE_TYPE_GCM = "gcm"
         private const val EXTRA_MESSAGE_ID = "google.message_id"
-
-        /** The last message ids received: FCM may deliver one twice. */
-        private val recentIds = ArrayDeque<String>()
-
-        @Synchronized
-        internal fun alreadyReceived(messageId: String?): Boolean {
-            if (messageId.isNullOrEmpty()) return false
-            if (recentIds.contains(messageId)) return true
-            if (recentIds.size >= 10) recentIds.removeFirst()
-            recentIds.addLast(messageId)
-            return false
-        }
     }
 
     /** Derives a stable notification id from the FCM message id, else random. */

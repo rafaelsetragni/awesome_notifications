@@ -214,12 +214,48 @@ class AwnFcmServiceTest {
                     content[Definitions.NOTIFICATION_PAYLOAD])
             }
 
-            // FCM may deliver the same message twice: shown once.
+            // FCM may deliver the same message twice: shown once, and no
+            // event again (idempotency), even from a new service instance.
             manager().cancelAll()
-            service.handleIntent(receiveIntent("0:4321%abc"))
+            Robolectric.buildService(AwnFcmService::class.java).create().get()
+                .handleIntent(receiveIntent("0:4321%abc"))
             assertEquals(null, awaitPosted(4321, timeoutMs = 500))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(2, events.size)
         } finally {
             me.carda.android_awn_core.AwesomeEventsReceiver.unsubscribe(listener)
+        }
+    }
+
+    @Test fun theSendersIdempotencyKeyWinsOverTheMessageId() {
+        val first = receiveIntent("0:5001%a").apply { putExtra("idempotencyKey", "order-7-shipped") }
+        val again = receiveIntent("0:5002%b").apply { putExtra("idempotencyKey", "order-7-shipped") }
+        service.handleIntent(first)
+        assertNotNull(awaitPosted(5001))
+        service.handleIntent(again)
+        assertEquals("a new message id with the same key is the same event",
+            null, awaitPosted(5002, timeoutMs = 500))
+    }
+
+    @Test fun aRepeatedSilentPushReachesTheHandlerOnce() {
+        val received = mutableListOf<SilentDataModel>()
+        val listener = object : FcmEventsReceiver.SilentListener {
+            override fun onSilentData(silentData: SilentDataModel): Boolean {
+                received.add(silentData); return true
+            }
+        }
+        FcmEventsReceiver.subscribeSilent(listener)
+        try {
+            val push = android.content.Intent(AwnFcmService.ACTION_RECEIVE).apply {
+                putExtra("google.message_id", "0:6001%s")
+                putExtra("order", "9")
+            }
+            service.handleIntent(push)
+            service.handleIntent(push)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(1, received.size)
+        } finally {
+            FcmEventsReceiver.unsubscribeSilent(listener)
         }
     }
 }

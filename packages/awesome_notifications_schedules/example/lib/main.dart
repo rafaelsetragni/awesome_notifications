@@ -11,6 +11,8 @@
 // `extensions:` slot — there is no separate scheduling entry point. The native
 // scheduling decorator (installed automatically by this package) intercepts the
 // build and registers the delayed delivery; the core stays scheduling-agnostic.
+import 'dart:math' show max;
+
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications_schedules/awesome_notifications_schedules.dart';
 import 'package:flutter/material.dart';
@@ -99,6 +101,15 @@ class NotificationController {
             'channelKey=${action.channelKey} '
             'buttonKeyPressed=${action.buttonKeyPressed}'}');
     if (action == null) return;
+    _openNotificationPage(action);
+  }
+
+  // Opens the details page for a tap on the notification itself.
+  static void _openNotificationPage(ReceivedAction action) {
+    if (action.actionType != ActionType.Default ||
+        action.buttonKeyPressed.isNotEmpty) {
+      return;
+    }
     navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => NotificationPage(action: action)),
       (route) => route.isFirst,
@@ -123,10 +134,7 @@ class NotificationController {
   static Future<void> onActionReceivedMethod(ReceivedAction action) async {
     _showEventSnackBar('Action #${action.id}', Colors.orange);
     // Open the details page when the user taps the notification.
-    navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => NotificationPage(action: action)),
-      (route) => route.isFirst,
-    );
+    _openNotificationPage(action);
   }
 
   @pragma('vm:entry-point')
@@ -195,6 +203,21 @@ class NotificationController {
       );
     }
     return allowed;
+  }
+
+  // Precise schedules (preciseAlarm: true, the default) need the exact alarms
+  // permission on Android 12 and later.
+  static Future<bool> isPreciseAlarmAllowed() async {
+    final allowed = await AwesomeNotifications().checkPermissionList(
+      permissions: [NotificationPermission.PreciseAlarms],
+    );
+    return allowed.contains(NotificationPermission.PreciseAlarms);
+  }
+
+  static Future<bool> requestPreciseAlarm() {
+    return AwesomeNotifications().requestPermissionToSendNotifications(
+      permissions: [NotificationPermission.PreciseAlarms],
+    );
   }
 
   ///  *********************************************
@@ -432,23 +455,64 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _allowed = false;
+  bool _preciseAlarms = false;
+  String? _timeZone;
+  int? _scheduledCount;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     NotificationController.startListeningNotificationEvents();
     // Handle a notification tap that launched the app from a killed state.
     NotificationController.handleInitialAction();
-    AwesomeNotifications().isNotificationAllowed().then(
-      (allowed) => setState(() => _allowed = allowed),
-    );
+    _refresh();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The permissions may change in the system settings while the app is away.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  // Reads the permissions, the time zone and the pending schedules.
+  Future<void> _refresh() async {
+    final allowed = await AwesomeNotifications().isNotificationAllowed();
+    final precise = await NotificationController.isPreciseAlarmAllowed();
+    final timeZone = await AwesomeNotifications().getLocalTimeZoneIdentifier();
+    final scheduled =
+        await AwesomeNotificationsSchedules().listScheduledNotifications();
+    if (!mounted) return;
+    setState(() {
+      _allowed = allowed;
+      _preciseAlarms = precise;
+      _timeZone = timeZone;
+      _scheduledCount = scheduled.length;
+    });
+  }
+
+  // Runs [action], then refreshes the status card.
+  VoidCallback _run(Future<void> Function() action) => () async {
+        await action();
+        await _refresh();
+      };
+
   Future<void> _requestPermission() async {
-    final allowed = await NotificationController.requestPermission(context);
-    setState(() => _allowed = allowed);
+    await NotificationController.requestPermission(context);
+    await _refresh();
+  }
+
+  Future<void> _requestPreciseAlarm() async {
+    await NotificationController.requestPreciseAlarm();
+    await _refresh();
   }
 
   @override
@@ -486,37 +550,45 @@ class _HomePageState extends State<HomePage> {
             labelColor: Colors.white,
             onPressed: _requestPermission,
           ),
+          const SizedBox(height: 16),
+          _StatusCard(
+            notificationsAllowed: _allowed,
+            preciseAlarms: _preciseAlarms,
+            timeZone: _timeZone,
+            scheduledCount: _scheduledCount,
+            onAllowPreciseAlarms: _requestPreciseAlarm,
+          ),
           const _SectionDivisor('Time interval'),
           _WideButton(
             'Schedule in 10 seconds',
-            onPressed: NotificationController.scheduleInterval,
+            onPressed: _run(NotificationController.scheduleInterval),
           ),
           _WideButton(
             'Repeat every 60 seconds',
-            onPressed: NotificationController.scheduleIntervalRepeating,
+            onPressed: _run(NotificationController.scheduleIntervalRepeating),
           ),
           const _SectionDivisor('Calendar date'),
           _WideButton(
             'Schedule in 15 seconds',
-            onPressed: NotificationController.scheduleCalendarOnce,
+            onPressed: _run(NotificationController.scheduleCalendarOnce),
           ),
           _WideButton(
             'Daily at 09:00',
-            onPressed: NotificationController.scheduleCalendarDaily,
+            onPressed: _run(NotificationController.scheduleCalendarDaily),
           ),
           const _SectionDivisor('With big picture'),
           _WideButton(
             'Scheduled big picture (10s)',
-            onPressed: NotificationController.scheduleWithBigPicture,
+            onPressed: _run(NotificationController.scheduleWithBigPicture),
           ),
           const _SectionDivisor('Inspect schedules'),
           _WideButton(
             'Preview next fire date',
-            onPressed: NotificationController.previewNextDate,
+            onPressed: _run(NotificationController.previewNextDate),
           ),
           _WideButton(
             'List scheduled notifications',
-            onPressed: NotificationController.listScheduled,
+            onPressed: _run(NotificationController.listScheduled),
           ),
           const _SectionDivisor('Dismiss vs Cancel'),
           Text(
@@ -529,15 +601,15 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 8),
           _WideButton(
             'Dismiss notifications',
-            onPressed: NotificationController.dismissNotifications,
+            onPressed: _run(NotificationController.dismissNotifications),
           ),
           _WideButton(
             'Cancel all schedules',
-            onPressed: NotificationController.cancelAllSchedules,
+            onPressed: _run(NotificationController.cancelAllSchedules),
           ),
           _WideButton(
             'Cancel notifications',
-            onPressed: NotificationController.cancelNotifications,
+            onPressed: _run(NotificationController.cancelNotifications),
           ),
           const SizedBox(height: 24),
         ],
@@ -550,6 +622,92 @@ class _HomePageState extends State<HomePage> {
 ///     REUSABLE WIDGETS (inlined to keep this a single-file example)
 ///  *********************************************
 ///
+/// The schedules' status: the permissions they depend on, the device time zone
+/// they use by default and how many are pending.
+class _StatusCard extends StatelessWidget {
+  final bool notificationsAllowed;
+  final bool preciseAlarms;
+  final String? timeZone;
+  final int? scheduledCount;
+  final VoidCallback onAllowPreciseAlarms;
+
+  const _StatusCard({
+    required this.notificationsAllowed,
+    required this.preciseAlarms,
+    required this.timeZone,
+    required this.scheduledCount,
+    required this.onAllowPreciseAlarms,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget chip(String label, bool on) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: on ? 0.24 : 0.08),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                on ? Icons.check_circle : Icons.remove_circle_outline,
+                size: 16,
+                color: Colors.white.withValues(alpha: on ? 1 : 0.6),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: Colors.white.withValues(alpha: on ? 1 : 0.6),
+                ),
+              ),
+            ],
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [mainColor, Color.lerp(mainColor, Colors.black, 0.4)!],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Time zone: ${timeZone ?? '…'}',
+            style: theme.textTheme.titleSmall?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${scheduledCount ?? '…'} pending schedule(s)',
+            style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              chip('Notifications', notificationsAllowed),
+              chip('Precise alarms', preciseAlarms),
+            ],
+          ),
+          if (!preciseAlarms) ...[
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              onPressed: onAllowPreciseAlarms,
+              child: const Text('Allow precise alarms'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// A section title between two divider lines.
 class _SectionDivisor extends StatelessWidget {
   final String title;
@@ -621,168 +779,265 @@ class _WideButton extends StatelessWidget {
 ///     NOTIFICATION DETAILS PAGE
 ///  *********************************************
 ///
-/// Opened when a notification is tapped. Mirrors the base example's page: a
-/// stretchy, collapsing big-picture header with the large icon overlaid, the
-/// title/body, and the raw received action at the bottom.
-class NotificationPage extends StatefulWidget {
+/// Opened when a notification is tapped, as in the original complete example: the
+/// big picture faded at the top, the large icon in a yellow ring, the title with
+/// the date, the body and, at the base, the payload and the received action.
+class NotificationPage extends StatelessWidget {
   final ReceivedAction action;
 
   const NotificationPage({super.key, required this.action});
 
   @override
-  State<NotificationPage> createState() => _NotificationPageState();
-}
-
-class _NotificationPageState extends State<NotificationPage> {
-  static const String _placeholder =
-      'https://cdn.syncfusion.com/content/images/common/placeholder.gif';
-
-  final ScrollController _scrollController = ScrollController();
-  bool _isCollapsed = false;
-
-  ReceivedAction get action => widget.action;
-  bool get hasTitle => action.title?.isNotEmpty ?? false;
-  bool get hasBody => action.body?.isNotEmpty ?? false;
-  bool get hasLargeIcon => action.largeIconImage != null;
-  bool get hasBigPicture => action.bigPictureImage != null;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_scrollListener);
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _scrollListener() {
-    final pastLimit = _scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 240;
-    if (!hasBigPicture) return;
-    if (_isCollapsed != pastLimit) {
-      setState(() => _isCollapsed = pastLimit);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final double bigPictureSize = MediaQuery.of(context).size.height * 0.4;
-    final double largeIconSize =
-        MediaQuery.of(context).size.height * (hasBigPicture ? 0.16 : 0.2);
-    final bool overImage = hasBigPicture && !_isCollapsed;
+    final mediaQueryData = MediaQuery.of(context);
+    final themeData = Theme.of(context);
+
+    ImageProvider? largeIcon = action.largeIconImage;
+    final ImageProvider? bigPicture = action.bigPictureImage;
+    if (largeIcon == bigPicture) largeIcon = null;
+
+    final double maxSize = max(
+      mediaQueryData.size.width,
+      mediaQueryData.size.height,
+    );
+
+    final DateTime? date = action.displayedDate ?? action.createdDate;
+    final String? dateText = date == null
+        ? null
+        : AwesomeDateUtils.parseDateToString(
+            // The plugin's dates hold UTC time.
+            AwesomeDateUtils.utcToLocal(date),
+            format: 'dd/MM/yyyy HH:mm',
+          );
+
+    final Map<String, String?> payload = action.payload ?? {};
+    final TextStyle? onSurface = themeData.textTheme.bodyMedium?.copyWith(
+      color: themeData.colorScheme.onSurface,
+    );
 
     return Scaffold(
-      body: CustomScrollView(
-        controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverAppBar(
-            elevation: 0,
-            pinned: true,
-            stretch: true,
-            centerTitle: true,
-            backgroundColor: Colors.transparent,
-            systemOverlayStyle:
-                overImage ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-            leading: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(
-                Icons.arrow_back_ios_rounded,
-                color: overImage ? Colors.white : Colors.black,
-              ),
-            ),
-            expandedHeight: hasBigPicture
-                ? bigPictureSize + (hasLargeIcon ? 40 : 0)
-                : (hasLargeIcon
-                    ? largeIconSize + 10
-                    : MediaQuery.of(context).padding.top + 28),
-            flexibleSpace: FlexibleSpaceBar(
-              stretchModes: const [StretchMode.zoomBackground],
-              centerTitle: true,
-              expandedTitleScale: 1,
-              collapseMode: CollapseMode.pin,
-              title: !hasLargeIcon
-                  ? null
-                  : Stack(
-                      children: [
-                        Positioned(
-                          bottom: 0,
-                          left: 16,
-                          right: 16,
-                          child: Row(
-                            mainAxisAlignment: hasBigPicture
-                                ? MainAxisAlignment.start
-                                : MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                height: largeIconSize,
-                                width: largeIconSize,
-                                child: ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(largeIconSize),
-                                  child: FadeInImage(
-                                    placeholder:
-                                        const NetworkImage(_placeholder),
-                                    image: action.largeIconImage!,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                            ],
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: bigPicture == null
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: Stack(
+          children: <Widget>[
+            ListView(
+              padding: EdgeInsets.zero,
+              children: <Widget>[
+                Stack(
+                  children: <Widget>[
+                    // The big picture fading out, or a soft shade.
+                    if (bigPicture == null)
+                      Container(
+                        height: mediaQueryData.padding.top + 120,
+                        width: mediaQueryData.size.width,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.black12, Colors.transparent],
                           ),
                         ),
-                      ],
-                    ),
-              background: !hasBigPicture
-                  ? null
-                  : Padding(
-                      padding:
-                          EdgeInsets.only(bottom: hasLargeIcon ? 60 : 20),
-                      child: FadeInImage(
-                        placeholder: const NetworkImage(_placeholder),
-                        image: action.bigPictureImage!,
-                        height: bigPictureSize,
-                        width: MediaQuery.of(context).size.width,
-                        fit: BoxFit.cover,
+                      )
+                    else
+                      SizedBox(
+                        height: maxSize * 0.4 + mediaQueryData.padding.top,
+                        width: mediaQueryData.size.width,
+                        child: ShaderMask(
+                          shaderCallback: (rect) =>
+                              const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black,
+                                  Colors.black,
+                                  Colors.transparent,
+                                ],
+                                stops: [0.0, 0.75, 0.98],
+                              ).createShader(
+                                Rect.fromLTRB(0, 0, rect.width, rect.height),
+                              ),
+                          blendMode: BlendMode.dstIn,
+                          child: Image(
+                            image: bigPicture,
+                            width: mediaQueryData.size.width,
+                            // 4 pixels short: no seam under the mask while
+                            // the page slides.
+                            height:
+                                maxSize * 0.4 + mediaQueryData.padding.top - 4,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) =>
+                                const SizedBox(),
+                          ),
+                        ),
+                      ),
+
+                    // The large icon in its yellow ring.
+                    if (largeIcon != null)
+                      Positioned(
+                        left: bigPicture == null
+                            ? mediaQueryData.size.width / 2 - maxSize * 0.08
+                            : 20,
+                        top:
+                            mediaQueryData.padding.top +
+                            (bigPicture == null ? 32 : maxSize * 0.25),
+                        child: CircleAvatar(
+                          radius: maxSize * 0.08,
+                          backgroundColor: const Color(0xffFDCF09),
+                          child: CircleAvatar(
+                            radius: maxSize * 0.075,
+                            backgroundColor: Colors.white,
+                            backgroundImage: largeIcon,
+                          ),
+                        ),
+                      ),
+
+                    // The title and when it was shown.
+                    Container(
+                      width: mediaQueryData.size.width,
+                      padding: EdgeInsets.only(
+                        left: 20,
+                        right: 20,
+                        bottom: 12,
+                        top: bigPicture == null
+                            ? (largeIcon == null
+                                  ? mediaQueryData.padding.top + 72
+                                  : mediaQueryData.padding.top +
+                                        maxSize * 0.16 +
+                                        52)
+                            : maxSize * 0.48,
+                      ),
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text:
+                                  action.titleWithoutHtml ??
+                                  (action.bodyWithoutHtml ?? ''),
+                              style: TextStyle(
+                                fontSize: (action.title?.isEmpty ?? true)
+                                    ? 24
+                                    : 32,
+                                height: 1.2,
+                                color: Colors.black,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (dateText != null)
+                              TextSpan(
+                                text: '\n$dateText',
+                                style: themeData.textTheme.titleSmall?.copyWith(
+                                  color: Colors.black26,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-            ),
-          ),
-          SliverList(
-            delegate: SliverChildListDelegate([
-              Padding(
-                padding:
-                    const EdgeInsets.only(bottom: 20, left: 20, right: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (hasTitle)
-                      Text(
-                        action.title!,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    if (hasBody) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        action.bodyWithoutHtml ?? '',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
                   ],
                 ),
+
+                // The body, when the title took the top.
+                if (!(action.title?.isEmpty ?? true) &&
+                    !(action.body?.isEmpty ?? true))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                    child: Text(
+                      action.bodyWithoutHtml ?? '',
+                      style: themeData.textTheme.bodyMedium,
+                    ),
+                  ),
+
+                // The payload and everything the action received.
+                Container(
+                  width: mediaQueryData.size.width,
+                  color: themeData.disabledColor,
+                  padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (action.buttonKeyPressed.isNotEmpty) ...[
+                        Text(
+                          'Button pressed:',
+                          style: themeData.textTheme.titleMedium?.copyWith(
+                            color: themeData.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          action.buttonKeyInput.isEmpty
+                              ? action.buttonKeyPressed
+                              : '${action.buttonKeyPressed}: '
+                                    '${action.buttonKeyInput}',
+                          style: onSurface,
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                      Text(
+                        'Payload:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        payload.isEmpty
+                            ? '(empty)'
+                            : payload.entries
+                                  .map((e) => '${e.key}: ${e.value}')
+                                  .join('\n'),
+                        style: onSurface,
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'ReceivedAction details:',
+                        style: themeData.textTheme.titleMedium?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        action.toString(),
+                        style: themeData.textTheme.bodySmall?.copyWith(
+                          color: themeData.colorScheme.onSurface,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            // The rounded back button.
+            Positioned(
+              top: mediaQueryData.padding.top + 12,
+              left: 12,
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      spreadRadius: 4,
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  alignment: Alignment.center,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ),
-              Container(
-                width: double.infinity,
-                color: Colors.black12,
-                padding: const EdgeInsets.all(20),
-                child: Text(action.toString()),
-              ),
-            ]),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

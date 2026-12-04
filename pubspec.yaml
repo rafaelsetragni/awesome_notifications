@@ -4,19 +4,24 @@ name: awesome_notifications_workspace
 publish_to: none
 
 environment:
-  sdk: '>=3.6.0 <4.0.0'
+  sdk: ^3.12.0
 
-# Packages that share a single, consistent dependency resolution (Dart 3.6+).
+# Packages that share a single, consistent dependency resolution (Dart 3.12+).
 workspace:
   - packages/awesome_notifications
   - packages/awesome_notifications_schedules
   - packages/awesome_notifications_localizations
   - packages/awesome_notifications_fcm
+  - packages/awesome_notifications_wns
+  - packages/awesome_notifications_unifiedpush
   - packages/awesome_notifications_chat
   - packages/awesome_notifications_media
   - packages/awesome_notifications_calls
   - packages/awesome_notifications_live_activities
   - packages/awesome_notifications_foreground_service
+  - packages/awesome_notifications_onesignal
+  - packages/awesome_notifications_braze
+  - packages/awesome_notifications_airship
 
 dev_dependencies:
   melos: ^7.0.0

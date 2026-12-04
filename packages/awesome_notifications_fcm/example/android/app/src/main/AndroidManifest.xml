@@ -2,7 +2,7 @@
     <!-- Release builds: the example loads images from the internet. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Awesome Push"
+        android:label="Awesome FCM"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

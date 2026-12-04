@@ -2,7 +2,7 @@ name: awesome_notifications_schedules
 description: "Notification scheduling (interval/calendar) decorator for awesome_notifications."
 repository: https://github.com/rafaelsetragni/awesome_notifications
 homepage: https://discord.awesome-notifications.carda.me/
-version: 1.0.0-dev.9
+version: 1.0.0-dev.10
 resolution: workspace
 
 screenshots:
@@ -10,14 +10,14 @@ screenshots:
     path: screenshots/awesome_notifications_schedules.jpg
 
 environment:
-  sdk: '>=3.6.0 <4.0.0'
-  flutter: '>=3.3.0'
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
 
 dependencies:
   flutter:
     sdk: flutter
   # Local path during dev; a real release would pin a published version.
-  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
 
 dev_dependencies:
   flutter_test:

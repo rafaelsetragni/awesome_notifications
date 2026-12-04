@@ -1,0 +1,14 @@
+## 1.0.0-dev.10
+
+* Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.
+* Initial release (preview): Airship pushes built and shown by the awesome_notifications core,
+  next to the official `airship_flutter` plugin.
+  * Android: Airship's notification provider replaced through an Airship plugin extender, in
+    every app state; each tap and button is also reported to Airship (its actions, analytics
+    and `onNotificationResponse`).
+  * iOS: `AwesomeAirshipServiceExtension` for the app's Notification Service Extension (Swift
+    Package Manager), running Airship's own extension first (media attachments); the core's
+    button categories are kept among Airship's.
+  * Airship's keys mapped to the core's model; the awesome sections in the payload take
+    priority. Idempotency by `idempotencyKey` or Airship's send id.
+  * Android: the notification keeps the push's original keys in its extras and in the intent that opens the app.

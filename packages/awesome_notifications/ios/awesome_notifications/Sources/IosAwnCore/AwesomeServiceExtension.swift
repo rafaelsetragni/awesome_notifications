@@ -114,6 +114,10 @@ open class AwesomeServiceExtension: UNNotificationServiceExtension {
         handler?(content)
     }
 
+    /// Set by a provider on the model of a push it already received: shown,
+    /// but with no created / displayed events again.
+    public static let repeatedPushKey = "awn.repeatedPush"
+
     /// The content to show for a push: rebuilt through the builder chain, or
     /// the push's own content when it is not an awesome notification.
     public static func render(_ request: UNNotificationRequest) -> UNNotificationContent {
@@ -128,6 +132,9 @@ open class AwesomeServiceExtension: UNNotificationServiceExtension {
                 registerCategory(category)
             }
             // No app to tell here: the app delivers these once it listens (0.12).
+            // A push its provider already received (idempotency) tells nothing
+            // again.
+            if model[repeatedPushKey] as? Bool == true { return built.content }
             let content = builder.contentMap(fromModel: built.model)
             LostEventsManager.shared.save(
                 eventType: Definitions.EVENT_NOTIFICATION_CREATED,

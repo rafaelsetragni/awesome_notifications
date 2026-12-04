@@ -59,7 +59,7 @@ class JsCallNotifications implements CallNotificationApi {
       'body': body,
       'tag': tag,
       'requireInteraction': requireInteraction,
-      if (icon != null) 'icon': icon,
+      'icon': ?icon,
       // No `actions`: see the class documentation.
     }.jsify();
     final _Notification notification;

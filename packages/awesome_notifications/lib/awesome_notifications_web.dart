@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui_web' as ui_web;
 
@@ -53,9 +54,12 @@ typedef WebRemovalListener = Future<void> Function(
 /// [WebNotificationsEngine], and the add-ons' own (media, calls, live
 /// activities) through the builders they register.
 ///
-/// A page notification has no action buttons (only a service worker's has)
-/// and lives while the page is open: a tap on its body, its closing and the
-/// four events work while the app runs in a tab.
+/// The notifications are shown by the plugin's service worker
+/// (`web/awesome_notifications_sw.js`, registered here): they have action
+/// buttons, their clicks reach the app after a reload, and a click that
+/// brings the app opens it when it was closed. Where a service worker can't
+/// run (an insecure page), page notifications are used: no buttons, and they
+/// live while the page is open.
 class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   /// Constructs a AwesomeNotificationsWeb
   AwesomeNotificationsWeb();
@@ -69,6 +73,10 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   static final List<WebRemovalListener> _removalListeners = [];
 
   static WebNotificationsEngine? _engine;
+
+  /// The plugin's service worker, served with the app's assets.
+  static const serviceWorkerAsset =
+      'packages/awesome_notifications/web/awesome_notifications_sw.js';
 
   /// The engine over the browser's notifications.
   static WebNotificationsEngine get engine =>
@@ -130,6 +138,17 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
     await handler(action);
   }
 
+  /// Creates a notification from a whole model map, as a push decorator
+  /// does on the native platforms: the fields the app can't set (the created
+  /// source and date) are kept.
+  static Future<bool> createNotificationFromModel(
+      Map<String, dynamic> model) async {
+    final content = model[NOTIFICATION_CONTENT];
+    final id = content is Map ? content[NOTIFICATION_ID] : null;
+    if (id is int) _validateId(id);
+    return _create(model);
+  }
+
   /// Shows [model]: transformed by the add-ons, then by the builder that owns
   /// it or, when none does, by the engine.
   static Future<bool> _create(Map<String, dynamic> model) async {
@@ -177,6 +196,7 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   }) async {
     AwesomeNotifications.localTimeZoneIdentifier = engine.api.localTimeZone;
     AwesomeNotifications.utcTimeZoneIdentifier = 'GMT';
+    await engine.start(ui_web.assetManager.getAssetUrl(serviceWorkerAsset));
     return engine.initialize([for (final channel in channels) channel.toMap()]);
   }
 
@@ -191,6 +211,8 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
       ..createdHandler = onNotificationCreatedMethod
       ..displayedHandler = onNotificationDisplayedMethod
       ..dismissedHandler = onDismissActionReceivedMethod;
+    // The click that opened the app, as on the native platforms.
+    unawaited(engine.deliverLaunchAction());
     return true;
   }
 
@@ -367,12 +389,12 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   @override
   Future<NotificationLifeCycle> getAppLifeCycle() async => engine.lifeCycle;
 
-  /// A page notification can't open a closed page (that needs a service
-  /// worker): the app never starts from one.
+  /// The click (on a notification of the service worker) that opened the
+  /// app.
   @override
   Future<ReceivedAction?> getInitialNotificationAction(
           {bool removeFromActionEvents = false}) async =>
-      null;
+      engine.takeLaunchAction(remove: removeFromActionEvents);
 
   @override
   Future<String> getLocalTimeZoneIdentifier() async => engine.api.localTimeZone;

@@ -20,8 +20,9 @@ A new Flutter plugin project.
   s.resource_bundles = {'awesome_notifications_schedules_privacy' => ['awesome_notifications_schedules/Sources/awesome_notifications_schedules/PrivacyInfo.xcprivacy']}
 
   s.dependency 'FlutterMacOS'
-  s.dependency 'IosAwnCore'
-
+  # Ships inside awesome_notifications (see its IosAwnCore.podspec): the app's
+  # Podfile points to it, since CocoaPods trunk no longer takes new pods.
+  s.dependency 'IosAwnCore', '>= 1.0.0-dev.1'
   s.platform = :osx, '10.15'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
   s.swift_version = '5.0'

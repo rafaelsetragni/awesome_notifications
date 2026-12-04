@@ -95,28 +95,17 @@ class NotificationActionButton extends Model {
   /// [color]: Color of the button.
   /// [actionType]: Type of action associated with the button.
   NotificationActionButton(
-      {required String key,
-      required String label,
-      String? icon,
-      bool enabled = true,
-      bool requireInputText = false,
-      bool autoDismissible = true,
-      bool showInCompactView = false,
-      bool isDangerousOption = false,
-      bool isAuthenticationRequired = false,
-      Color? color,
-      ActionType actionType = ActionType.Default})
-      : _key = key,
-        _label = label,
-        _icon = icon,
-        _enabled = enabled,
-        _requireInputText = requireInputText,
-        _autoDismissible = autoDismissible,
-        _showInCompactView = showInCompactView,
-        _isDangerousOption = isDangerousOption,
-        _isAuthenticationRequired = isAuthenticationRequired,
-        _color = color,
-        _actionType = actionType {
+      {required String this._key,
+      required String this._label,
+      this._icon,
+      bool this._enabled = true,
+      this._requireInputText = false,
+      bool this._autoDismissible = true,
+      bool this._showInCompactView = false,
+      bool this._isDangerousOption = false,
+      bool this._isAuthenticationRequired = false,
+      this._color,
+      ActionType this._actionType = ActionType.Default}) {
     // Adapting input type to 0.7.0 pattern
     adaptInputFieldToRequireText();
   }
