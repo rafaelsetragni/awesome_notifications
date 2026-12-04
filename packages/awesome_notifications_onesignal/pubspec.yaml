@@ -13,7 +13,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
   # The official OneSignal plugin: the SDK, the user, tags, in-app messages…
   onesignal_flutter: ^5.8.1
 

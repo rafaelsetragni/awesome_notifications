@@ -67,8 +67,8 @@ Add this package together with `awesome_notifications` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9
-  awesome_notifications_localizations: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
+  awesome_notifications_localizations: ^1.0.0-dev.10
 ```
 
 Initialize Awesome Notifications as usual (see the

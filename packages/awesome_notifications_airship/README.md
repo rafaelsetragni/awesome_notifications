@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/development/assets/readme/icons/awesome_notifications.png" width="40" height="40" align="top" alt=""> awesome_notifications_airship
+# <img src="https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/c1c75ac747f950c3c325e84f277f0880021a9cdc/assets/readme/icons/awesome_notifications.png" width="40" height="40" align="top" alt=""> awesome_notifications_airship
 
 ![Awesome Notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/d6ae7863acbee85a8791e149324626181c8dcda4/assets/readme/awesome-notifications-banner.jpg)
 
@@ -67,7 +67,7 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
   awesome_notifications_airship: ^1.0.0-dev.10
   airship_flutter: ^13.0.0
 ```

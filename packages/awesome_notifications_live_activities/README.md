@@ -109,8 +109,8 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9
-  awesome_notifications_live_activities: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
+  awesome_notifications_live_activities: ^1.0.0-dev.10
 ```
 
 Initialize the core as usual, with a channel for your activities. Nothing else is

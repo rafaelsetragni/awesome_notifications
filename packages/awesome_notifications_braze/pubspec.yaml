@@ -13,7 +13,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
   # The official Braze plugin: the app keeps it for everything Braze offers
   # (user, in-app messages, content cards, analytics); this package only takes
   # over how its pushes are shown.

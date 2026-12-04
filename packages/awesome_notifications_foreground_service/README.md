@@ -96,8 +96,8 @@ don't count on them to keep your app running there.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9
-  awesome_notifications_foreground_service: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
+  awesome_notifications_foreground_service: ^1.0.0-dev.10
 ```
 
 Initialize the core as usual, with a channel for your service, and ask for the notification

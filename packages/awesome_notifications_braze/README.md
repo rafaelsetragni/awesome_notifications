@@ -70,7 +70,7 @@ Every package of the family, and where each one runs:
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
   awesome_notifications_braze: ^1.0.0-dev.10
   braze_plugin: ^24.0.0
 ```

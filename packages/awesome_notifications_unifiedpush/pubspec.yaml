@@ -13,7 +13,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  awesome_notifications: ^1.0.0-dev.9
+  awesome_notifications: ^1.0.0-dev.10
   # The Web Push encryption (RFC 8291): P-256, HKDF and AES-128-GCM, in Dart.
   pointycastle: ^4.0.0
 
