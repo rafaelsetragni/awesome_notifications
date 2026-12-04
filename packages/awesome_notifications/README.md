@@ -19,42 +19,21 @@ Awesome Notifications.
 ![A big picture notification on the iOS lock screen, in the app and in the Android notification shade](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-showcase.jpg)
 
 *The example app (center), a big picture notification on the iOS lock screen (left) and the
-same notification, next to one with action buttons, in the Android notification shade (right).*
 
 <br>
 <br>
 
 ### **Key Features:**
 
-* **Custom notifications:** images, sounds, emojis, action buttons, typed replies, progress
-  bars and many different layouts, created locally or received by push.
+* **Create custom notifications:** images, sounds, emojis, action buttons, typed replies and
+  many different layouts, created locally or received by push.
 * **Real-time events:** your Dart code receives every notification created, displayed,
-  dismissed or tapped, in any app state.
-* **Six platforms, one code base:** the same call has the same effect on Android, iOS, macOS,
-  Windows, Linux and the Web, as far as each platform allows.
-* **Notification channels and app badge everywhere:** Android's channels and iOS's badge,
-  emulated on the platforms that don't have them.
-* **Add-on packages, only what you use:** scheduling
-  ([`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules)),
-  translations
-  ([`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations)),
-  chat ([`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat)),
-  media controls ([`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media)),
-  calls ([`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls)),
-  live activities
-  ([`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities))
-  and Android foreground services
-  ([`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service)).
-* **Push on every platform:** Firebase Cloud Messaging
-  ([`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm)), WNS
-  ([`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns)) and
-  UnifiedPush
-  ([`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush)),
-  all idempotent and all shown through the core. OneSignal, Braze and Airship pushes too, next
-  to each service's official plugin
-  ([`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal),
-  [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze),
-  [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship)).
+  dismissed or tapped.
+* **Six platforms, one code base:** Android, iOS, macOS, Windows, Linux and the Web.
+* **Only what you use:** a small core, and one add-on package per feature: schedules,
+  translations, chat, media, calls, live activities and push.
+* **Trusted performance:** receive notifications with confidence in any application lifecycle.
+* **Easy to use:** start creating custom notifications in minutes.
 
 <br>
 <br>
@@ -79,17 +58,43 @@ same notification, next to one with action buttons, in the Android notification 
 - Big picture notification
 - Big text notification
 - Inbox notification
+- Messaging and messaging group notifications
+- Media player notifications
 - Notifications with action buttons and typed replies
 - Grouped notifications
-- Progress bar notifications (Android; the Web shows the percentage)
-- Messaging and messaging group notifications (richer with
-  [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat))
-- Media player notifications (richer with
-  [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media))
-- Call, live activity and foreground service notifications (each in its add-on package)
+- Progress bar notifications (Android)
+- Call, live activity and foreground service notifications (with their add-on packages)
 
 All notification types can be created locally or received by push, with all the features
 and customizations available.
+
+<br>
+<br>
+
+# 🤝 Contributing
+
+Contributions are welcome! Please read our [Contributing Guide](https://github.com/rafaelsetragni/awesome_notifications/blob/development/CONTRIBUTING.md) before submitting a pull request.
+
+**Important:** All pull requests must target the `development` branch. PRs aimed at `master` will be rejected.
+
+<br>
+<br>
+
+# 💬 Discord Chat Server
+
+Stay up to date with new updates and get community support by subscribing to our Discord chat server:
+
+[![Discord Banner 3](https://discordapp.com/api/guilds/888523488376279050/widget.png?style=banner3)](https://discord.awesome-notifications.carda.me)
+
+<br>
+<br>
+
+# 💰 Donate via Stripe or BuyMeACoffee
+
+Help us improve and maintain our work with donations of any amount via Stripe or BuyMeACoffee. Your donation will mainly be used to purchase new devices and equipment, which we will use to test and ensure that our plugins work correctly on all platforms and their respective versions.
+
+[*![Donate With Stripe](https://github.com/rafaelsetragni/awesome_notifications/blob/68c963206885290f8a44eee4bfc7e7b223610e4a/example/assets/readme/stripe.png?raw=true)*](https://donate.stripe.com/3cs14Yf79dQcbU4001)
+[*![Donate With Buy Me A Coffee](https://github.com/rafaelsetragni/awesome_notifications/blob/95ee986af0aa59ccf9a80959bbf3dd60b5a4f048/example/assets/readme/buy-me-a-coffee.jpeg?raw=true)*](https://www.buymeacoffee.com/rafaelsetragni)
 
 <br>
 <br>
@@ -127,8 +132,6 @@ and customizations available.
 - [🔆 Wake Up Screen Notifications](#-wake-up-screen-notifications)
 - [🖥 Full Screen Notifications (Android)](#-full-screen-notifications-android)
 - [🗂 Managing Notifications](#-managing-notifications)
-- [🧩 Add-on Packages](#-add-on-packages)
-- [📨 Push Notifications](#-push-notifications)
 - [🏗 Notification Structures](#-notification-structures)
   - [NotificationContent ("content" in Push data) - (required)](#notificationcontent-content-in-push-data---required)
   - [NotificationActionButton ("actionButtons" in Push data) - (optional)](#notificationactionbutton-actionbuttons-in-push-data---optional)
@@ -136,9 +139,6 @@ and customizations available.
 - [🩺 Common Known Issues](#-common-known-issues)
   - [***Issue***: Notification is not showing up or is showing up inconsistently](#issue-notification-is-not-showing-up-or-is-showing-up-inconsistently)
   - [***Issue***: Invalid notification content](#issue-invalid-notification-content)
-- [🤝 Contributing](#-contributing)
-- [💰 Donate via Stripe or BuyMeACoffee](#-donate-via-stripe-or-buymeacoffee)
-- [💬 Discord Chat Server](#-discord-chat-server)
 - [✅ Next steps](#-next-steps)
 
 <br>
@@ -146,115 +146,56 @@ and customizations available.
 
 # 🔶 Main Philosophy of Awesome Notifications
 
-We make notifications straightforward and feature-rich, so you focus on what to say, not on
-what each device can do. Every package of the family follows the same principles:
+We make notifications straightforward and feature-rich, so you focus on the content, not on
+what each device can do. Every feature a device has is used, and the ones it lacks are simply
+left out.
 
-- **One call, the same effect everywhere.** A notification created on one platform looks and
-  behaves the same on every other, as far as the platform allows. Where Android and iOS
-  behave differently, macOS follows iOS, and Windows, Linux and the Web follow Android.
-- **A small core, one package per feature.** The core shows notifications and reports their
-  events; scheduling, translations, chat, media, calls, live activities, foreground services
-  and push are add-on packages. Your app carries only what it uses.
-- **Everything goes through the core.** Add-ons and push packages hand their notifications to
-  the core, so channels, permissions, layouts, buttons, images and the four events work the
-  same, whatever created the notification.
-- **Never an error for a missing platform.** A call that a platform can't do answers
-  "unavailable" (`false`, an empty list, `null`) instead of throwing, and a feature a device
-  doesn't have (an LED light, a full screen intent) is simply left out. One code base runs
-  everywhere.
-- **Consistent delivery.** Every event that happens while your app isn't listening (closed,
-  or before `setListeners`) is kept and delivered as soon as the app listens again.
-- **Idempotent pushes.** A push that arrives twice is shown once and reported once (each push
-  package's README explains how).
-- **Notification channels everywhere.** Android's channels are emulated on every other
-  platform: the same channels, with the same settings, wherever your app runs.
-- **App badge everywhere.** iOS's app badge counter is emulated on every other platform, with
-  the same methods.
+- **Same call, same effect:** your code behaves the same on every platform, as far as each
+  one allows.
+- **Consistent delivery:** events that happen while your app isn't listening are kept and
+  delivered as soon as the listeners are set.
+- **Device-specific adaptation:** features a device doesn't have (an LED light, a full screen
+  intent) are ignored, never an error.
+- **Notification channels:** Android's channels are emulated on every other platform.
+- **App badge:** iOS's badge counter is emulated on every other platform.
+- **Only what you use:** a small core and one package per feature, all showing their
+  notifications through the core.
 
 <br>
 <br>
 
 # 📱 Platform support
 
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `awesome_notifications` (this core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Package | Adds | Android | iOS | macOS | Windows | Linux | Web |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| `awesome_notifications` | The core (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | Scheduled notifications | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | Translated notifications | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | Conversations with people | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | The system's media controls | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | Incoming calls | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | Live Activities, Live Updates | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | Foreground services | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Push: Firebase Cloud Messaging | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push: Windows Push Notification Services | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push: UnifiedPush | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | Push: OneSignal | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Push: Braze | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
+| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | Push: Airship | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
 
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+✅ supported · 🧪 preview (implemented, still being validated) · ❌ not available
 
-Each package's README details its own gaps.
-
-**Minimum versions:** Flutter 3.44 (Dart 3.12) · Android 7.0 (API 24), compiled with API 36 ·
-iOS 13 · macOS 10.15 · Windows 10 · Linux with a notification server on D-Bus · the Web on a
-browser with the Notifications API.
-
-**Web** shows the browser's notifications, compiled to JavaScript or to WebAssembly, through a
-service worker the plugin registers by itself (nothing to set up). The notifications have
-their action buttons (the browser shows two on most systems; a button that needs typed text is
-left out), their clicks reach the app after the page reloads, and a click that brings the app
-(`ActionType.Default`) opens it when its tab was closed, as the launch action
-(`getInitialNotificationAction`). `requestPermissionToSendNotifications` opens the browser's
-prompt, the four events carry the whole content and closing a notification is a dismissal. A
-page loads `https://` and `asset://` images (not `file://` nor `resource://`); a big picture
-without a large icon is also shown as the large icon, so browsers that can't draw the big
-image (macOS, Firefox, Safari) still show it. The service worker needs a secure page
-(`https://` or `localhost`); elsewhere the plugin shows page notifications, without buttons,
-while the page is open. To try it, run the app with `flutter run -d web-server` and open it in
-your own browser: the Chrome that `flutter run -d chrome` opens has notifications disabled.
-
-Current Web gaps:
-- a `SilentAction` or `KeepOnTop` button reaches the app only while one of its tabs is open
-  (with no tab, there is no Dart to run it);
-- a dismissal reaches the app only while one of its tabs is open.
-
-**Windows** shows the system's toast notifications. The plugin registers the app's identity
-for the current user by itself, so an app that isn't packaged (a plain `.exe`, `flutter run`)
-needs no setup. The badge counter is kept, but the app icon doesn't show it yet, and the
-settings pages (`showNotificationConfigPage`, `showAlarmPage`, `showGlobalDndOverridePage`) do
-nothing yet.
-
-**Linux** uses the Desktop Notifications Specification (`org.freedesktop.Notifications` over
-D-Bus), so it works with GNOME, KDE, XFCE, dunst, mako and other notification servers. What a
-notification shows depends on the server: images, action buttons and typed replies (KDE)
-appear where the server supports them, and are left out elsewhere. Network images are
-downloaded with the system's `libcurl`, loaded at run time, so the build needs no extra
-packages. Linux has no notification permission an app can read: notifications are allowed
-whenever a notification server is running. As on Windows, the badge counter is kept but not
-shown, and the settings pages do nothing yet.
-
-Current Linux gaps, planned for a follow-up (a small helper bundled with the app):
-- the app must be running to receive taps, buttons and dismissals; a notification tapped after
-  the app closed does nothing.
-
-**macOS** follows iOS: the same permissions, channels emulated by the plugin, and the badge on
-the Dock icon.
+**Minimum versions:** Flutter 3.44 (Dart 3.12) · Android 7.0 (API 24) · iOS 13 · macOS 10.15 ·
+Windows 10.
 
 <br>
 <br>
 
 # 🛑 Incompatible plugins
 
-* **Other local notification plugins** (`flutter_local_notifications` and the like): they
-  compete with `awesome_notifications` for the same global notification resources (the
-  notification center delegate on iOS and macOS, the notification events on Android), so the
-  events of one of them get lost. Use only one notification plugin.
-
-Each push package lists, in its README, the plugins it can't be combined with.
-
-If you have any questions, visit our [Discord Community](https://discord.awesome-notifications.carda.me).
+Don't use another notification plugin (such as `flutter_local_notifications`) together with
+Awesome Notifications: both compete for the same system resources, and events get lost. Each
+push package lists the plugins it can't be combined with.
 
 <br>
 <br>
@@ -263,35 +204,13 @@ If you have any questions, visit our [Discord Community](https://discord.awesome
 
 ## Installation
 
-Add the core, and only the add-ons you use, to your `pubspec.yaml`. Every package of the
-family follows the same version line:
-
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.10 # the core
-
-  # Add-ons: only the ones you use
-  awesome_notifications_schedules: ^1.0.0-dev.10       # scheduled notifications
-  awesome_notifications_localizations: ^1.0.0-dev.10   # translated notifications
-  awesome_notifications_chat: ^1.0.0-dev.10            # chat / communication notifications
-  awesome_notifications_media: ^1.0.0-dev.10           # media player controls
-  awesome_notifications_calls: ^1.0.0-dev.10           # calls (CallKit, CallStyle, VoIP pushes)
-  awesome_notifications_live_activities: ^1.0.0-dev.10 # iOS Live Activities, Android Live Updates
-  awesome_notifications_foreground_service: ^1.0.0-dev.10 # Android foreground services
-
-  # Push: one package per push service
-  awesome_notifications_fcm: ^1.0.0-dev.10         # Android, iOS, macOS, Web (Firebase Cloud Messaging)
-  awesome_notifications_wns: ^1.0.0-dev.10         # Windows (Windows Push Notification Services)
-  awesome_notifications_unifiedpush: ^1.0.0-dev.10 # Android, Linux (UnifiedPush)
-  awesome_notifications_onesignal: ^1.0.0-dev.10   # Android, iOS (OneSignal, with onesignal_flutter)
-  awesome_notifications_braze: ^1.0.0-dev.10       # Android, iOS (Braze, with braze_plugin)
-  awesome_notifications_airship: ^1.0.0-dev.10     # Android, iOS (Airship, with airship_flutter)
+  awesome_notifications: ^1.0.0-dev.10
 ```
 
-Each push package has its own setup (the service's account, files and permissions): see its
-README.
-
-Then run:
+Add the [add-on packages](#-platform-support) you use, with the same version. Push packages
+have their own setup, in their READMEs.
 
 ```bash
 flutter pub get
@@ -331,8 +250,7 @@ later refuse to install the app otherwise):
 ```
 
 The plugin declares the notification permission (`POST_NOTIFICATIONS`) by itself. The features
-that need another permission (precise alarms, critical alerts, full screen, waking the screen)
-list it in their own sections.
+that need another permission list it in their own sections.
 
 <br>
 
@@ -351,15 +269,12 @@ target 'Runner' do
 end
 ```
 
-Critical alerts need an entitlement: see [Critical Alerts](#critical-alerts).
-
 <br>
 
 ## 💻 macOS
 
-macOS 10.15 or later. With Swift Package Manager (Flutter's default), nothing to set up. With
-CocoaPods, point the app's `macos/Podfile` to the engine the plugin ships, inside
-`target 'Runner'`:
+Works as on iOS. With Swift Package Manager, nothing to set up. With CocoaPods, in
+`macos/Podfile`, inside `target 'Runner'`:
 
 ```ruby
 target 'Runner' do
@@ -375,21 +290,33 @@ end
 
 ## 🪟 Windows
 
-Nothing to set up: the plugin registers the app's identity for the notifications by itself.
+Nothing to set up, even for an app that isn't packaged: the plugin registers the app's
+identity by itself. The settings pages (`showNotificationConfigPage`, `showAlarmPage`,
+`showGlobalDndOverridePage`) do nothing yet.
 
 <br>
 
 ## 🐧 Linux
 
-Nothing to set up. The user's desktop needs a notification server (every desktop environment
-has one).
+Nothing to set up. Notifications go to the desktop's notification server (GNOME, KDE, XFCE,
+dunst, mako...), which decides what is shown: images, buttons and typed replies appear where
+the server supports them. Taps, buttons and dismissals reach the app only while it runs, and
+the settings pages do nothing yet.
 
 <br>
 
 ## 🌐 Web
 
-Nothing to set up: the plugin registers its own service worker. Serve the app over `https`
-(or `localhost`) to have action buttons and taps that open a closed tab.
+Nothing to set up: the plugin registers its own service worker.
+
+- Serve the app over `https` (or `localhost`). Elsewhere, notifications have no buttons and
+  appear only while the page is open.
+- Browsers show two buttons on most systems, and leave out the ones that need typed text.
+- Images: only `https://` and `asset://`.
+- A tap that opens the app works even with its tab closed. `SilentAction` and `KeepOnTop`
+  buttons, and dismissals, reach the app only while one of its tabs is open.
+- To test it, run `flutter run -d web-server` and open the address in your own browser: the
+  Chrome that `flutter run -d chrome` opens has notifications disabled.
 
 <br>
 <br>
@@ -665,8 +592,7 @@ When they are delivered:
 | **Android** | Immediately | Immediately | Kept, and delivered when the app starts |
 | **iOS**, **macOS** | Immediately | Kept, and delivered when the app comes back | Kept, and delivered when the app starts |
 
-Windows and the Web follow Android, and Linux delivers the events while the app runs: their
-limits are in [Platform support](#-platform-support).
+Windows and the Web follow Android ([Web](#-web) and [Linux](#-linux) have a few limits).
 
 Exception: `onActionReceivedMethod` is called as soon as the action happens, in any app
 state, where the platform can start the app for it.
@@ -1045,13 +971,9 @@ await AwesomeNotifications().createNotification(
 * `BigText`: more than two lines of text.
 * `Inbox`: a list of messages or items, one per line.
 * `ProgressBar`: a progress bar, such as a download's.
-* `Messaging`: a chat conversation with one person
-  ([`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) gives
-  it real conversations).
+* `Messaging`: a chat conversation with one person.
 * `MessagingGroup`: a chat conversation with a group.
-* `MediaPlayer`: a media controller with buttons
-  ([`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) gives
-  it the system's media controls).
+* `MediaPlayer`: a media controller with buttons.
 
 Where a platform has no such layout, it shows the notification with the default layout.
 
@@ -1065,10 +987,10 @@ Images take a prefix that says where they come from:
 * `asset://`: a Flutter asset. Example: `asset://assets/images/balloons.png`
 * `http(s)://`: a network image. Example: `https://url.com/to/image.png`
 * `file://`: a file on the device. Example: `file://path/to/image.png`
-* `resource://`: an Android native resource, in `android/app/src/main/res/drawable`.
-  Example: `resource://drawable/res_image`
+* `resource://`: a native resource (Android's `res/drawable`, the asset catalog on iOS and
+  macOS). Example: `resource://drawable/res_image`
 
-Icons and sounds can only be resources. The Web loads only `https://` and `asset://` images.
+Icons and sounds can only be resources.
 
 <br>
 <br>
@@ -1139,8 +1061,7 @@ activity. On Android 11 and later, request `NotificationPermission.FullScreenInt
 
 # 🗂 Managing Notifications
 
-Every method below works on every platform (where a platform can't do it, it answers
-"unavailable" instead of throwing):
+Every method below works on every platform:
 
 | Method | What it does |
 |---|---|
@@ -1160,49 +1081,6 @@ Every method below works on every platform (where a platform can't do it, it ans
 
 The schedules themselves (listing them, cancelling only the schedule) are in
 [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules).
-
-<br>
-<br>
-
-# 🧩 Add-on Packages
-
-Each feature beyond showing a notification is a package of its own. Add only the ones you use;
-each README has its setup, API and platform notes:
-
-| Package | What it adds |
-|---|---|
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | Notifications at a date, at intervals or on calendar rules, with time zones and precise alarms |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | The same notification in several languages, shown in the language you choose |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | Conversations with people, avatars and replies (iOS communication notifications) |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | The system's media player controls |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | Incoming calls (CallKit, Android CallStyle, VoIP pushes) |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | iOS Live Activities and Android Live Updates |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | Android foreground services, shown as a notification |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Push notifications through Firebase Cloud Messaging (Android, iOS, macOS, Web) |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push notifications through WNS (Windows) |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push notifications through UnifiedPush (Android, Linux) |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | OneSignal pushes, next to `onesignal_flutter` (Android, iOS) |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Braze pushes, next to `braze_plugin` (Android, iOS) |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | Airship pushes, next to `airship_flutter` (Android, iOS) |
-
-<br>
-<br>
-
-# 📨 Push Notifications
-
-The core shows the pushes the **push packages** receive, exactly as local notifications
-(channels, layouts, buttons, images, the four events and the add-ons). Add the package of each
-push service you use; its README has the setup, the payload and how it handles repeated
-pushes:
-
-| Package | Platforms | Push service |
-|---|---|---|
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Android, iOS, macOS, Web | Firebase Cloud Messaging |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Windows | Windows Push Notification Services |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Android, Linux | UnifiedPush |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | Android, iOS | OneSignal (with its official plugin) |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Android, iOS | Braze (with its official plugin) |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | Android, iOS | Airship (with its official plugin) |
 
 <br>
 <br>
@@ -1326,38 +1204,9 @@ be refused. The `payload` values must be strings.
 <br>
 <br>
 
-# 🤝 Contributing
-
-Contributions are welcome! Please read our [Contributing Guide](https://github.com/rafaelsetragni/awesome_notifications/blob/development/CONTRIBUTING.md) before submitting a pull request.
-
-**Important:** All pull requests must target the `development` branch. PRs aimed at `master` will be rejected.
-
-<br>
-<br>
-
-# 💰 Donate via Stripe or BuyMeACoffee
-
-Help us improve and maintain our work with donations of any amount via Stripe or BuyMeACoffee. Your donation will mainly be used to purchase new devices and equipment, which we will use to test and ensure that our plugins work correctly on all platforms and their respective versions.
-
-[*![Donate With Stripe](https://github.com/rafaelsetragni/awesome_notifications/blob/68c963206885290f8a44eee4bfc7e7b223610e4a/example/assets/readme/stripe.png?raw=true)*](https://donate.stripe.com/3cs14Yf79dQcbU4001)
-[*![Donate With Buy Me A Coffee](https://github.com/rafaelsetragni/awesome_notifications/blob/95ee986af0aa59ccf9a80959bbf3dd60b5a4f048/example/assets/readme/buy-me-a-coffee.jpeg?raw=true)*](https://www.buymeacoffee.com/rafaelsetragni)
-
-<br>
-<br>
-
-# 💬 Discord Chat Server
-
-Stay up to date with new updates and get community support by subscribing to our Discord chat server:
-
-[![Discord Banner 3](https://discordapp.com/api/guilds/888523488376279050/widget.png?style=banner3)](https://discord.awesome-notifications.carda.me)
-
-<br>
-<br>
-
 # ✅ Next steps
 
-- Push providers that complement the family where Firebase Cloud Messaging doesn't reach:
-  Huawei Push Kit (HMS).
-- Linux: taps and buttons with the app closed, through a small helper bundled with the app.
+- Huawei Push Kit (HMS), where Firebase Cloud Messaging doesn't reach.
+- Linux: taps and buttons with the app closed.
 
 We are constantly working to improve Awesome Notifications and provide support for new platforms and services. Stay tuned for more updates!

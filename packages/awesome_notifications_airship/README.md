@@ -13,53 +13,26 @@
 [Airship](https://www.airship.com) pushes, built and shown by
 [awesome_notifications](https://pub.dev/packages/awesome_notifications).
 
-Your app keeps the official [`airship_flutter`](https://pub.dev/packages/airship_flutter)
-plugin for everything Airship offers: take off, channel, named user, tags, in-app
-automation, Message Center, preference centers. This package only changes **how Airship's
-pushes are shown**: each one becomes a notification of the awesome_notifications core,
-with its channels, layouts, buttons and events, also while the app is terminated.
+Keep the official [`airship_flutter`](https://pub.dev/packages/airship_flutter) plugin for
+everything Airship offers (take off, channel, named user, tags, in-app automation, Message
+Center, preference centers). This package only changes how Airship's pushes are shown: with
+the core's channels, layouts, buttons and events, also while the app is terminated.
 
 <br>
 
 ### **Key Features:**
 
-* **One notification engine:** Airship's pushes and your local notifications share the same
-  channels, layouts, buttons and events.
-* **Both plugins keep their events:** the core's `onActionReceivedMethod`,
-  `getInitialNotificationAction`, created, displayed and dismissed events, and
-  `airship_flutter`'s push received, notification response, deep links, Airship actions and
-  open analytics, for the same push. Nothing to call.
-* **Airship's payload as it is:** alert, title, summary, styles, icon, color, sound,
-  category, buttons and media attachments are mapped to the core's model.
-* **Awesome payload on top:** a push may also carry the awesome sections (`content`,
-  `actionButtons`, `schedule`, …), which take priority over Airship's keys.
-* **Every app state:** on Android the SDK's notification provider is replaced; on iOS the
-  app's Notification Service Extension rebuilds each push.
+* **One notification engine** for Airship's pushes and your local notifications.
+* **Both plugins keep their events**, actions, deep links and analytics. Nothing to call.
+* **Airship's payload as it is:** alert, styles, icon, color, sound, buttons and media.
+* **Awesome payload on top**, when you need more.
+* **Every app state**, including terminated.
 
 <br>
 
 ## 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| `awesome_notifications_airship` (this package) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
@@ -115,9 +88,7 @@ if (AwesomeNotificationsAirship.isAirshipNotification(action)) { … }
 ### Android
 
 Nothing to do: the package declares an Airship plugin extender
-(`com.urbanairship.plugin.extender`) in its manifest. Once Airship takes off, also when a
-push starts the app, it replaces the SDK's notification provider with one that hands each
-push to the core.
+(`com.urbanairship.plugin.extender`) in its manifest.
 
 * **The channel:** a push is shown in its Airship channel
   (`notification_channel` in Airship's Android overrides) when the core has a channel with
@@ -125,13 +96,11 @@ push to the core.
 * **Your own extender:** an app that declares its own `com.urbanairship.plugin.extender`
   replaces this one in the manifest (`tools:replace="android:value"`) and calls
   `AwesomeAirship.install(context)` in its `onAirshipReady`.
-* **minSdk 26**, as `airship_flutter`.
 
 ### iOS: the Notification Service Extension
 
-iOS shows a push before any app code runs; only a Notification Service Extension can
-rebuild it. Without one, Airship's pushes are shown as iOS received them (no core events,
-no awesome layouts or buttons).
+Without a Notification Service Extension, Airship's pushes are shown as iOS received them (no
+core events, no awesome layouts or buttons).
 
 1. In Xcode, **File › New › Target › Notification Service Extension** (for example
    `NotificationService`), deployment target iOS 16. Don't activate its scheme.
@@ -155,14 +124,10 @@ no awesome layouts or buttons).
    media; enable it for the others in the iOS options, or the extension is never called).
 
 `AwesomeAirshipServiceExtension` runs **Airship's own service extension first**
-(`UANotificationServiceExtension`: it downloads the push's media attachment and applies its
-text overrides), then rebuilds the result through the core. To give Airship's extension its
+(`UANotificationServiceExtension`: media attachment, text overrides). To give Airship's extension its
 configuration, override `makeAirshipExtension()` and return your subclass of
 `UANotificationServiceExtension`. To add other add-ons (chat, …), override
 `registerAddOns()` and call `super`.
-
-**CocoaPods is not supported:** `airship_flutter` 13 and the Airship SDK 21 are Swift
-Package Manager only.
 
 <br>
 
@@ -197,7 +162,8 @@ Package Manager only.
   `createdLifeCycle` is the app's state (`Terminated` on iOS, where the extension can't know
   it). Airship's keys stay in `payload`: the send id (`com.urbanairship.push.PUSH_ID` on
   Android, `_` on iOS) and `com.urbanairship.metadata`.
-* The notification keeps the push's original keys: on iOS in its `userInfo`, on Android in its extras and in the intent that opens the app.
+* The notification keeps the push's original keys (iOS: in its `userInfo`; Android: in its
+  extras and the intent that opens the app).
 * A push with nothing to show (no alert and no `content`) is left to Airship: no notification,
   and `airship_flutter`'s `onPushReceived` still fires.
 
@@ -218,18 +184,10 @@ For every push this package shows, both plugins keep their events:
 | Airship open analytics (conversion) | ✅ | ✅ |
 | Airship button analytics (interactive notification event) | ✅ | ✅ for the buttons Airship knows (see below) |
 
-How: on Android, each tap and button the core receives is also sent to Airship's own
-notification receiver, as Airship's notifications do (the core already opened the app, so
-Airship doesn't open it again). On iOS the shown notification keeps Airship's keys, and
-Airship's own handling of the user's response (through its app delegate integration)
-recognizes it; the app hands the core's button categories to Airship so that Airship keeps
-them registered and knows their buttons.
-
 When only one of the two can have an event, the core's wins. What Airship loses:
 
 * **Android, a notification with `autoDismissible: false`** (set through the awesome
-  sections): its taps are not reported to Airship. The core reports a user's action to
-  add-ons when it dismisses the notification; keeping the notification means no report.
+  sections): its taps are not reported to Airship.
 * **Android, a button's text input** is not passed to Airship (the core's `buttonKeyInput`
   has it).
 * **Dismissals** are not reported to Airship on Android (Airship has no Dart event or
@@ -260,13 +218,10 @@ restarts.
 
 ## 🧩 With the other push packages
 
-* **Not with `awesome_notifications_fcm`, and not with `firebase_messaging`.** Airship
-  receives its Android pushes through its own Firebase messaging service. Android delivers
-  each push to one messaging service only: the one of `awesome_notifications_fcm` (or of
-  `firebase_messaging`) would take Airship's pushes, and Airship would receive none. On iOS
-  only one Notification Service Extension can run per app. Send everything through Airship.
-* **With `awesome_notifications_chat` and the other add-ons:** the pushes are rebuilt through
-  the same builder chain as local notifications; register the add-ons of the extension in
+* **Not with `awesome_notifications_fcm` nor `firebase_messaging`:** Android delivers each
+  push to one Firebase messaging service only, so Airship would receive none, and iOS allows
+  one Notification Service Extension. Send everything through Airship.
+* **With `awesome_notifications_chat` and the other add-ons:** register their extensions in
   `registerAddOns()`.
 
 <br>
@@ -314,16 +269,6 @@ deep link, with the app in the **foreground**, in the **background** and **termi
 | Idempotency | 🧪 | 🧪 |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
-
-<br>
-
-## 🔧 How it works
-
-| Layer | Role |
-|---|---|
-| Dart | `isActive()` and `isAirshipNotification()`. Everything else is native. |
-| Android | `AwnAirshipPluginExtender` installs `AwnAirshipNotificationProvider` as Airship's notification provider. Airship calls it, in every app state, for each push it would show; it builds the core's model, posts it through the core's native engine and answers `CANCEL` so that Airship posts nothing itself. A core hook sends each user action on an Airship push to Airship's `NotificationProxyReceiver`. |
-| iOS | `AwesomeAirshipServiceExtension` (the app's Notification Service Extension) runs Airship's extension, then rebuilds the push through the core, keeping Airship's keys, attachments and sound. Airship's app delegate integration sees the user's responses. The plugin adds the core's button categories to Airship's custom categories. |
 
 <br>
 

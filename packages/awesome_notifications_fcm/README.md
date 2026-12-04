@@ -11,14 +11,9 @@
 ![Full tests workflow](https://github.com/rafaelsetragni/awesome_notifications/actions/workflows/dart.yml/badge.svg?branch=master)
 ![codecov badge](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_fcm)
 
-Firebase Cloud Messaging (push) for [awesome_notifications](https://pub.dev/packages/awesome_notifications).
-
-Receive Firebase pushes and **display them through the awesome_notifications
-engine** — same channels, layouts, action buttons, images and lifecycle events
-as a local notification. The plugin is a *preprocessor*: it turns an incoming
-Firebase message into a core notification and hands it to `createNotification`
-natively, so `onNotificationCreated` / `onActionReceived` fire exactly as they do
-for local notifications. The core stays push‑agnostic.
+Firebase Cloud Messaging pushes, shown by
+[awesome_notifications](https://pub.dev/packages/awesome_notifications) with the same
+channels, layouts, buttons, images and events as a local notification.
 
 ![A Firebase push on the iOS lock screen, the app and the Android notification shade](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-fcm.jpg)
 
@@ -29,39 +24,16 @@ and in the Android notification shade (right), next to the example app (center).
 
 ### **Key Features:**
 
-* **FCM & native (APNs) token** events + on‑demand token retrieval.
-* **Silent (data‑only) messages**, handled even while the app is terminated (in a
-  dedicated background Dart isolate).
-* **Server‑driven notifications**: a push can carry a full awesome payload
-  (`content` / `actionButtons` / `schedule` / `localizations`), as structured
-  JSON strings or dot‑flattened keys, merged over the standard FCM notification
-  block.
-* **Topic** subscribe / unsubscribe and token deletion.
+* **FCM and native (APNs) tokens**, on event or on demand.
+* **Silent data messages**, even with the app terminated.
+* **Server-driven notifications:** send the full awesome payload in a push.
+* **Topics** and token deletion.
 
 <br>
 
 ## 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| `awesome_notifications_fcm` (this package) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
@@ -87,16 +59,14 @@ Dart (below):
   files (`DebugProfile.entitlements` and `Release.entitlements`, key
   `com.apple.developer.aps-environment`) and keep
   `com.apple.security.network.client` in them. macOS has no Notification
-  Service Extension: the running app builds each push (see
-  [Platform support](#platform-support)).
+  Service Extension: the running app builds each push.
 - **Web** — add a web app to your Firebase project, pass its options to
   `Firebase.initializeApp(options: ...)` on the web, and give the web push
   certificate's public key (Project settings → Cloud Messaging → Web
   configuration → Web Push certificates) to `initialize(webVapidKey: ...)`.
-  Nothing else: the pushes arrive in the service worker of
-  `awesome_notifications`, registered by the plugin (no
-  `firebase-messaging-sw.js` to add). Initialize `awesome_notifications`
-  before this package, and serve the app over `https` (or `localhost`).
+  No `firebase-messaging-sw.js` to add: the pushes arrive in the service worker
+  `awesome_notifications` registers. Initialize `awesome_notifications` before
+  this package, and serve the app over `https` (or `localhost`).
 
 ### Initialize Firebase first (required)
 
@@ -108,12 +78,8 @@ WidgetsFlutterBinding.ensureInitialized();
 await Firebase.initializeApp(); // on the web: Firebase.initializeApp(options: ...)
 ```
 
-This package doesn't configure Firebase by itself. Without that call, on iOS and macOS
-Firebase isn't configured: `isFirebaseAvailable` answers `false`, the token is empty and no
-push arrives. On the web there is no Firebase app to register the pushes with. On Android
-the `google-services` Gradle plugin also configures Firebase natively when the app's process
-starts (that's what lets pushes arrive with the app terminated), but call it there too: it is
-the same `main` on every platform.
+This package doesn't configure Firebase by itself: without that call, no push arrives (on iOS
+and macOS `isFirebaseAvailable` answers `false` and the token is empty).
 
 ### iOS: Notification Service Extension (required)
 
@@ -260,8 +226,8 @@ too, and send the key of a critical channel in `content.channelKey`.
 
 ## Usage
 
-The handlers **must be top‑level or static functions** so the background isolate
-can resolve them while the app is terminated.
+The handlers **must be top‑level or static functions** so they can run while the app is
+terminated.
 
 ```dart
 import 'package:awesome_notifications/awesome_notifications.dart';
@@ -310,135 +276,11 @@ await fcm.unsubscribeToTopic('news');
 await fcm.deleteToken();
 ```
 
-Push works on Android, iOS, macOS and the web. On Windows and Linux the same calls
-are safe: they answer "unavailable" (`false`, an empty token) instead of
-throwing, so one code base runs everywhere. Use
-`AwesomeNotificationsFcm.isPlatformSupported` to adapt the UI.
+Where push isn't available (Windows, Linux) the same calls answer "unavailable" (`false`, an
+empty token) instead of throwing. Use `AwesomeNotificationsFcm.isPlatformSupported` to adapt
+the UI.
 
-
-## 🔁 Idempotency
-
-Push services deliver **at least once**: the same message may arrive twice. This package is
-**idempotent**: a push already received creates no notification, emits no
-`onNotificationCreated` / `onNotificationDisplayed` event again, and reaches the silent data
-handler once.
-
-Set an **`idempotencyKey`** at the top level of the payload: a text that identifies the event,
-the same in every resend of it and different for every other event.
-
-```json
-{ "idempotencyKey": "order-1234-shipped", "content": { "id": 1234, "channelKey": "orders", "title": "Your order has shipped" } }
-```
-
-* **Without it:** the message id Firebase gives every message is the key. It recognizes a message Firebase delivered twice; your own key also covers an event your server sends again as a new message.
-* **Memory:** the last 100 keys, kept across app restarts (Android: the app's preferences; iOS and macOS: the App Group; Web: the service worker's Cache API).
-* **iOS Notification Service Extension:** iOS shows every push that reaches the extension (only Apple's filtering entitlement lets one drop a push). A repeated push is shown again there, but its events are not emitted again.
-* **FCM data:** `idempotencyKey` is one more data key, next to `content`.
-* **Across services:** the keys are kept per push package: send each device's events through one service.
-* **With the notification `id`:** a notification created with the `id` of one already on screen **replaces** it, so a repeated push can never pile up on screen; the `idempotencyKey` also keeps the events and the silent data from repeating. Give your pushes both.
-
-<br>
-
-## 🧩 With the other push packages
-
-This package covers Android, iOS, macOS and the Web. To reach every platform, add the other push packages to the same app:
-
-| Package | Platforms | Push service | What your server keeps for each device |
-|---|---|---|---|
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Android, iOS, macOS, Web | Firebase Cloud Messaging (APNs on Apple platforms) | the FCM token |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Windows | Windows Push Notification Services | the channel URI |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Android, Linux | UnifiedPush (the distributor the user installed) | a Web Push subscription |
-
-* **They share nothing.** Each package listens to its own push service, so adding one doesn't
-  change how another receives. Where a package's service doesn't exist it answers
-  "unavailable" (`false`, an empty token, `null`) instead of throwing: the same code
-  initializes all of them.
-* **The same payload.** Every push package reads the same awesome payload (`content`,
-  `actionButtons`, `schedule`, `localizations`, `conversation`, …): your server builds a push
-  once. FCM data values must be strings (each section as a JSON string, or dot-flattened
-  keys); WNS and UnifiedPush take the JSON object itself.
-* **The same events.** A push of any service creates the same events as a local notification.
-  `createdSource` is `Firebase` for FCM pushes; WNS and UnifiedPush pushes report `Local` for
-  now.
-* **One service per device.** Your server keeps, for each device, the service it uses and its
-  address, and sends each event through that service only. The idempotency keys are kept per
-  package: an event sent through two services to one device is shown twice.
-* **On Android, with `awesome_notifications_unifiedpush`:** both can be active. Register in
-  UnifiedPush only the devices that should use it (for example, those with a distributor and
-  without Google Play services).
-* **With `firebase_messaging`:** both can be in the same app on Android, iOS and macOS, with
-  nothing to set up. Every push is still shown by Awesome Notifications only (never by the
-  Firebase SDK, never twice) and creates the same events. firebase_messaging keeps its API:
-  tokens (`getToken`, `onTokenRefresh`, `onRegistered`), topics, `onMessage`,
-  `onBackgroundMessage`, and a tap on a push shown here reaches both `onActionReceivedMethod`
-  (or `getInitialNotificationAction`) and `onMessageOpenedApp` (or `getInitialMessage`).
-  * On Android, Firebase starts a single messaging service: this package's, which has the
-    higher priority, and which hands firebase_messaging the tokens its own service would
-    have received. On iOS and macOS, the core keeps the notification delegate it replaces
-    and forwards to it what isn't its own.
-  * Where only one of them can decide, Awesome Notifications does:
-    `setForegroundNotificationPresentationOptions` doesn't apply to the pushes shown here (their
-    channel and `displayOnForeground` decide); only a tap on the notification itself reaches
-    `onMessageOpenedApp` (its buttons and its dismissal are this package's events only); and
-    on iOS, a tap that launches the app on a notification built in the app from a data push
-    (not by the service extension) reaches `onMessageOpenedApp` instead of
-    `getInitialMessage`, which firebase_messaging only fills from a remote notification.
-  * Not on the web yet: each one registers its own service worker.
-* **Not with UnifiedPush's `embedded-fcm-distributor`** library: it declares its own Firebase
-  messaging service, and Firebase starts only one, this package's, so the distributor never
-  receives its pushes.
-* **Not with [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal),
-  [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) or
-  [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship):**
-  on Android, each of these services' SDK receives its pushes through Firebase itself, and only
-  one of them gets each push; on iOS, an app has a single Notification Service Extension. Use
-  one of them instead of this package when you send through that service.
-
-<br>
-
-## Platform support
-
-| Feature | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| FCM and native token | ✅ | ✅ (APNs) | ✅ (APNs) | ❌ | ❌ | 🧪 (FCM token) |
-| Displayed push (images, buttons, events) | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| Silent data, app running | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| Silent data, app in background or terminated | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Topics | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ (your server subscribes the token) |
-
-✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
-
-- **Web:**
-  - With a page of the app visible, a push is shown through the core, as a
-    local notification: the add-ons (translations, chat) and the four events
-    work. Without one, the service worker shows it by itself, from the same
-    payload (title, body, images and buttons), and the app's pages, if any are
-    open, receive its created and displayed events.
-  - Silent data needs a page of the app open (the service worker has no
-    Dart to run). With no page open, the browser may show its own "updated in
-    the background" notification for a silent push.
-  - Firebase's web SDK has no topics: `subscribeToTopic` answers `false`, and
-    your server subscribes the token instead.
-  - Try it with `flutter run -d web-server` in your own Chrome (see the core's
-    README), passing the web app's options as in the example:
-    `--dart-define=FIREBASE_WEB_API_KEY=... --dart-define=FIREBASE_WEB_APP_ID=...
-    --dart-define=FIREBASE_WEB_SENDER_ID=... --dart-define=FIREBASE_WEB_PROJECT_ID=...
-    --dart-define=FIREBASE_WEB_VAPID_KEY=...`
-- **Windows and Linux:** Firebase Cloud Messaging doesn't deliver pushes to
-  desktop apps; on these platforms the package answers "unavailable". Use
-  [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns)
-  on Windows and
-  [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush)
-  on Linux, in the same app.
-- **macOS:**
-  - macOS never launches a terminated app for a push, and there is no
-    background Dart isolate there. So silent data only reaches a running app.
-    Displayed pushes are shown in every state.
-  - If the user once denied notifications, macOS never asks again: the
-    permission request answers false right away until the user enables it in
-    *System Settings → Notifications*.
-
-### Sending a notification from your server
+## Sending a notification from your server
 
 Send an FCM **data** message whose keys hold the awesome payload. The `content`
 section is required to display; `actionButtons` / `schedule` / `localizations`
@@ -459,9 +301,8 @@ The sections can also be sent dot‑flattened (`"content.title": "Hello"`,
 with the same shape (`{"content": {…}, "actionButtons": […]}`).
 
 A data message **without** displayable content is delivered to
-`onFcmSilentDataHandle` instead.
-
-The notification keeps the push's original keys: on iOS in its `userInfo`, on Android in its extras and in the intent that opens the app.
+`onFcmSilentDataHandle` instead. The notification keeps the push's original keys (iOS: in its
+`userInfo`; Android: in its extras and the intent that opens the app).
 
 A push with an FCM `notification` block works too: on Android the plugin builds
 it in any app state, and its `data` keys become the payload of every event. On
@@ -492,16 +333,13 @@ In **Messaging → New campaign → Notifications**, fill the steps up to
 has ready pushes (flattened and stringified payloads, localizations, platform
 overrides and silent data) for the example app. Set `project_id`,
 `bearer_token` (an OAuth2 access token with the `firebase.messaging` scope) and
-`fcm_token` (printed by the example app). Its images are pinned to a commit of
-this repository, so they don't expire.
+`fcm_token` (printed by the example app).
 
 ### Sending through Amazon SNS or Azure Notification Hubs
 
-Amazon SNS and Azure Notification Hubs run on your server and forward each push to Firebase.
-The app needs nothing else: your server registers the FCM token the app received
-(`onFcmTokenHandle`) with the service, and sends the same `message` as above inside the
-service's envelope. Each service keeps its own id for the device; the token stays the one
-Firebase gave the app.
+Both forward each push to Firebase, so the app needs nothing else: your server registers the
+FCM token (`onFcmTokenHandle`) with the service and sends the same `message` as above inside
+the service's envelope.
 
 **Amazon SNS**
 
@@ -559,23 +397,90 @@ Firebase gave the app.
    }
    ```
 
-Services that put their own SDK in the app (OneSignal, Braze, Airship) are not relays: on
-Android their SDK receives the pushes through Firebase itself, so they can't share the app with
-this package. Each one has its own package, built on the service's official plugin (see
-[With the other push packages](#-with-the-other-push-packages)).
+<br>
 
-## How it works
+## 🔁 Idempotency
 
-| Layer | Role |
-|---|---|
-| Dart | Thin channel facade + the background‑isolate entry point for silent data. |
-| Android | A `FirebaseMessagingService` parses each push and posts it through the Flutter‑free core engine (no Flutter engine required — works while terminated). |
-| iOS | The Notification Service Extension rebuilds each push through the shared `IosAwnCore` engine; silent data runs in a headless engine. |
-| macOS | Same engine and parser as iOS. The plugin hooks the app delegate's APNs callbacks (FlutterMacOS does not forward them), and silent data goes to the running engine. |
+Push services deliver **at least once**. A push already received creates no notification and
+emits no created / displayed event or silent data again. Set an **`idempotencyKey`** at the
+top level of the payload, the same in every resend of an event:
 
-On iOS the Notification Service Extension builds each push through the same
-engine and parser; the events it can't deliver (no app running) wait in the App
-Group until the app sets its listeners, as in 0.12.1.
+```json
+{ "idempotencyKey": "order-1234-shipped", "content": { "id": 1234, "channelKey": "orders", "title": "Your order has shipped" } }
+```
+
+* Without it, Firebase's message id is the key: it covers Firebase's own redeliveries, not an
+  event your server sends again as a new message.
+* The last 100 keys are kept across restarts, per push package.
+* On iOS, a repeated push is still shown by the extension (iOS shows every push it receives),
+  but its events aren't emitted again.
+* Give pushes a notification `id` too: a notification with the `id` of one on screen replaces
+  it.
+
+<br>
+
+## 🧩 With the other push packages
+
+* **Windows and Linux:** add
+  [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) and
+  [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush)
+  to the same app. They read the same payload; send each device's events through one service
+  only.
+* **`awesome_notifications_unifiedpush` on Android:** both can be active; register in
+  UnifiedPush only the devices that should use it.
+* **`firebase_messaging`:** works alongside on Android, iOS and macOS, with nothing to set up.
+  Pushes are shown only by Awesome Notifications, and firebase_messaging keeps its tokens,
+  topics, `onMessage`, `onBackgroundMessage` and `onMessageOpenedApp`. Where only one can
+  decide, Awesome Notifications does:
+  * `setForegroundNotificationPresentationOptions` doesn't apply (the channel and
+    `displayOnForeground` decide);
+  * only a tap on the notification itself reaches `onMessageOpenedApp` (not its buttons or
+    dismissal);
+  * on iOS, a tap that launches the app on a notification built in the app from a data push
+    reaches `onMessageOpenedApp` instead of `getInitialMessage`;
+  * not on the web yet: each one registers its own service worker.
+* **Not with UnifiedPush's `embedded-fcm-distributor`:** Firebase starts only one messaging
+  service (this package's), so the distributor never receives its pushes.
+* **Not with [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal),
+  [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) or
+  [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship):**
+  their SDKs receive Android pushes through Firebase too, and iOS allows a single Notification
+  Service Extension. Use one of them instead when you send through that service.
+
+<br>
+
+## Platform support
+
+| Feature | Android | iOS | macOS | Windows | Linux | Web |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| FCM and native token | ✅ | ✅ (APNs) | ✅ (APNs) | ❌ | ❌ | 🧪 (FCM token) |
+| Displayed push (images, buttons, events) | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
+| Silent data, app running | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
+| Silent data, app in background or terminated | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Topics | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ (your server subscribes the token) |
+
+✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+
+- **Web:**
+  - With a page of the app visible, a push is shown through the core, with the add-ons and
+    all events. Without one, the service worker shows it from the same payload (title, body,
+    images and buttons), and open pages receive its created and displayed events.
+  - Silent data needs a page of the app open. With none, the browser may show its own
+    "updated in the background" notification.
+  - Firebase's web SDK has no topics: `subscribeToTopic` answers `false`.
+  - Try it with `flutter run -d web-server` in your own Chrome (see the core's
+    README), passing the web app's options as in the example:
+    `--dart-define=FIREBASE_WEB_API_KEY=... --dart-define=FIREBASE_WEB_APP_ID=...
+    --dart-define=FIREBASE_WEB_SENDER_ID=... --dart-define=FIREBASE_WEB_PROJECT_ID=...
+    --dart-define=FIREBASE_WEB_VAPID_KEY=...`
+- **Windows and Linux:** FCM doesn't deliver to desktop apps; see
+  [With the other push packages](#-with-the-other-push-packages).
+- **macOS:**
+  - macOS never launches a terminated app for a push, so silent data only reaches a running
+    app. Displayed pushes are shown in every state.
+  - If the user once denied notifications, macOS never asks again: the
+    permission request answers false right away until the user enables it in
+    *System Settings → Notifications*.
 
 > **Scope:** remote‑control keys (server‑triggered dismiss/cancel) are planned
 > in a follow‑up.

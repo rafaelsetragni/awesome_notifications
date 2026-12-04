@@ -11,47 +11,23 @@
 ![codecov badge](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_wns)
 
 Windows push notifications for [awesome_notifications](https://pub.dev/packages/awesome_notifications),
-through the **Windows Push Notification Services (WNS)**.
-
-WNS is Windows's own push service: your server posts to the app's channel, and Windows
-delivers it. This package gets the channel through the Windows App SDK (which works for
-unpackaged apps, as Flutter's are), and **shows each push through the awesome_notifications
-engine**: same channels, layouts, buttons, images and events as a local notification.
+through the **Windows Push Notification Services (WNS)**. Each push is shown as a regular
+awesome notification: same channels, layouts, buttons, images and events.
 
 <br>
 
 ### **Key Features:**
 
 * **The WNS channel** of your Azure app, and its renewals, in a handler.
-* **Server-driven notifications:** a push carrying an awesome payload is shown by the core.
-* **Raw data:** any other push reaches your app as text (and JSON, when it is).
-* **Packaged apps** (MSIX) are started by Windows for a push; the push that started the app
-  is delivered first.
+* **Server-driven notifications** built from an awesome payload.
+* **Raw data** for anything else, as text (and JSON).
+* **Starts packaged apps** (MSIX) for a push, and delivers that push first.
 
 <br>
 
 ## 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| `awesome_notifications_wns` (this package) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
@@ -79,11 +55,12 @@ A packaged app (MSIX) also maps its Package Family Name to that Azure app, as de
 
 ### 2. The Windows App Runtime
 
-The package is built with the Windows App SDK 2.7 (downloaded from nuget.org by the build,
-nothing to add to your project). At run time, an unpackaged app needs the **Windows App
-Runtime 2** on the machine: Windows offers to install it the first time when it is missing.
-Ship its [installer](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) with
-your app's installer to spare your users that step.
+The build downloads the Windows App SDK 2.7 from nuget.org: nothing to add to your project
+(`Microsoft.WindowsAppRuntime.Bootstrap.dll` ships next to the app). At run time, an
+unpackaged app needs the **Windows App Runtime 2** on the machine: Windows offers to install
+it the first time when it is missing. Ship its
+[installer](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) with your
+app's installer to spare your users that step.
 
 <br>
 
@@ -122,15 +99,15 @@ Future<void> main() async {
 }
 ```
 
-`initialize` answers `false` where WNS isn't available (not Windows, or no Windows App
-Runtime); `requestChannel()` asks for the channel again (Windows answers the current one
-while it is valid).
+`initialize` answers `false` where WNS isn't available (any other platform, or no Windows
+App Runtime), so the same code runs everywhere. `requestChannel()` asks for the channel
+again (Windows answers the current one while it is valid).
 
 ### The payload
 
-A push whose body is a JSON object with a `content` section is shown as a notification of
-the core, with the same fields as `createNotification` (and the same payload
-`awesome_notifications_fcm` takes, with its sections as objects or as JSON strings):
+A push whose body is a JSON object with a `content` section is shown as a notification, with
+the same fields as `createNotification` (the same payload as
+`awesome_notifications_fcm`, but sent as the JSON object itself):
 
 ```json
 {
@@ -149,11 +126,9 @@ the core, with the same fields as `createNotification` (and the same payload
 }
 ```
 
-The core then shows it exactly as a local notification: channels, layouts, buttons, images,
-the four events, and the add-ons (`localizations`, `chat`, …) when the payload carries their
-sections. Anything else (another JSON object, plain text, or a payload with
-`"isSilentData": true`) is the app's own data and reaches the data handler.
-
+Add-on sections (`localizations`, `chat`, …) work too. Anything else (another JSON object,
+plain text, or a payload with `"isSilentData": true`) reaches `onRawData`. These pushes
+report `createdSource` as `Local` for now.
 
 ### Sending a push from your server
 
@@ -167,7 +142,8 @@ curl -X POST "https://login.microsoftonline.com/<TENANT_ID>/oauth2/v2.0/token" \
   -d "scope=https://wns.windows.com/.default"
 ```
 
-2. Post the payload to the channel URI as a **raw** notification:
+2. Post the payload to the channel URI as a **raw** notification (`wns/raw`), so the
+   notification is built by awesome_notifications:
 
 ```bash
 curl -X POST "<CHANNEL_URI>" \
@@ -177,8 +153,7 @@ curl -X POST "<CHANNEL_URI>" \
   --data '{"content":{"id":10,"channelKey":"push","title":"Hello from WNS"}}'
 ```
 
-The app must post raw notifications (`wns/raw`): the core then builds the toast, with every
-feature of awesome_notifications. To try it, run the example with your Azure app id:
+To try it, run the example with your Azure app id:
 `flutter run -d windows --dart-define=WNS_AZURE_APP_ID=<GUID>`, then copy the channel URI it
 shows.
 
@@ -186,49 +161,28 @@ shows.
 
 ## 🔁 Idempotency
 
-Push services deliver **at least once**: the same message may arrive twice. This package is
-**idempotent**: a push already received creates no notification, emits no
-`onNotificationCreated` / `onNotificationDisplayed` event again, and reaches the silent data
-handler once.
-
-Set an **`idempotencyKey`** at the top level of the payload: a text that identifies the event,
-the same in every resend of it and different for every other event.
+The same push may arrive twice. Set an **`idempotencyKey`** at the top level of the payload
+(the same in every resend of an event, different for every other event) and a repeated push
+creates no notification, no events and no second data delivery:
 
 ```json
 { "idempotencyKey": "order-1234-shipped", "content": { "id": 1234, "channelKey": "orders", "title": "Your order has shipped" } }
 ```
 
-* **Without it:** every push counts: WNS gives the app no message id.
-* **Memory:** the last 100 keys, kept across app restarts (a file in `%LOCALAPPDATA%\<your app>`).
-* **Across services:** the keys are kept per push package: send each device's events through one service.
-* **With the notification `id`:** a notification created with the `id` of one already on screen **replaces** it, so a repeated push can never pile up on screen; the `idempotencyKey` also keeps the events and the silent data from repeating. Give your pushes both.
+* **Without it,** every push counts: WNS gives the app no message id.
+* The last 100 keys are kept across restarts (a file in `%LOCALAPPDATA%\<your app>`).
+* Also give the notification an `id`: a notification with the `id` of one on screen
+  **replaces** it.
 
 <br>
 
 ## 🧩 With the other push packages
 
-This package covers Windows. To reach every platform, add the other push packages to the same app:
-
-| Package | Platforms | Push service | What your server keeps for each device |
-|---|---|---|---|
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Android, iOS, macOS, Web | Firebase Cloud Messaging (APNs on Apple platforms) | the FCM token |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Windows | Windows Push Notification Services | the channel URI |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Android, Linux | UnifiedPush (the distributor the user installed) | a Web Push subscription |
-
-* **They share nothing.** Each package listens to its own push service, so adding one doesn't
-  change how another receives. Where a package's service doesn't exist it answers
-  "unavailable" (`false`, an empty token, `null`) instead of throwing: the same code
-  initializes all of them.
-* **The same payload.** Every push package reads the same awesome payload (`content`,
-  `actionButtons`, `schedule`, `localizations`, `conversation`, …): your server builds a push
-  once. FCM data values must be strings (each section as a JSON string, or dot-flattened
-  keys); WNS and UnifiedPush take the JSON object itself.
-* **The same events.** A push of any service creates the same events as a local notification.
-  `createdSource` is `Firebase` for FCM pushes; WNS and UnifiedPush pushes report `Local` for
-  now.
-* **One service per device.** Your server keeps, for each device, the service it uses and its
-  address, and sends each event through that service only. The idempotency keys are kept per
-  package: an event sent through two services to one device is shown twice.
+Add [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) and
+[`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush)
+to reach the other platforms; they don't interfere with each other. Send each device's events
+through one service only: the idempotency keys are kept per package, so an event sent through
+two services to one device is shown twice.
 
 <br>
 
@@ -247,22 +201,7 @@ This package covers Windows. To reach every platform, add the other push package
 - **Unpackaged apps** (a plain `flutter build windows`) receive pushes while they run. For
   Windows to start the app for a push, it needs package identity: package it as MSIX.
 - WNS **badge and tile** notifications are not supported by the Windows App SDK's push for
-  desktop apps; the toast the core builds from the payload covers them.
-- On every other platform the calls are safe: `initialize` answers `false`, the channel is
-  `null`.
-
-<br>
-
-## 🔧 How it works
-
-| Layer | Role |
-|---|---|
-| Dart | The channel handler, and the routing of each push: a notification for the core, or raw data. |
-| Windows | The Windows App SDK's `PushNotificationManager`: the bootstrapper loads the Windows App Runtime (unpackaged apps), the channel is created for the Azure app id, and each push (or the one that started a packaged app) is handed to Dart, kept until Dart listens. |
-
-The build downloads `Microsoft.WindowsAppSDK.Foundation` and `Microsoft.Windows.CppWinRT`
-from nuget.org and generates the C++/WinRT projection once per build folder;
-`Microsoft.WindowsAppRuntime.Bootstrap.dll` ships next to the app.
+  desktop apps; the toast built from the payload covers them.
 
 <br>
 

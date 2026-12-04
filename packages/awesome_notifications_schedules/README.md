@@ -13,11 +13,8 @@
 
 Notification scheduling for [awesome_notifications](https://pub.dev/packages/awesome_notifications).
 
-Deliver notifications later — by a time interval or a calendar date, once or
-repeating. Scheduling is attached to a normal `createNotification` call through
-the `extensions:` slot; the native decorator (installed automatically by this
-package) intercepts the build and registers the delayed delivery. The core stays
-scheduling‑agnostic.
+Deliver notifications later, by a time interval or a calendar date, once or repeating: add
+the schedule to the same `createNotification` call.
 
 ![A scheduled big picture notification on the iOS lock screen, in the app and in the Android notification shade](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-schedules.jpg)
 
@@ -29,44 +26,20 @@ on the iOS lock screen (left) and in the Android notification shade (right).*
 ### **Key Features:**
 
 * **Later, once or repeating:** by a time interval or a calendar date.
-* **The same `createNotification` call:** the schedule goes in `extensions:`, next to
-  the content and the buttons.
+* **One call:** the schedule goes in `extensions:` of `createNotification`.
 * **Delivered with the app closed** on Android, iOS and macOS.
-* **Pending schedules under control:** list them, cancel one or all, and preview the
-  next date with `getNextDate`.
-* **No crash where scheduling can't exist:** on the Web the calls answer "nothing
-  scheduled" instead of throwing.
+* **Pending schedules under control:** list, cancel and preview the next date.
+* **Time zones** and daylight saving handled for you.
 
 <br>
 
 ## 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| `awesome_notifications_schedules` (this package) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
 ## Getting started
-
-Add both the core and this decorator to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
@@ -76,8 +49,7 @@ dependencies:
 
 ## Usage
 
-Schedule by passing a `NotificationInterval` or `NotificationCalendar` as an
-extension to the core's `createNotification`:
+Pass a `NotificationInterval` or a `NotificationCalendar` in `extensions:`:
 
 ```dart
 import 'package:awesome_notifications/awesome_notifications.dart';
@@ -227,19 +199,14 @@ At least one date component is required. A component left `null` matches any val
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 
-- **Web:** browsers have no API to schedule a local notification (the
-  Notification Triggers proposal was abandoned), and a page's timers stop when
-  the tab closes. So this package does not declare web support. To notify a web
-  user later, send a push from your server at the right time.
-- **Linux** has no system scheduler for notifications, so the app keeps its
-  schedules (saved to disk) and shows them with its own timer while it runs.
-  Occurrences that came due while the app was closed are shown as soon as it
-  starts again (the latest one per notification). Delivery with the app closed
-  is planned through a small helper bundled with the app.
-- **Where scheduling is not available** (web),
-  `AwesomeNotificationsSchedules.isPlatformSupported` is `false`. The
-  management calls answer "nothing scheduled" (no-op, an empty list, `null`)
-  instead of throwing. A `createNotification` carrying a schedule answers
-  `false`, so the notification is never shown immediately by mistake.
-- Where Android and iOS behave differently, macOS follows iOS and Windows
-  follows Android.
+- **Web:** browsers have no API to schedule a local notification, and a page's timers stop
+  when the tab closes; send a push from your server at the right time instead. There,
+  `AwesomeNotificationsSchedules.isPlatformSupported` is `false`, the management calls
+  answer "nothing scheduled" (no-op, an empty list, `null`) instead of throwing, and a
+  `createNotification` carrying a schedule answers `false`, so the notification is never
+  shown immediately by mistake.
+- **Linux** has no system scheduler for notifications: the app keeps its schedules (saved to
+  disk) and shows them while it runs. Occurrences that came due while the app was closed are
+  shown as soon as it starts again (the latest one per notification). Delivery with the app
+  closed is planned.
+- Where Android and iOS behave differently, macOS follows iOS and Windows follows Android.

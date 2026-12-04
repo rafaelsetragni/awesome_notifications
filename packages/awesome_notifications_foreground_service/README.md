@@ -24,59 +24,17 @@ on Android, with its progress and a Stop button (right).*
 
 ### **Key Features:**
 
-* **One call** starts the service and shows its notification; the same call **updates** it,
-  and another one **stops** it.
-* **A regular awesome notification:** every layout, image, progress bar, action button and
-  event.
+* **One call** starts the service and shows its notification; the same call updates it.
+* **A regular awesome notification:** every layout, image, progress bar, button and event.
 * **Every service type** up to Android 15, and the four start modes.
-* **Stops from the notification:** a button, or a tap, that dismisses it ends the service.
-* **Errors reach your app:** a request Android would close the app for is answered as a
-  `PlatformException`.
-* **Safe everywhere:** on the other platforms the calls do nothing, no check needed.
+* **Stops from the notification** with a button or a tap.
+* **Errors instead of crashes:** invalid requests are answered as a `PlatformException`.
 
 <br>
 
 # 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| `awesome_notifications_foreground_service` (this package) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
-
-<br>
-
-# 📙 Table of Contents
-
-- [📦 The awesome_notifications family](#-the-awesome_notifications-family)
-- [📱 Platform support](#-platform-support)
-- [🛠 Getting started](#-getting-started)
-  - [🤖 Configuring Android](#-configuring-android)
-- [🏃 Running a foreground service](#-running-a-foreground-service)
-  - [Updating it](#updating-it)
-  - [Stopping it](#stopping-it)
-  - [Buttons and events](#buttons-and-events)
-  - [Start mode](#start-mode)
-  - [Time limits](#time-limits)
-- [🔍 How it works](#-how-it-works)
-- [🏗 Model reference](#-model-reference)
-- [🔁 Migrating from 0.12.1](#-migrating-from-0121)
-- [🩺 Troubleshooting](#-troubleshooting)
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
@@ -87,8 +45,8 @@ Every package of the family, and where each one runs:
 | Android | A foreground service with its notification | Android 7.0 (API 24) |
 | iOS, macOS, Windows, Linux and Web | Nothing: the calls complete and do nothing | — |
 
-Foreground services only exist on Android. There is no equivalent on the other platforms, so
-don't count on them to keep your app running there.
+Foreground services only exist on Android: don't count on them to keep your app running
+elsewhere.
 
 <br>
 
@@ -235,10 +193,8 @@ The service stops itself at the limit.
 
 # 🔍 How it works
 
-* The notification is **built before the service starts**, through the core and the other
-  add-ons, so an invalid request never starts it and images don't delay it.
-* The service lives in **your app's process**: while it runs, Android keeps the process, and
-  your Dart code keeps running in background.
+* The service lives in **your app's process**: while it runs, your Dart code keeps running in
+  background.
 * It **ends when the user removes the app** from the recents (`android:stopWithTask="true"`).
 * A `schedule` is ignored: a foreground service starts now.
 

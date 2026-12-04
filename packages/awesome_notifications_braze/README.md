@@ -14,55 +14,24 @@
 [awesome_notifications](https://pub.dev/packages/awesome_notifications)**, on Android and iOS.
 
 Keep the official [`braze_plugin`](https://pub.dev/packages/braze_plugin) for everything Braze
-offers: users, attributes, in-app messages, content cards, analytics. This package only
-changes **how Braze's pushes are displayed**. Each one becomes a notification of the core,
-with its channels, layouts, images, buttons and events, also while the app is terminated.
-Both plugins see what the user does with it:
-
-* the core's `onActionReceived`, `onNotificationCreated`, `onNotificationDisplayed`,
-  `onDismissActionReceived` and `getInitialNotificationAction`;
-* braze_plugin's push events, Braze's deep links and Braze's push analytics (received,
-  opened, button clicks).
+offers (users, attributes, in-app messages, content cards, analytics). This package only
+changes how Braze's pushes are shown: with the core's channels, layouts, images, buttons and
+events, while Braze's analytics, push events and deep links keep working.
 
 <br>
 
 ### **Key Features:**
 
-* **Every Braze campaign, the core's look:** the title, body, image, buttons, accent color,
-  badge and key-value pairs a campaign sets in the Braze dashboard are mapped to the core's
-  notification.
-* **Awesome payloads from Braze:** key-value pairs carrying awesome sections (`content`,
-  `actionButtons`, `schedule`, `localizations`…) take priority, as in an FCM push. Any layout
-  of the core can come from a Braze campaign.
-* **All app states:** on Android through the Braze SDK's notification factory (no Flutter
-  engine needed); on iOS through your app's Notification Service Extension.
-* **Both plugins keep their events:** the core's events and listeners, and Braze's analytics,
-  push events and deep links, for the same notification.
+* **Every Braze campaign, the core's look:** title, body, image, buttons, color and badge.
+* **Awesome payloads from Braze:** any layout of the core, through key-value pairs.
+* **All app states**, including terminated.
+* **Both plugins' events** for the same notification.
 
 <br>
 
 ## 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| `awesome_notifications_braze` (this package) | 🧪 | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
@@ -138,10 +107,8 @@ Future<void> onActionReceived(ReceivedAction action) async {
    <bool translatable="false" name="com_braze_firebase_cloud_messaging_registration_enabled">true</bool>
    <string translatable="false" name="com_braze_firebase_cloud_messaging_sender_id">YOUR_SENDER_ID</string>
    ```
-2. Nothing else. This package declares Braze's Firebase messaging service
-   (`com.braze.push.BrazeFirebaseMessagingService`) and installs its notification factory as
-   the app process starts, so it also works while the app is terminated. The app's
-   `minSdk` must be 24 or higher.
+2. Nothing else: this package declares Braze's Firebase messaging service
+   (`com.braze.push.BrazeFirebaseMessagingService`). The app's `minSdk` must be 24 or higher.
 
 If your app sets its own `Braze.customBrazeNotificationFactory`, it replaces this package's:
 remove it. This package sets its factory only when none is set.
@@ -152,8 +119,8 @@ remove it. This package sets its factory only when none is set.
 
 ### 1. The Notification Service Extension (required)
 
-The pushes are rebuilt by a **Notification Service Extension**. Without it, iOS shows them
-by itself and the core sees none of them. Follow the
+Without a **Notification Service Extension**, iOS shows Braze's pushes by itself and the core
+sees none of them. Follow the
 [extension guide of `awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm#ios-notification-service-extension-required)
 (the target, the App Group in both targets, `mutable-content`), with this package in place of
 the FCM one:
@@ -213,11 +180,9 @@ Runner. The example app has everything set up (`example/ios`).
 
 ## 🗺️ How a Braze push is mapped
 
-The Braze fields are mapped first. Then the awesome sections found in the campaign's
-key-value pairs are merged over them (whole JSON strings such as `content`, or dot-flattened
-keys such as `content.title`); `Android` / `iOS` sections override them on their platform.
-
-The notification keeps the push's original keys: on iOS in its `userInfo`, on Android in its extras and in the intent that opens the app.
+Awesome sections in the campaign's key-value pairs (JSON strings such as `content`, or
+dot-flattened keys such as `content.title`) are merged over the Braze fields; `Android` / `iOS`
+sections override them on their platform. The notification keeps the push's original keys.
 
 ### Android
 
@@ -275,9 +240,7 @@ title and body of the campaign are kept unless `content` sets them.
 
 ## 👆 Taps, buttons and Braze analytics
 
-Both plugins receive what the user does. **When only one of them can answer, the core does:**
-the tap opens the app as the core's notification does, and the core answers iOS's completion
-handlers.
+Both plugins receive what the user does. **When only one of them can answer, the core does.**
 
 | Action | Core | Braze |
 |---|---|---|
@@ -285,15 +248,6 @@ handlers.
 | Tap | `onActionReceived`, `getInitialNotificationAction` | push opened (analytics, braze_plugin's `push_opened` event, the deep link when Braze handles them) |
 | Button | `onActionReceived` with `buttonKeyPressed` | Android: button click logged, its deep link. iOS: Braze's response handling for its category buttons. |
 | Swipe away | `onDismissActionReceived` | Android: push deleted event |
-
-**Android:** each intent of the notification (tap, Braze buttons, swipe) first does what the
-core's would, then hands Braze's own intent to the Braze SDK, as Braze's notification would.
-It works in every app state.
-
-**iOS:** this package's notification-center delegate stands in front of the core's: Braze gets
-`handleForegroundNotification` and `handleUserNotification` for its pushes, then the core gets
-the same callbacks. A tap that launches the app before Braze starts is handed to Braze when
-`attach` is called.
 
 ### What Braze doesn't get
 
@@ -342,13 +296,11 @@ key-value pair, to Android and iOS. For each app state (**foreground**, **backgr
 
 <br>
 
-## ⚠️ Not with `awesome_notifications_fcm` or `firebase_messaging`
+## 🧩 With the other push packages
 
-On Android, this package declares Braze's Firebase messaging service, and Android delivers
-each push to only one Firebase messaging service. Use this package **or**
-[`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm), not both,
-and not with `firebase_messaging`. If you also need your own FCM pushes, send them through
-Braze, or route them in one service of your own.
+**Not with `awesome_notifications_fcm` or `firebase_messaging`:** Android delivers each push
+to only one Firebase messaging service, and this package declares Braze's. To send your own
+FCM pushes too, send them through Braze, or route them in one service of your own.
 
 <br>
 
@@ -382,17 +334,6 @@ Braze, or route them in one service of your own.
 | Push stories, conversational pushes | ❌ (shown by Braze) | ❌ (shown as received) |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
-
-<br>
-
-## 🔧 How it works
-
-| Layer | Role |
-|---|---|
-| Dart | `initialize` (the default channel, kept natively) and `isBrazeNotification`. |
-| Android | A content provider installs `Braze.customBrazeNotificationFactory` as the process starts. For each push, the factory builds the core's model and shows it through the core's native engine, then returns no notification to Braze, which then logs nothing twice. A decorator of the core's builder adds Braze's own intents after the core's to each notification. |
-| iOS extension | `AwesomeBrazeServiceExtension` (Flutter-free) registers a model provider: each Braze push is built by the core, keeping the push's keys. |
-| iOS app | The token, the background pushes, and a notification-center delegate in front of the core's: Braze gets its callbacks, the core answers them. |
 
 <br>
 

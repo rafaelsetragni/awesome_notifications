@@ -13,54 +13,26 @@
 **[OneSignal](https://onesignal.com) pushes shown by
 [awesome_notifications](https://pub.dev/packages/awesome_notifications).**
 
-This package is a bridge, not a replacement. Keep the official
-[`onesignal_flutter`](https://pub.dev/packages/onesignal_flutter) plugin for
-everything OneSignal offers: the subscription, the user, tags, in-app messages and the
-dashboard. This package makes **every OneSignal push be built and shown by the
-awesome_notifications core**, with the same channels, layouts, buttons, images and events as a
-local notification. OneSignal's own events and statistics keep working for those pushes.
+Keep the official [`onesignal_flutter`](https://pub.dev/packages/onesignal_flutter) plugin for
+everything OneSignal offers (subscription, user, tags, in-app messages, dashboard). This
+package only changes how OneSignal's pushes are shown: with the core's channels, layouts,
+buttons, images and events, while OneSignal's own events and statistics keep working.
 
 <br>
 
 ### **Key Features:**
 
-* **Every push through the core:** in foreground, background and with the app closed. On
-  Android this goes through the OneSignal SDK's notification service extension; on iOS, through
-  your app's Notification Service Extension.
-* **Your dashboard messages as they are:** title, message, big picture, large and small icon,
-  group, buttons and launch URL become an awesome notification.
-* **The awesome payload when you need it:** `content`, `actionButtons`, `schedule`,
-  `localizations`, `conversation`, … in the push's additional data take priority.
-* **Both plugins' events:** the core's `onActionReceived`, `getInitialAction`, created,
-  displayed and dismissed events, **and** onesignal_flutter's click and foreground listeners,
-  with OneSignal's delivery and open statistics.
-* **No push lost:** on Android, a push the core can't show (for example, with no channel) is
-  shown by the OneSignal SDK as before.
+* **Every push shown by the core**, in every app state.
+* **Dashboard messages as they are:** title, message, images, group, buttons and launch URL.
+* **The awesome payload** in the push's additional data, when you need more.
+* **Both plugins' events and OneSignal's statistics** for the same push.
+* **No push lost:** on Android, a push the core can't show is shown by OneSignal.
 
 <br>
 
 ## 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
-
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| `awesome_notifications_onesignal` (this package) | 🧪 | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
 <br>
 
@@ -123,9 +95,8 @@ Without one, the OneSignal SDK shows the push itself, as without this package.
 ### Android setup
 
 Nothing to add: the package declares itself as the OneSignal SDK's notification service
-extension (the `com.onesignal.NotificationServiceExtension` meta-data). The SDK starts the app's
-process for each push, also with the app closed, and the core shows the push with no Flutter
-engine.
+extension (the `com.onesignal.NotificationServiceExtension` meta-data), so it also works with
+the app closed.
 
 To run your own code for each push, extend the package's extension and declare yours instead:
 
@@ -153,10 +124,9 @@ OneSignal's own manifest options keep working for a tap: `com.onesignal.suppress
 
 ### iOS: Notification Service Extension (required)
 
-On iOS, the pushes reach the core through a **Notification Service Extension**. Without it, iOS
-shows OneSignal's pushes by itself, as without this package, and the core never sees them.
-This package's extension **replaces** OneSignal's: it builds the notification with the core,
-then runs OneSignal's extension work on it (badge increments and confirmed deliveries).
+Without a **Notification Service Extension**, iOS shows OneSignal's pushes by itself and the
+core never sees them. This package's extension **replaces** OneSignal's and still runs
+OneSignal's work (badge increments and confirmed deliveries).
 
 Follow the steps of
 [awesome_notifications_fcm's Notification Service Extension](https://pub.dev/packages/awesome_notifications_fcm#ios-notification-service-extension-required)
@@ -210,10 +180,8 @@ Messages from OneSignal's dashboard or API work as they are:
 | Launch URL | `custom.u` | `custom.u` | payload `onesignalLaunchUrl` |
 | Additional data | `custom.a` | `custom.a` (or the top level with `os_data`) | `content.payload` (values as strings) |
 
-The id of a notification without its own `content.id` comes from OneSignal's id, the same on
-both platforms.
-
-The notification keeps the push's original keys: on iOS in its `userInfo`, on Android in its extras and in the intent that opens the app.
+The notification keeps the push's original keys (iOS: in its `userInfo`; Android: in its
+extras and the intent that opens the app).
 
 **The awesome sections win.** Put `content`, `actionButtons`, `schedule`, `localizations`,
 `conversation` or `call` in the additional data (as JSON objects, or JSON strings like the
@@ -255,10 +223,7 @@ Both plugins see each push. Where only one of them can, the **core's events win*
 | OneSignal: `addClickListener`, open statistics, session influence, launch URL | ✅ taps and buttons that open the app | ✅ every tap and button |
 | OneSignal: permission and subscription observers | ✅ untouched | ✅ untouched |
 
-**How:** on Android, the core owns the tap. The core then hands it to the OneSignal SDK through
-the SDK's own entry for a tap on its notifications, with the original push, so the SDK counts the
-open and fires its click listener (with the pressed button's key as `actionId`). On iOS,
-the OneSignal SDK sees every notification response before the core does and passes it on.
+OneSignal's click listener gets the pressed button's key as `actionId`.
 
 ### OneSignal events dropped
 
@@ -310,14 +275,12 @@ Give a push its own `content.id` to replace an earlier notification of the same 
 
 ## 🧩 With the other push packages
 
-* **Not with `awesome_notifications_fcm` nor `firebase_messaging`.** On Android the OneSignal SDK
-  receives its pushes through Firebase's messaging broadcast and stops it there, and only one
-  Firebase messaging service gets each push. On iOS, an app has one Notification Service
+* **Not with `awesome_notifications_fcm` nor `firebase_messaging`:** on Android only one
+  Firebase messaging service gets each push, and iOS allows one Notification Service
   Extension. Use one push service per app.
-* **With `awesome_notifications_wns` and `awesome_notifications_unifiedpush`:** they share
-  nothing with this package.
+* **`awesome_notifications_wns` and `awesome_notifications_unifiedpush`** work alongside.
 * **The other add-ons** (chat, localizations, schedules, calls) read their sections from the
-  additional data, as with any push package.
+  additional data.
 
 <br>
 
@@ -349,20 +312,6 @@ Give a push its own `content.id` to replace an earlier notification of the same 
 | Fallback to OneSignal's display when the core can't show a push | 🧪 | ❌ |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
-
-<br>
-
-## 🔧 How it works
-
-* **Android:** the OneSignal SDK calls `AwnOneSignalNotificationExtension` for each push (the
-  SDK's `INotificationServiceExtension`). It maps the push, asks the core to show it, and
-  calls `preventDefault(true)` so the SDK doesn't show its own. In foreground, the
-  SDK's foreground listeners decide first. The push is kept (the last 50) to hand its taps to
-  the SDK.
-* **iOS:** `AwesomeOneSignalServiceExtension` is the core's `AwesomeServiceExtension` with
-  OneSignal's parser registered. Once the core built the notification, OneSignal's
-  `OneSignalExtension` runs on it, with OneSignal's data kept and its media and buttons removed
-  (the core already added them).
 
 <br>
 

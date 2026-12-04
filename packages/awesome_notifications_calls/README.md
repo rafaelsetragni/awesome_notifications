@@ -11,12 +11,12 @@
 ![Full tests workflow](https://github.com/rafaelsetragni/awesome_notifications/actions/workflows/dart.yml/badge.svg?branch=master)
 ![codecov badge](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_calls)
 
-Call notifications for [awesome_notifications](https://pub.dev/packages/awesome_notifications): the system's own call screen for
-your app's calls, on **Android, iOS, macOS, Windows, Linux and the Web**, from one model.
+Call notifications for [awesome_notifications](https://pub.dev/packages/awesome_notifications):
+your app's calls on the system's own call screen, from one model.
 
-**The package doesn't carry the call:** your audio / video stack (WebRTC, agora,
-livekit, SIP, your own) connects it; this package shows the call where the system shows
-calls and sends the user's answers back to your app.
+**The package doesn't carry the call:** your audio / video stack (WebRTC, agora, livekit,
+SIP, your own) connects it; this package shows the call and sends the user's answers back
+to your app.
 
 ![An incoming call on the iOS lock screen, in the app and on Android](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-calls.jpg)
 
@@ -27,44 +27,19 @@ the Android CallStyle notification over the app's ringing screen (right).*
 
 ### **Key Features:**
 
-* **The system's call UI on mobile:** Android's call notification (CallStyle) that rings
-  over the lock screen, iOS CallKit (the native incoming call screen, Recents, the
-  in-call indicator).
-* **Calls that ring with the app killed:** a high-priority FCM data push on Android, a
-  VoIP push (PushKit) on iOS, reported to CallKit natively before any Dart runs.
-* **Headsets, cars and watches** answer and hang up through Android Telecom and CallKit.
-* **The strongest call notification on desktop and Web:** a ringing `incomingCall` toast
-  on Windows, a critical resident notification on Linux, a time-sensitive notification
-  on macOS, a notification that stays on screen on the Web.
-* **Answers where you want them:** in `onActionReceivedMethod` (also with the app
-  killed), in a stream, or both.
+* **The native call screen:** Android CallStyle and iOS CallKit.
+* **Calls that ring with the app killed**, by FCM on Android and VoIP push on iOS.
+* **Headsets, cars and watches** answer and hang up.
+* **A ringing call notification on desktop and Web.**
 * **Ring timeout and missed calls** handled for you.
 
 <br>
 
 # 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| `awesome_notifications_calls` (this package) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
-
+<br>
 <br>
 
 # 📙 Table of Contents
@@ -82,7 +57,6 @@ Every package of the family, and where each one runs:
   - [Ending a call](#ending-a-call)
   - [Missed calls](#missed-calls)
 - [📨 Calls by push](#-calls-by-push)
-- [🔍 How it works on each platform](#-how-it-works-on-each-platform)
 - [🏗 Model reference](#-model-reference)
 - [🩺 Troubleshooting](#-troubleshooting)
 
@@ -105,8 +79,7 @@ Every package of the family, and where each one runs:
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ❌ not available on this platform
 
-Use `AwesomeNotificationsCalls().capabilities()` to adapt your UI to the current
-platform.
+`AwesomeNotificationsCalls().capabilities()` tells what the current platform can show.
 
 <br>
 <br>
@@ -157,19 +130,14 @@ Declare in `android/app/src/main/AndroidManifest.xml`:
   `canUseFullScreenIntent()` and open the system page with `requestFullScreenIntent()`.
   Without it, the call is a heads-up notification.
 - **`FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_PHONE_CALL`** keep the call alive while
-  it lasts (a `phoneCall` foreground service). Android 12+ shows the ongoing call style
-  only with that service; without it, an ongoing call is a regular notification with
-  buttons.
-- **`MANAGE_OWN_CALLS`** registers the call with Android Telecom: Bluetooth headsets,
-  cars and watches can answer and hang up, and the system routes the audio. Android 14+
-  also needs it for the `phoneCall` service type.
+  it lasts. Without them, Android 12+ shows an ongoing call as a regular notification
+  with buttons.
+- **`MANAGE_OWN_CALLS`** lets Bluetooth headsets, cars and watches answer and hang up,
+  and the system route the audio. Android 14+ also needs it for the call's foreground
+  service.
 - The Telecom library adds `BLUETOOTH_CONNECT` and `MODIFY_AUDIO_SETTINGS` to your
   manifest. If you don't route the call's audio yourself, you can remove them:
   `<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />`.
-
-The call screen over the lock screen is your app's own activity: the package turns on
-`showWhenLocked` / `turnScreenOn` while a call is shown and turns them off afterwards.
-Nothing to add for it.
 
 <br>
 
@@ -222,26 +190,23 @@ arrives (see [Receiving the answers](#receiving-the-answers)).
 
 ## 🖥 Configuring macOS
 
-Nothing required. CallKit isn't available to macOS apps: a call is a time-sensitive
-notification with Accept / Decline, then Hang up. Add the **Time Sensitive
-Notifications** capability so it breaks through Focus.
+Nothing required. macOS has no CallKit for apps: a call is a time-sensitive notification
+with Accept / Decline, then Hang up. Add the **Time Sensitive Notifications** capability
+so it breaks through Focus.
 
 <br>
 
 ## 🪟 Windows, 🐧 Linux and 🌐 Web
 
-Nothing to configure.
+Nothing to configure. The call exists only while the app (or page) runs.
 
-- **Windows:** the incoming call is a toast with the `incomingCall` scenario: it stays on
-  screen and rings in a loop until answered.
-- **Linux:** a notification with critical urgency that stays (resident), with the
-  `phone-incoming-call` sound. GNOME and KDE honor both; other notification servers vary.
-- **Web:** a notification that stays on screen (`requireInteraction`, Chrome and Edge).
-  Browsers allow buttons only on service-worker notifications, which the core doesn't
-  have yet: a click on the notification brings your page to the front, and you answer
-  from the page.
-
-On desktop and Web the call exists only while the app (or page) runs.
+- **Windows:** an `incomingCall` toast with Accept / Decline that stays on screen and
+  rings in a loop until answered; then a quiet toast with Hang up.
+- **Linux:** a critical, resident notification with Accept / Decline and the
+  `phone-incoming-call` sound (GNOME and KDE honor both; other notification servers
+  vary); then a quiet resident notification with Hang up.
+- **Web:** a notification that stays on screen (`requireInteraction`, Chrome and Edge),
+  without buttons: a click brings your page to the front, and you answer from the page.
 
 <br>
 <br>
@@ -269,7 +234,8 @@ await AwesomeNotifications().createNotification(
 );
 ```
 
-`NotificationPerson` is the core's model, the same one the chat package uses.
+`NotificationPerson` is the core's model, the same one the chat package uses. A call
+can't be scheduled: ring it when it happens (by push when the app may be closed).
 
 <br>
 
@@ -305,8 +271,7 @@ await AwesomeNotifications().createNotification(
 
 ## Receiving the answers
 
-The package applies each answer to the system call **first** (so the call screen reacts
-at once), then tells your app:
+The system call reacts to each answer at once; then your app is told:
 
 | Action | When | The system call is already… |
 |---|---|---|
@@ -379,7 +344,8 @@ When a ringing call times out (`ringTimeout`, 60 s by default), is sent as `miss
 is ended with `CallEndReason.unanswered`, the package shows a missed call notification
 on the same channel: the caller's name (or `groupName`), "Missed call" and the caller's
 avatar. Its id is the same on every platform, derived from the `callId`. Turn it off
-with `missedNotification: false`.
+with `missedNotification: false`. On Android, when exact alarms aren't allowed, a
+timeout with the app closed may be late by a few minutes.
 
 The words the package shows where the system has none of its own (desktop, Web, the
 missed call, Android's extra buttons) are in `CallTexts`:
@@ -461,44 +427,6 @@ apns-expiration: 0
 <br>
 <br>
 
-# 🔍 How it works on each platform
-
-**Android**
-- **Incoming:** a CallStyle notification (Answer / Decline, the caller's photo), with
-  the full-screen intent over the lock screen, ringing with the channel's sound in a
-  loop until answered.
-- **Ongoing:** CallStyle with Hang up and the timer, kept alive by the `phoneCall`
-  foreground service. CallStyle shows one button besides Hang up: Mute, or Resume while
-  on hold.
-- **Telecom:** core-telecom on Android 8+, with the platform's own call management on
-  14+. Bluetooth, car and watch answers arrive as the same commands.
-- **Ring timeout:** a timer while the app runs, plus an alarm that fires even if the
-  process died. When exact alarms aren't allowed, it may be late by a few minutes.
-
-**iOS**
-- **CallKit:** the system's incoming call screen, the in-call indicator, Recents. Mute
-  and hold come from the CallKit screen.
-- **PushKit:** owned by the package, which reports each VoIP push to CallKit before your
-  Dart code runs.
-- **`systemCallUI: false`:** a time-sensitive notification instead (China).
-
-**macOS:** a time-sensitive notification with Accept / Decline, then Hang up.
-
-**Windows:** an `incomingCall` toast that loops the ringtone, with Accept / Decline;
-then a quiet toast with Hang up.
-
-**Linux:** a critical, resident notification with Accept / Decline and the
-`phone-incoming-call` sound; then a quiet resident notification with Hang up.
-
-**Web:** a notification that stays on screen until clicked; a click brings the page to
-the front.
-
-On every platform the core's created / displayed events fire for the call's
-notification, as for any other.
-
-<br>
-<br>
-
 # 🏗 Model reference
 
 **`NotificationCall`**
@@ -548,8 +476,8 @@ notification, as for any other.
 turned off full-screen notifications for your app: check `canUseFullScreenIntent()` and
 call `requestFullScreenIntent()`.
 
-**The ongoing call is a plain notification (Android 12+).** The `phoneCall` foreground
-service couldn't start: declare `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_PHONE_CALL` and
+**The ongoing call is a plain notification (Android 12+).** The call's foreground service
+couldn't start: declare `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_PHONE_CALL` and
 `MANAGE_OWN_CALLS`.
 
 **The app is terminated when a VoIP push arrives (iOS).** Call
@@ -558,6 +486,3 @@ service couldn't start: declare `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_PHONE_
 
 **No sound or no audio in the call (iOS).** Start your audio in `audioActivated`, not
 on `accept`: CallKit activates the session after the answer.
-
-**`INVALID_ARGUMENTS` / `arguments.invalid.notificationCall.schedule`.** Calls can't be
-scheduled. Ring the call when it happens (by push when the app may be closed).

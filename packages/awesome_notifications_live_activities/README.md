@@ -11,9 +11,9 @@
 ![Full tests workflow](https://github.com/rafaelsetragni/awesome_notifications/actions/workflows/dart.yml/badge.svg?branch=master)
 ![codecov badge](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg?flag=awesome_notifications_live_activities)
 
-Live activities for [awesome_notifications](https://pub.dev/packages/awesome_notifications): glanceable activities that update in
-place (a delivery, a ride, a match, a timer) on **Android, iOS, macOS, Windows, Linux
-and the Web**, from one model.
+Live activities for [awesome_notifications](https://pub.dev/packages/awesome_notifications):
+glanceable activities that update in place (a delivery, a ride, a match, a timer), from one
+model.
 
 ![A delivery as an iOS Live Activity, in the app and as Android progress notifications](https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/675cc4c01382d53837619e94fd6c5274f31e2fb8/assets/readme/awesome-notifications-live-activities.jpg)
 
@@ -24,48 +24,20 @@ and notifications updated in place on Android, with a match scoreboard (right).*
 
 ### **Key Features:**
 
-* **iOS Live Activities** on the Lock Screen, the Dynamic Island, StandBy, CarPlay and
-  the Apple Watch Smart Stack, drawn by a widget this package ships: **you write no
-  SwiftUI**.
-* **Android Live Updates** (Android 16+): the promoted notification with a chip in the
-  status bar and on the Always-On Display, with a segmented progress bar.
-* **The same activity everywhere else:** on older Android, an ongoing notification the
-  package draws like a Live Update (segmented bar, metrics, short text, clock); a
-  notification updated in place, silently, on macOS, Windows (with a native progress
-  bar), Linux and the Web.
-* **Progress with segments and points**, a **clock the system runs by itself**
-  (countdown or elapsed), up to **three metrics**, a **short status text**, an image and
-  **buttons** that reach `onActionReceivedMethod` like any notification button.
-* **Your own layout** when you need one: an Android layout resource the package
-  fills, and your own SwiftUI on iOS, reusing the package's views.
-* **Push:** iOS push-to-start and update tokens (and iOS 18 broadcast channels);
-  FCM data pushes everywhere else.
+* **iOS Live Activities** on the Lock Screen and the Dynamic Island, with **no SwiftUI to write**.
+* **Android Live Updates** (Android 16+), with a chip in the status bar.
+* **The same activity everywhere else**, updated in place.
+* **Segmented progress, a running clock, metrics and buttons.**
+* **A scoreboard layout**, or **your own layout** when you need one.
+* **Start and update by push.**
 
 <br>
 
 # 📦 The awesome_notifications family
 
-Every package of the family, and where each one runs:
+This package works with the [awesome_notifications](https://pub.dev/packages/awesome_notifications) core. Every package of the family, and where each one runs, is in the core's [Platform support](https://pub.dev/packages/awesome_notifications#-platform-support).
 
-| Package | Push | Android | iOS | macOS | Windows | Linux | Web |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| [`awesome_notifications`](https://pub.dev/packages/awesome_notifications) (the core) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 |🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | ✅ | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | ✅ | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
-| [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_airship`](https://pub.dev/packages/awesome_notifications_airship) | ✅ | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | 🔗 | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | ❌ | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| `awesome_notifications_live_activities` (this package) | 🔗 | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-✅ supported · 🔗 works with push · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
-
+<br>
 <br>
 
 # 📙 Table of Contents
@@ -82,7 +54,7 @@ Every package of the family, and where each one runs:
   - [Status, permission and capabilities](#status-permission-and-capabilities)
   - [Your own layout (customLayout)](#your-own-layout-customlayout)
 - [📨 Live activities by push](#-live-activities-by-push)
-- [🔍 How it works on each platform](#-how-it-works-on-each-platform)
+- [🔍 Platform notes](#-platform-notes)
 - [🏗 Model reference](#-model-reference)
 - [🩺 Troubleshooting](#-troubleshooting)
 
@@ -101,7 +73,8 @@ Every package of the family, and where each one runs:
 | Linux | Notification replaced in place, silent after the first | any notification server |
 | Web | Notification replaced in place, silent after the first | browsers with notifications |
 
-`AwesomeNotificationsLiveActivities().capabilities()` tells what the current device draws.
+`AwesomeNotificationsLiveActivities().capabilities()` tells what the current device draws
+(see [capabilities](#status-permission-and-capabilities)).
 
 <br>
 
@@ -113,9 +86,9 @@ dependencies:
   awesome_notifications_live_activities: ^1.0.0-dev.10
 ```
 
-Initialize the core as usual, with a channel for your activities. Nothing else is
-needed in Dart: the package takes over every notification that carries a
-`NotificationLiveActivity`, and leaves every other notification alone.
+Initialize the core as usual, with a channel for your activities. Nothing else is needed
+in Dart: any notification that carries a `NotificationLiveActivity` becomes a live
+activity.
 
 ## 🍎 Configuring iOS
 
@@ -135,8 +108,7 @@ from this package. These steps use Flutter's Swift Package Manager support.
    Package Dependency → Add Local…**, pick the folder
    `ios/Flutter/ephemeral/Packages/.packages/awesome_notifications_live_activities/AwesomeNotificationsLiveActivitiesWidget`
    and add its product **`AwesomeNotificationsLiveActivitiesWidget`** to the extension.
-   (It is a small package of its own, with no dependencies, so it never needs Flutter or
-   the core to resolve.)
+   (It has no dependencies, so it never needs Flutter or the core to resolve.)
 4. Replace the extension's generated Swift files with one:
    ```swift
    import AwesomeNotificationsLiveActivitiesWidget
@@ -152,7 +124,8 @@ from this package. These steps use Flutter's Swift Package Manager support.
    [Your own layout](#your-own-layout-customlayout)).
 5. Add the **App Groups** capability with the same group (for example
    `group.com.example.app`) to Runner and to the extension. The package copies your
-   activity's images there, where the widget can read them.
+   activity's images there, where the widget can read them. Without an App Group the
+   activity still works, without its images (a warning is logged).
 6. In `ios/Runner/Info.plist`:
    ```xml
    <key>NSSupportsLiveActivities</key>
@@ -166,8 +139,7 @@ from this package. These steps use Flutter's Swift Package Manager support.
    template already does that; if you see a build cycle error, drag *Embed Foundation
    Extensions* above *Thin Binary* in Runner's Build Phases).
 
-Without an App Group the activity still works, without its images (a warning is
-logged). The example app in `example/ios` has all of this set up.
+The example app in `example/ios` has all of this set up.
 
 **Optional:** to handle a button pressed while the app is killed before Flutter starts,
 call `AwesomeNotificationsLiveActivitiesPlugin.registerAtLaunch()` in your
@@ -237,8 +209,8 @@ await AwesomeNotifications().createNotification(
 ```
 
 * **`activityId`** stays the same across updates and pushes (the notification id when
-  left out). It is added to the payload, so every action tells which activity it came
-  from: `AwesomeNotificationsLiveActivities.activityIdOf(action)`.
+  left out). Every action carries it:
+  `AwesomeNotificationsLiveActivities.activityIdOf(action)`.
 * **`shortText`** is the few characters shown where space is tightest: Android's status
   bar chip, iOS's compact Dynamic Island.
 * **`timer`** runs by itself: no update is needed to keep a countdown or a stopwatch
@@ -247,11 +219,9 @@ await AwesomeNotifications().createNotification(
 
 ### A scoreboard: the versus layout
 
-`layout: LiveActivityLayout.versus` draws two sides facing each other: the first
-metric on the left and the second on the right, each with its `image` (a team's
-logo), its label and its value in large type; `shortText` and the clock in the
-middle; and the body (the latest play) below, beside the large icon, with the
-accent color as a bar. It needs exactly two metrics.
+`layout: LiveActivityLayout.versus` draws two sides facing each other, from exactly two
+metrics (each with its `image`, label and value), with `shortText` and the clock in the
+middle and the body below.
 
 ```dart
 NotificationLiveActivity(
@@ -265,12 +235,10 @@ NotificationLiveActivity(
 )
 ```
 
-The iOS widget (Lock Screen and Dynamic Island, with each side's logo and score in
-the compact island) and Android's own layout draw the scoreboard. Android 16's Live
-Update can't hold a layout of its own: as a Live Update it shows the score as its
-status bar chip (`1–0`) and the line `LIO 1 – 0 EAG · 2nd half` above the body. Set
-`androidLiveUpdate: false` to draw the scoreboard on Android 16+ too (see below). The
-other platforms show the metrics as text, as in the standard layout.
+iOS and Android draw the scoreboard. As an Android 16 Live Update it shows the score as
+the status bar chip (`1–0`) and the line `LIO 1 – 0 EAG · 2nd half` above the body; set
+`androidLiveUpdate: false` to draw the scoreboard there too. The other platforms show the
+metrics as text.
 
 ### Android 16+: Live Update or the package's layout
 
@@ -282,8 +250,7 @@ other platforms show the metrics as text, as in the standard layout.
 | Status bar chip | yes (`shortText`, or the versus score) | no |
 | Top of the shade, Lock Screen | promoted | an ongoing notification among the others |
 
-Android only promotes notifications drawn with its own styles, so it is one or the
-other. Before Android 16 the package's layout is always used.
+Android only promotes notifications drawn with its own styles, so it is one or the other.
 
 ## Updating and ending it
 
@@ -307,8 +274,8 @@ removed at that time.
 ## Buttons
 
 `actionButtons` become the activity's buttons (iOS 17+ and every other platform) and
-arrive in `onActionReceivedMethod` exactly like notification buttons. Keep their state
-in the payload, so a button pressed with the app killed knows what to send next:
+arrive in `onActionReceivedMethod` like any notification button. Keep their state in the
+payload, so a button pressed with the app killed knows what to send next:
 
 ```dart
 @pragma('vm:entry-point')
@@ -322,9 +289,8 @@ static Future<void> onActionReceivedMethod(ReceivedAction action) async {
 }
 ```
 
-A button keeps the core's `autoDismissible` behavior: left at `true`, pressing it
-dismisses the notification and so ends the activity. Use `autoDismissible: false` for
-buttons that should keep it going.
+A button left at `autoDismissible: true` dismisses the notification and so ends the
+activity. Use `autoDismissible: false` for buttons that should keep it going.
 
 ## Status, permission and capabilities
 
@@ -338,29 +304,26 @@ await live.requestPermission();              // opens the settings page (iOS, An
 final caps = await live.capabilities();      // what this device draws (below)
 ```
 
-`capabilities()` tells what the current device draws, so the app can adapt its content
-(for example, put the metrics in the body where they have no layout of their own):
+Use `capabilities()` to adapt the content (for example, put the metrics in the body
+where they have no layout of their own):
 
-| Capability | It means | iOS 16.1+ | Android 16+ | Android < 16 | macOS, Windows, Linux | Web |
+| Capability | When missing | iOS 16.1+ | Android 16+ | Android < 16 | macOS, Windows, Linux | Web |
 |---|---|:-:|:-:|:-:|:-:|:-:|
-| `systemSurface` | The activity has a surface of its own, beyond the notification list: iOS's Lock Screen and Dynamic Island, Android 16's Live Update (status bar chip, top of the shade, Lock Screen). Without it, the activity is a notification updated in place. | ✅ | ✅ | ❌ | ❌ | ❌ |
-| `progressSegments` | The progress bar draws its segments in their colors, its points and its icons. Without it, a plain bar (or a text line `▰▰▰▱▱ 60%`). | ✅ | ✅ | ✅ | ❌ | ❌ |
-| `metrics` | The metrics get a layout of their own (columns, the versus scoreboard). Without it, they are a text line in the body (`Speed 42 km/h · Stops 2`). | ✅ | ❌ ¹ | ✅ | ❌ | ❌ |
-| `buttons` | The activity shows the notification's action buttons, which reach `onActionReceivedMethod`. | iOS 17+ | ✅ | ✅ | ✅ | ❌ |
-| `push` | Activities can start and update by push with the app killed (iOS: ActivityKit pushes; Android: FCM data pushes). | ✅ | ✅ | ✅ | ❌ | ❌ |
+| `systemSurface` (a surface beyond the notification list) | a notification updated in place | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `progressSegments` (colored segments, points, icons) | a plain bar, or a text line `▰▰▰▱▱ 60%` | ✅ | ✅ | ✅ | ❌ | ❌ |
+| `metrics` (columns, the versus scoreboard) | a text line in the body (`Speed 42 km/h · Stops 2`) | ✅ | ❌ ¹ | ✅ | ❌ | ❌ |
+| `buttons` (reach `onActionReceivedMethod`) | no buttons | iOS 17+ | ✅ | ✅ | ✅ | ❌ |
+| `push` (start and update with the app killed) | no push | ✅ | ✅ | ✅ | ❌ | ❌ |
 
 ¹ As a Live Update. With `androidLiveUpdate: false` (or a `customLayout`), Android 16+
 draws them like Android < 16.
 
-The example app shows them as chips on its status card.
-
 ## Your own layout (customLayout)
 
-The package's layouts (standard and versus) need no native code. When an activity needs a
-look of its own, name a layout of your app with `customLayout`: on Android it is a
-layout resource the package fills; on iOS your widget extension draws it. The name is a
-resource name (lowercase letters, digits and `_`). The other platforms ignore it and show
-the activity as text.
+When an activity needs a look of its own, name a layout of your app with `customLayout`:
+on Android it is a layout resource the package fills; on iOS your widget extension draws
+it. The name is a resource name (lowercase letters, digits and `_`). The other platforms
+show the activity as text.
 
 ```dart
 NotificationLiveActivity(
@@ -433,16 +396,15 @@ The example app's focus timer does this on both platforms.
    ```
 
 The system keeps its header (the app's name and icon) and the buttons around the layout.
-A custom layout is never a Live Update: Android 16+ only promotes notifications drawn
-with its own styles, so it shows as an ongoing notification, with no status bar chip. A
-`customLayout` the app doesn't have is refused (`INVALID_ARGUMENTS`).
+A custom layout is never a Live Update: on Android 16+ it shows as an ongoing
+notification, with no status bar chip. A `customLayout` the app doesn't have is refused
+(`INVALID_ARGUMENTS`).
 
 ### 🍎 iOS: your own widget
 
-On iOS every activity is drawn by the Widget Extension. Instead of returning
-`AwnLiveActivityWidget()`, return a widget of your own for `AwnLiveActivityAttributes`:
-draw the activities whose `customLayout` you know, and hand the others to the
-package's views.
+Instead of returning `AwnLiveActivityWidget()`, return a widget of your own for
+`AwnLiveActivityAttributes`: draw the activities whose `customLayout` you know, and hand
+the others to the package's views.
 
 ```swift
 import ActivityKit
@@ -578,26 +540,17 @@ when the app runs (`activities()`, `end`, status events).
 
 <br>
 
-# 🔍 How it works on each platform
+# 🔍 Platform notes
 
-* **iOS 16.1+:** no notification is posted. ActivityKit starts, updates and ends the
-  activity; the package's widget draws it. Images are scaled to 256 px and stored once
-  in the App Group. The whole state must fit in 4 KB (iOS's limit): larger is refused.
-  If iOS refuses to start it (the user turned Live Activities off), the package shows a
-  notification instead.
-* **Android 16+** (`androidLiveUpdate`, the default): a `ProgressStyle` notification that asks to be promoted, with
-  `shortText` as its status bar chip, ongoing while active and alerting only once.
-  Promoted notifications can't be colorized, so `backgroundColor` is ignored.
-* **Android < 16, or `androidLiveUpdate: false`:** an ongoing notification, alerting only once, with the package's own
-  layout inside the system's decorated notification (which keeps the header and the
-  buttons): the title with the running clock and `shortText`, the segmented bar with its
-  points (solid up to the progress, faded after it), and, expanded, the image, the body
-  and the metrics in columns. There is no status bar chip before Android 16.
-* **macOS, iOS < 16.1, Linux, Web:** the notification is replaced in place, with sound
-  only on the first post or with `alert`. The text adds a progress line
-  (`▰▰▰▰▰▰▱▱▱▱ 60% · 10 min`), the clock (`Ends at 17:30`) and the metrics.
-* **Windows:** a toast with a native progress bar, updated through Windows' data
-  binding so updates don't pop up again.
+* **iOS 16.1+:** no notification is posted. The whole state must fit in 4 KB (iOS's
+  limit): larger is refused. If iOS refuses to start the activity (the user turned Live
+  Activities off), a notification is shown instead.
+* **Android 16+ Live Update:** promoted notifications can't be colorized, so
+  `backgroundColor` is ignored.
+* **Android:** the activity is ongoing while active and alerts only once.
+* **macOS, iOS < 16.1, Linux, Web:** sound only on the first post or with `alert`. The
+  text adds a progress line (`▰▰▰▰▰▰▱▱▱▱ 60% · 10 min`), the clock (`Ends at 17:30`) and
+  the metrics.
 
 <br>
 
