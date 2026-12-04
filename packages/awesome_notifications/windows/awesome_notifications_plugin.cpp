@@ -49,11 +49,7 @@ AwesomeNotificationsPlugin::AwesomeNotificationsPlugin(
     HandleMethodCall(call, std::move(result));
   });
 
-  dispatcher_ = std::make_shared<WinDispatcher>(RootWindow());
-  windowProcId_ = registrar_->RegisterTopLevelWindowProcDelegate(
-      [this](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
-        return HandleWindowProc(hwnd, message, wparam, lparam);
-      });
+  dispatcher_ = std::make_shared<WinDispatcher>();
 
   identity_.RegisterInRegistry();
 
@@ -69,7 +65,17 @@ AwesomeNotificationsPlugin::AwesomeNotificationsPlugin(
     return channelModel &&
            !awn::getBool(*channelModel, awn::defs::NOTIFICATION_PLAY_SOUND).value_or(true);
   };
+  callbacks.window = [this] { return RootWindow(); };
   presenter_ = std::make_shared<ToastPresenter>(identity_, dispatcher_, std::move(callbacks));
+
+  // The badge overlay needs the taskbar button, created after the plugins are
+  // registered (and again when Explorer restarts): show the counter then.
+  windowProcId_ = registrar_->RegisterTopLevelWindowProcDelegate(
+      [this](HWND, UINT message, WPARAM, LPARAM) -> std::optional<LRESULT> {
+        if (message == TaskbarBadge::TaskbarButtonCreatedMessage() && presenter_)
+          presenter_->ReapplyBadge();
+        return std::nullopt;
+      });
 
   bool launchedByToast = AppIdentity::LaunchedByToast();
   core.configure(presenter_, dispatcher_,
@@ -139,12 +145,6 @@ void AwesomeNotificationsPlugin::BringToFront() const {
   if (!root) return;
   if (::IsIconic(root)) ::ShowWindow(root, SW_RESTORE);
   ::SetForegroundWindow(root);
-}
-
-std::optional<LRESULT> AwesomeNotificationsPlugin::HandleWindowProc(HWND, UINT message,
-                                                                    WPARAM wparam,
-                                                                    LPARAM lparam) {
-  return dispatcher_ ? dispatcher_->HandleMessage(message, wparam, lparam) : std::nullopt;
 }
 
 void AwesomeNotificationsPlugin::HandleMethodCall(

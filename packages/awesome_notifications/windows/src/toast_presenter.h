@@ -15,6 +15,7 @@
 #include "awn/platform.h"
 #include "awn/toast_xml.h"
 #include "image_resolver.h"
+#include "taskbar_badge.h"
 #include "win_dispatcher.h"
 
 namespace awesome_notifications {
@@ -34,10 +35,15 @@ class ToastPresenter : public awn::NotificationPresenter,
     std::function<void(const awn::Activation&)> onActivated;
     /// Whether the model's channel plays no sound.
     std::function<bool(const awn::ValueMap&)> isSilent;
+    /// The app's top-level window, for the badge overlay (null while there is none).
+    std::function<HWND()> window;
   };
 
   ToastPresenter(AppIdentity identity, std::shared_ptr<WinDispatcher> dispatcher,
                  Callbacks callbacks);
+
+  /// Shows the badge again: the taskbar button was (re)created.
+  void ReapplyBadge() { badge_.Reapply(); }
 
   /// Re-arms the "displayed" timers of toasts scheduled by a previous process.
   void ArmPendingTimers();
@@ -55,6 +61,7 @@ class ToastPresenter : public awn::NotificationPresenter,
   std::string localTimeZone() override;
   int64_t utcOffset(const std::string& zone, awn::TimePoint utc) override;
   std::string systemLanguage() override;
+  void setBadge(int64_t count) override { badge_.Set(count); }
   std::filesystem::path dataDirectory() override { return identity_.dataDirectory; }
 
  private:
@@ -71,6 +78,7 @@ class ToastPresenter : public awn::NotificationPresenter,
   std::shared_ptr<WinDispatcher> dispatcher_;
   Callbacks callbacks_;
   ImageResolver images_;
+  TaskbarBadge badge_;
   winrt::Windows::UI::Notifications::ToastNotifier notifier_{nullptr};
 
   // Shown toasts are kept alive so their Dismissed events keep arriving.

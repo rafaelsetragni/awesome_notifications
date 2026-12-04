@@ -36,7 +36,6 @@ class AwesomeNotificationsPlugin : public flutter::Plugin {
   awn::LifeCycle CurrentLifeCycle() const;
   void OnActivated(const awn::Activation& activation);
   void BringToFront() const;
-  std::optional<LRESULT> HandleWindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
 
   flutter::PluginRegistrarWindows* registrar_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;

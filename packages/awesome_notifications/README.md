@@ -871,8 +871,13 @@ a group only when it is created.
 # 🔴 App Badge
 
 The app badge counter works on every platform, as on iOS: Android, macOS and the Web show it
-on the app icon (where the launcher or browser supports it); Windows and Linux keep the
-counter, but don't show it yet.
+on the app icon (where the launcher or browser supports it); Linux keeps the counter, but
+doesn't show it yet.
+
+On Windows, a packaged (MSIX) app shows the system badge on its tile and taskbar button. An
+unpackaged app (a plain `.exe`, Flutter's default) shows the number as an overlay on its
+taskbar button, as Chromium and Electron apps do: it is visible while the app's window exists
+(minimized included) and comes back when the app opens again.
 
 * `getGlobalBadgeCounter` / `setGlobalBadgeCounter(amount)`: read or set the counter.
 * `incrementGlobalBadgeCounter` / `decrementGlobalBadgeCounter`: change it by one.
