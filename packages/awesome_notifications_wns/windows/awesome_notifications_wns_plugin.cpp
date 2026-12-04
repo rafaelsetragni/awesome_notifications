@@ -207,7 +207,7 @@ bool AwesomeNotificationsWnsPlugin::Initialize(const std::wstring& azure_app_id,
 
 void AwesomeNotificationsWnsPlugin::RequestChannel(
     std::shared_ptr<flutter::MethodResult<>> result) {
-  winrt::guid remote_id{nullptr};
+  winrt::guid remote_id{};
   try {
     remote_id = winrt::guid(azure_app_id_);
   } catch (...) {

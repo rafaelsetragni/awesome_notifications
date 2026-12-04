@@ -165,7 +165,7 @@ std::optional<CallModel> CallModel::parse(const Value& block, std::string* error
   } else {
     call.handle = call.caller.key;
   }
-  if (const Value* group = field(map, keys::GROUP_NAME)) {
+  if (const Value* group = field(map, keys::CALL_GROUP_NAME)) {
     call.groupName = group->asString().value_or("");
     if (blank(call.groupName)) return fail("The call groupName can't be empty");
   }
