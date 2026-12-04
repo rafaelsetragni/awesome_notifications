@@ -93,6 +93,19 @@ void main() {
       expect(bitmaps.cleanMediaPath('no-scheme'), 'no-scheme');
     });
 
+    test('cleanMediaPath reads a file:// path as the native side does', () {
+      expect(bitmaps.cleanMediaPath('file:///tmp/a.png'), '/tmp/a.png');
+      // Windows: a drive path, with or without the URI's leading slash.
+      expect(bitmaps.cleanMediaPath(r'file://C:\Temp\a.png'), r'C:\Temp\a.png');
+      expect(bitmaps.cleanMediaPath('file:///C:/Temp/a.png'), 'C:/Temp/a.png');
+      expect(
+          bitmaps.cleanMediaPath('file:///C:/My%20Pics/a.png'), 'C:/My Pics/a.png');
+      // A '%' that is no escape stays as written.
+      expect(bitmaps.cleanMediaPath('file:///tmp/100%.png'), '/tmp/100%.png');
+      // Only the scheme prefix goes.
+      expect(bitmaps.cleanMediaPath('file:///a/file:/b.png'), '/a/file:/b.png');
+    });
+
     test('getFromMediaPath returns a provider per scheme', () {
       expect(bitmaps.getFromMediaPath('asset://a.png'), isA<AssetImage>());
       expect(bitmaps.getFromMediaPath('https://x/a.png'), isA<NetworkImage>());
