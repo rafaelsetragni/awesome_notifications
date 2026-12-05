@@ -43,6 +43,13 @@ TEST(HtmlTextPlainRemovesTagsAndReadsEntities) {
   // A '<' that opens no tag is text.
   EXPECT_EQ(HtmlText::plain("1 < 2 and 3 <4"), std::string("1 < 2 and 3 <4"));
   EXPECT_EQ(HtmlText::plain(""), std::string());
+  // A tag left open is kept as text.
+  EXPECT_EQ(HtmlText::plain("a <b>b</b> <i unclosed"), std::string("a b <i unclosed"));
+}
+
+TEST(HtmlTextBasicMarkupBreaksLinesAndEscapes) {
+  EXPECT_EQ(HtmlText::basicMarkup("x > y<br>z <b>w</b> <i unclosed"),
+            std::string("x &gt; y\nz <b>w</b> &lt;i unclosed"));
 }
 
 TEST(FreedesktopMarkupEscapesUnknownTags) {

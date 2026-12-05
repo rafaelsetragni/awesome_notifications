@@ -125,6 +125,11 @@ TEST(ToastXmlSilentAndPlain) {
                              "<audio silent=\"true\"/></toast>"));
 }
 
+TEST(ToastXmlEscapesEveryXmlCharacter) {
+  EXPECT_EQ(ToastXml::escape("<a href=\"x\">it's & more</a>"),
+            std::string("&lt;a href=&quot;x&quot;&gt;it&apos;s &amp; more&lt;/a&gt;"));
+}
+
 TEST(ToastXmlCapsButtonsAtFive) {
   ValueList buttons;
   for (int i = 0; i < 8; ++i) buttons.push_back(ValueMap{{"key", "K" + std::to_string(i)}});
