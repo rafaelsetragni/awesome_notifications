@@ -453,8 +453,8 @@ top level of the payload, the same in every resend of an event:
 
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| FCM and native token | ✅ | ✅ (APNs) | ✅ (APNs) | ❌ | ❌ | 🧪 (FCM token) |
-| Displayed push (images, buttons, events) | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
+| FCM and native token | ✅ | ✅ (APNs) | ✅ (APNs) | ❌ | ❌ | ✅ (FCM token) |
+| Displayed push (images, buttons, events) | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ |
 | Silent data, app running | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
 | Silent data, app in background or terminated | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Topics | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ (your server subscribes the token) |

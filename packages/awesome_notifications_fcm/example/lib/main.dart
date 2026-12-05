@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
-    show PlatformException, SystemUiOverlayStyle;
+    show Clipboard, ClipboardData, PlatformException, SystemUiOverlayStyle;
 
 const String channelKey = 'push';
 const Color mainColor = Color(0xFF9D50DD);
@@ -410,6 +410,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  // Copies the token, to paste it in the Firebase console's "Send test
+  // message".
+  Future<void> _copyToken() async {
+    final token = fcmToken.value;
+    if (token == null || token.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: token));
+    NotificationController._showEventSnackBar('Token copied', Colors.green);
+  }
+
   // Deletes the token: Firebase stops delivering to it. The next one comes
   // through onFcmTokenHandle, or with "Get token".
   Future<void> _deleteToken() async {
@@ -515,6 +524,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           onPressed: _getToken,
                           child: Text(
                               hasToken ? 'Get the token again' : 'Get token'),
+                        ),
+                        FilledButton.tonal(
+                          onPressed: hasToken ? _copyToken : null,
+                          child: const Text('Copy token'),
                         ),
                         FilledButton.tonal(
                           onPressed: hasToken ? _deleteToken : null,
