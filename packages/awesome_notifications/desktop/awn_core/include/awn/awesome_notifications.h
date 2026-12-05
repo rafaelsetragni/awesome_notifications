@@ -151,6 +151,16 @@ class AWN_API AwesomeNotifications {
   void notifyRemoved(const std::vector<int64_t>& ids);
   /// Through the decorator's own delivery when it set one, else the presenter.
   void deliver(const BuiltNotification& built, std::function<void(bool)> done);
+  /// 0.12.1 Android: a Messaging / MessagingGroup message (with a title) or a
+  /// MediaPlayer notification is shown under the id of the first notification
+  /// of its group still on screen. Also records [model]'s group for the next.
+  int64_t groupedId(const ValueMap& model, int64_t id);
+
+  /// The group key and first-registration order of each notification shown
+  /// with a `groupKey`, as 0.12 Android kept them in the notification's
+  /// extras: a repost of the same id in the same group keeps its order.
+  std::map<int64_t, std::pair<std::string, uint64_t>> groups_;
+  uint64_t nextGroupOrder_ = 1;
 
   std::shared_ptr<NotificationPresenter> presenter_;
   std::shared_ptr<Dispatcher> dispatcher_;

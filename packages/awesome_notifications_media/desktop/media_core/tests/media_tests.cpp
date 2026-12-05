@@ -425,7 +425,8 @@ TEST(PushModelsAreRejected) {
   EXPECT_EQ(h.create(model(4, songBlock(), "MediaPlayer", {{"createdSource", "Local"}})),
             std::string("true"));
   // A push that is not a media model: untouched.
-  EXPECT_EQ(h.create(model(5, std::nullopt, "Default", {{"createdSource", "Firebase"}})),
+  EXPECT_EQ(h.create(model(5, std::nullopt, "Default",
+                          {{"createdSource", "Firebase"}, {"title", "Plain"}})),
             std::string("true"));
   EXPECT_EQ(h.surface->shown.size(), size_t(1));
   EXPECT_EQ(h.presenter->presented.size(), size_t(1));
@@ -461,7 +462,7 @@ TEST(OtherModelsAreUntouched) {
   Harness h;
   EXPECT_EQ(h.create(model(4, std::nullopt, "Default", {{"title", "Plain"}})),
             std::string("true"));
-  EXPECT_EQ(h.create(model(5, std::nullopt, "BigText")), std::string("true"));
+  EXPECT_EQ(h.create(model(5, std::nullopt, "BigText", {{"body", "Long"}})), std::string("true"));
   EXPECT_EQ(h.presenter->delivered, (std::vector<int64_t>{4, 5}));
   EXPECT_TRUE(h.surface->shown.empty());
   auto content = NotificationBuilder::content(h.presenter->presented[0].model);

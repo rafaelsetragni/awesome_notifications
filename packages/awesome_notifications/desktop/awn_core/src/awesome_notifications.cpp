@@ -14,6 +14,24 @@ namespace {
 bool contains(const std::vector<int64_t>& ids, int64_t id) {
   return std::find(ids.begin(), ids.end(), id) != ids.end();
 }
+
+/// 0.12.1 `NotificationSender`: a notification needs a title or a body to be shown.
+bool hasText(const ValueMap& content) {
+  return !getString(content, defs::NOTIFICATION_TITLE).value_or("").empty() ||
+         !getString(content, defs::NOTIFICATION_BODY).value_or("").empty();
+}
+
+/// The 0.12.1 layouts that join their group's notification: Messaging and
+/// MessagingGroup (only with a title), and MediaPlayer. Not when an add-on
+/// renders the conversation itself (awesome_notifications_chat's block).
+bool joinsItsGroup(const ValueMap& model, const ValueMap& content) {
+  auto conversation = model.find("conversation");
+  if (conversation != model.end() && !conversation->second.isNull()) return false;
+  std::string layout = getString(content, defs::NOTIFICATION_LAYOUT).value_or("");
+  if (layout == "MediaPlayer") return true;
+  return (layout == "Messaging" || layout == "MessagingGroup") &&
+         !getString(content, defs::NOTIFICATION_TITLE).value_or("").empty();
+}
 /// What 0.12.1 checked before creating a notification; throws its errors.
 // The failure of creating [model], returned instead of thrown: on Linux, the
 // Flutter 3.50.1 engine exports its own unwinder, and an exception thrown by a
@@ -220,10 +238,30 @@ void AwesomeNotifications::createNotification(
     return;
   }
   BuiltNotification built = NotificationBuilder::stampDisplayed(*chained);
+  bool immediate = !built.fireDate && !built.deliver;
+
+  // 0.12.1: without a title and a body the notification is created but never
+  // shown, so only its created event is emitted.
+  ValueMap shownContent = NotificationBuilder::content(built.model);
+  if (immediate && !hasText(shownContent)) {
+    emit(defs::EVENT_NOTIFICATION_CREATED,
+         NotificationBuilder::registerCreatedEvent(shownContent, currentLifeCycle()));
+    done(true);
+    return;
+  }
+
+  // 0.12.1 Android: a message or a media player joins its group's notification.
+  if (immediate) {
+    int64_t shownId = groupedId(built.model, built.id);
+    if (shownId != built.id) {
+      built.id = shownId;
+      shownContent[defs::NOTIFICATION_ID] = Value(shownId);
+      built.model[defs::NOTIFICATION_CONTENT] = Value(shownContent);
+    }
+  }
 
   // 0.12.1: the content may ask not to be shown in this lifecycle; its created
   // and displayed events are emitted all the same.
-  ValueMap shownContent = NotificationBuilder::content(built.model);
   if (!built.fireDate && !built.deliver && !shouldDisplay(shownContent)) {
     emit(defs::EVENT_NOTIFICATION_CREATED,
          NotificationBuilder::registerCreatedEvent(shownContent, currentLifeCycle()));
@@ -529,6 +567,37 @@ LifeCycle AwesomeNotifications::currentLifeCycle() const {
 
 void AwesomeNotifications::forgetIfGone(int64_t id) {
   if (!contains(presenter_->pendingIds(), id)) store_->remove(id);
+}
+
+int64_t AwesomeNotifications::groupedId(const ValueMap& model, int64_t id) {
+  ValueMap content = NotificationBuilder::content(model);
+  std::string groupKey = getString(content, defs::NOTIFICATION_GROUP_KEY).value_or("");
+  if (groupKey.empty()) {
+    groups_.erase(id);
+    return id;
+  }
+
+  // The group's notifications on screen, first registered first. A group that
+  // left the screen is forgotten.
+  auto delivered = presenter_->deliveredIds();
+  std::vector<std::pair<uint64_t, int64_t>> onScreen;
+  for (auto it = groups_.begin(); it != groups_.end();) {
+    if (!contains(delivered, it->first)) {
+      it = groups_.erase(it);
+      continue;
+    }
+    if (it->second.first == groupKey) onScreen.emplace_back(it->second.second, it->first);
+    ++it;
+  }
+  std::sort(onScreen.begin(), onScreen.end());
+
+  int64_t shownId = id;
+  if (!onScreen.empty() && joinsItsGroup(model, content)) shownId = onScreen.front().second;
+
+  auto existing = groups_.find(shownId);
+  if (existing == groups_.end() || existing->second.first != groupKey)
+    groups_[shownId] = {groupKey, nextGroupOrder_++};
+  return shownId;
 }
 
 }  // namespace awn

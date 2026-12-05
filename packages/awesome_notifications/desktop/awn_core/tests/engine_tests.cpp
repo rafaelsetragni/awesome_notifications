@@ -698,7 +698,26 @@ TEST(SettingsPagesAndDrawablesAnswer) {
   Harness h;
   for (auto page : {"showNotificationPage", "showAlarmPage", "showGlobalDndPage"})
     EXPECT_TRUE(ask(h, page).isList());
-  EXPECT_FALSE(ask(h, "getDrawableData", Value("resource://drawable/x")).isList());
+  // 0.12.1 Android: a resource it can't find is an error.
+  std::string detail;
+  EXPECT_TRUE(ask(h, "getDrawableData", Value("resource://drawable/x"), &detail).isNull());
+  EXPECT_EQ(detail, std::string("arguments.invalid.bitmap.reference"));
+  ask(h, "getDrawableData", Value(), &detail);
+  EXPECT_EQ(detail, std::string("arguments.invalid.bitmapReference"));
+}
+
+TEST(PermissionQueriesOnAnUnknownChannelFail) {
+  Harness h;
+  for (auto method : {"checkPermissions", "getPermissionStatuses", "shouldShowRationale"}) {
+    std::string detail;
+    ValueMap unknown{{"channelKey", "none"}, {"permissions", ValueList{Value("Alert")}}};
+    EXPECT_TRUE(ask(h, method, Value(unknown), &detail).isNull());
+    EXPECT_EQ(detail, std::string("arguments.invalid.channel.key"));
+    detail.clear();
+    ValueMap known{{"channelKey", "basic"}, {"permissions", ValueList{Value("Alert")}}};
+    EXPECT_FALSE(ask(h, method, Value(known), &detail).isNull());
+    EXPECT_TRUE(detail.empty());
+  }
 }
 
 TEST(DisplayOnForegroundFalseIsNotShownButEmitsItsEvents) {
@@ -753,4 +772,49 @@ TEST(CreateIsRejectedAsIn0121) {
   EXPECT_EQ(detail(scheduled), std::string());
   h.presenter->allowed = false;
   EXPECT_EQ(detail(model(1)), std::string("insufficientPermissions.global"));
+}
+
+TEST(WithoutTitleAndBodyIsCreatedButNotShown) {
+  Harness h;
+  ValueMap empty{{"content", ValueMap{{"id", 1}, {"channelKey", "basic"}}}};
+  EXPECT_TRUE(h.create(empty));
+  EXPECT_TRUE(h.presenter->presented.empty());
+  EXPECT_TRUE(h.last("notificationCreated") != nullptr);
+  EXPECT_TRUE(h.last("notificationDisplayed") == nullptr);
+  // A body alone is enough.
+  EXPECT_TRUE(h.create(model(2, {{"title", ""}, {"body", "B"}})));
+  EXPECT_EQ(h.presenter->presented.size(), size_t(1));
+}
+
+TEST(MessagesAndMediaJoinTheFirstOfTheirGroupOnScreen) {
+  Harness h;
+  auto shownId = [&] { return h.presenter->presented.back().id; };
+  ValueMap message{{"notificationLayout", "Messaging"}, {"groupKey", "chat"}};
+  h.create(model(1, message));
+  h.create(model(2, message));
+  EXPECT_EQ(shownId(), int64_t(1));
+  auto displayed = h.last("notificationDisplayed");
+  EXPECT_EQ(getInt(displayed->content, "id").value_or(0), int64_t(1));
+  // MessagingGroup joins the same group; a message without a title doesn't.
+  h.create(model(3, {{"notificationLayout", "MessagingGroup"}, {"groupKey", "chat"}}));
+  EXPECT_EQ(shownId(), int64_t(1));
+  h.create(model(4, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", ""},
+                     {"body", "B"}}));
+  EXPECT_EQ(shownId(), int64_t(4));
+  // Other layouts keep their id, but count as the group's first.
+  h.presenter->delivered.clear();
+  h.create(model(5, {{"groupKey", "player"}}));
+  h.create(model(6, {{"notificationLayout", "MediaPlayer"}, {"groupKey", "player"}}));
+  EXPECT_EQ(shownId(), int64_t(5));
+  // Without a groupKey, or once the group left the screen, each keeps its id.
+  h.create(model(7, {{"notificationLayout", "Messaging"}}));
+  EXPECT_EQ(shownId(), int64_t(7));
+  h.presenter->delivered.clear();
+  h.create(model(8, message));
+  EXPECT_EQ(shownId(), int64_t(8));
+  // A conversation rendered by awesome_notifications_chat is left to it.
+  ValueMap withConversation = model(9, message);
+  withConversation["conversation"] = ValueMap{{"key", "c"}};
+  h.create(withConversation);
+  EXPECT_EQ(shownId(), int64_t(9));
 }

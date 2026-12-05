@@ -12,6 +12,17 @@ namespace {
 bool isDesktopPermission(const std::string& name) {
   return name == "Alert" || name == "Sound";
 }
+
+// 0.12.1 Android: a permission query on a channel that doesn't exist fails.
+bool unknownChannel(AwesomeNotifications& core, const Value& arguments,
+                    const MethodError& error) {
+  if (!error || !arguments.isMap()) return false;
+  auto key = getString(arguments.map(), defs::NOTIFICATION_CHANNEL_KEY);
+  if (!key || core.channel(*key)) return false;
+  error(exception_code::INVALID_ARGUMENTS, "Channel " + *key + " does not exist.",
+        Value(std::string(exception_code::DETAILED_INVALID_ARGUMENTS) + ".channel.key"));
+  return true;
+}
 }  // namespace
 
 AwesomeMethodRouter::AwesomeMethodRouter(AwesomeNotifications& core) : core_(core) {}
@@ -46,6 +57,7 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
       result(granted ? Value(ValueList{}) : Value(requested));
     });
   } else if (method == "checkPermissions") {
+    if (unknownChannel(core_, arguments, error)) return true;
     // The requested permissions that are granted now.
     ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
     core_.isNotificationAllowed([result, requested](bool allowed) {
@@ -56,6 +68,7 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
       result(Value(granted));
     });
   } else if (method == "getPermissionStatuses") {
+    if (unknownChannel(core_, arguments, error)) return true;
     // 0.12.1 contract: permission name -> granted | denied | notSupported.
     ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
     core_.isNotificationAllowed([result, requested](bool allowed) {
@@ -70,6 +83,7 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
       result(Value(statuses));
     });
   } else if (method == "shouldShowRationale") {
+    if (unknownChannel(core_, arguments, error)) return true;
     // The requested permissions the user must allow in the system's settings.
     ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
     core_.isNotificationAllowed([result, requested](bool allowed) {
@@ -86,7 +100,18 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
   } else if (method == "getAppLifeCycle") {
     result(Value(std::string(toWire(core_.currentLifeCycle()))));
   } else if (method == "getDrawableData") {
-    result(Value());  // Android resources don't exist on desktop.
+    // Android resources don't exist on desktop: 0.12.1 Android answered a
+    // reference it could not find with this error.
+    auto reference = arguments.asString();
+    if (!error) {
+      result(Value());
+    } else if (!reference) {
+      error(exception_code::INVALID_ARGUMENTS, "Bitmap reference is required",
+            Value(std::string(exception_code::DETAILED_INVALID_ARGUMENTS) + ".bitmapReference"));
+    } else {
+      error("BACKGROUND_EXECUTION_EXCEPTION", "File '" + *reference + "' not found or invalid",
+            Value(std::string(exception_code::DETAILED_INVALID_ARGUMENTS) + ".bitmap.reference"));
+    }
   } else if (method == "removeNotificationChannel") {
     auto key = arguments.asString();
     if (key && !key->empty()) {
