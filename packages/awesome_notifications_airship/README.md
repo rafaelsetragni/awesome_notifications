@@ -85,7 +85,9 @@ if (AwesomeNotificationsAirship.isAirshipNotification(action)) { … }
 
 `await AwesomeNotificationsAirship().isActive()` answers whether the bridge is installed.
 
-### Android
+<br>
+
+## 🤖 Android setup
 
 Nothing to do: the package declares an Airship plugin extender
 (`com.urbanairship.plugin.extender`) in its manifest.
@@ -97,31 +99,74 @@ Nothing to do: the package declares an Airship plugin extender
   replaces this one in the manifest (`tools:replace="android:value"`) and calls
   `AwesomeAirship.install(context)` in its `onAirshipReady`.
 
-### iOS: the Notification Service Extension
+<br>
 
-Without a Notification Service Extension, Airship's pushes are shown as iOS received them (no
-core events, no awesome layouts or buttons).
+## 🍎 iOS setup
 
-1. In Xcode, **File › New › Target › Notification Service Extension** (for example
-   `NotificationService`), deployment target iOS 16. Don't activate its scheme.
-2. Add the package's extension product to the new target: **Frameworks and Libraries › +
-   › Add Other › Add Package Dependency › Add Local…** and pick
-   `ios/Flutter/ephemeral/Packages/.packages/awesome_notifications_airship` (run
-   `flutter build ios` once first so the folder exists), then the
-   `AwesomeNotificationsAirshipExtension` product.
-3. Replace the generated `NotificationService.swift`:
+### The Notification Service Extension (required)
 
+On iOS, every push reaches the plugin through a **Notification Service
+Extension**, a small second target of your app that iOS runs for each push before
+showing it. Without it, iOS shows pushes by itself: no images, buttons or channel
+settings, and none of the notification events (created, displayed, action,
+dismissed) with your payload. Xcode can't let a plugin add a target, so you add it
+once. Airship's iOS SDK ships only through Swift Package Manager, so these steps use it.
+
+1. Turn on Swift Package Manager and let Flutter write the iOS project:
+   ```bash
+   flutter config --enable-swift-package-manager
+   flutter build ios --config-only
+   ```
+2. Open `ios/Runner.xcworkspace`. **File → New → Target → Notification Service
+   Extension**, name it (for example `NotificationService`). Give it the same
+   deployment target (iOS 16+) and Team as Runner.
+
+   ![File → New → Target in Xcode](https://user-images.githubusercontent.com/40064496/194728921-ae8c464c-a53b-4d93-a71a-ea417fc620ce.png)
+
+   ![Choosing Notification Service Extension](https://user-images.githubusercontent.com/40064496/194729005-3f645f12-f782-43fc-b686-6bad5a2f65e5.png)
+
+   ![Naming the extension](https://user-images.githubusercontent.com/40064496/194729045-7956c95f-26ec-4f4a-9649-5f1bb0fbc575.png)
+3. Select the new target, **General → Frameworks and Libraries → + → Add Other →
+   Add Package Dependency → Add Local…**, pick the folder
+   `ios/Flutter/ephemeral/Packages/.packages/awesome_notifications_airship` (from pub.dev
+   its name carries the version, e.g. `awesome_notifications_airship-1.0.0`) and add
+   its product **`AwesomeNotificationsAirshipExtension`** to the extension.
+4. Replace the content of the extension's `NotificationService.swift` with:
    ```swift
    import AwesomeNotificationsAirshipExtension
 
    class NotificationService: AwesomeAirshipServiceExtension {}
    ```
+5. Add the **App Groups** capability, with the same group, to Runner **and** to
+   the extension: they share the channels and the events through it. Its name
+   must start with `group.`. Either set your own name with the `AwnAppGroupName`
+   key in both `Info.plist` files:
+   ```xml
+   <key>AwnAppGroupName</key>
+   <string>group.com.example.app</string>
+   ```
+   or use the one the plugin generates, printed on the debug console when the app
+   initializes the plugin (`[AwesomeNotifications] App Group: group.awn.…`).
 
-4. Add the same **App Group** to the Runner and the extension (Signing & Capabilities), and
-   its name under the key `AwnAppGroupName` in both `Info.plist` files: the extension and the
-   app share the core's events and the package's state through it.
-5. In Airship, send the pushes with **mutable content** (Airship does it for pushes with
-   media; enable it for the others in the iOS options, or the extension is never called).
+   ![The generated App Group name on the debug console](https://user-images.githubusercontent.com/113704924/194730007-3e278bd3-a24d-481f-a99b-ae18a25ae36a.png)
+
+   Runner, with **App Groups**, **Push Notifications** and **Background Modes →
+   Remote notifications**:
+
+   ![Runner capabilities](https://user-images.githubusercontent.com/113704924/194729763-adfb1d42-9bba-4aa5-908f-91eae574735e.png)
+
+   The extension, with the same App Group:
+
+   ![Extension App Group](https://user-images.githubusercontent.com/113704924/194729936-eb5877b9-0ed1-43d5-879a-07a4f13f253e.png)
+
+   A fixed name with `AwnAppGroupName` in `Info.plist`:
+
+   ![AwnAppGroupName in Info.plist](https://github.com/rafaelsetragni/awesome_notifications_fcm/blob/3138a8311076e8a54a5830fa71532cd135e65847/example/assets/images/Screenshot-fixed-app-group.png?raw=true)
+6. In Runner's **Build Phases**, keep **Embed Foundation Extensions** above
+   **Run Script** / **Thin Binary** if Xcode reports a dependency cycle.
+
+In Airship, send the pushes with **mutable content** (Airship does it for pushes with media;
+enable it for the others in the iOS options), or the extension is never called.
 
 `AwesomeAirshipServiceExtension` runs **Airship's own service extension first**
 (`UANotificationServiceExtension`: media attachment, text overrides). To give Airship's extension its

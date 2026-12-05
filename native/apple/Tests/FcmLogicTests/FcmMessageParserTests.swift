@@ -147,4 +147,45 @@ final class FcmMessageParserTests: XCTestCase {
         let decoded = JsonFlattener.decode(["x.0": "a", "x.2": "b"])
         XCTAssertNotNil(decoded["x"] as? [String: Any])
     }
+
+    /// 0.12.1: a Firebase notification's image (the console's) is a big picture.
+    func testTheFirebaseImageIsABigPicture() {
+        let c = content(build([
+            "aps": ["alert": ["title": "Hi", "body": "There"], "mutable-content": 1],
+            "fcm_options": ["image": "https://example.com/a.jpg"],
+        ]))
+        XCTAssertEqual(c[Definitions.NOTIFICATION_LAYOUT] as? String, "BigPicture")
+        XCTAssertEqual(c[Definitions.NOTIFICATION_BIG_PICTURE] as? String, "https://example.com/a.jpg")
+        XCTAssertNil(c[Definitions.NOTIFICATION_PAYLOAD])
+    }
+
+    /// The awesome content still decides the layout and the picture.
+    func testTheAwesomeContentWinsOverTheFirebaseImage() {
+        let c = content(build([
+            "aps": ["alert": ["title": "Hi"]],
+            "fcm_options": ["image": "https://example.com/a.jpg"],
+            "content.notificationLayout": "Default",
+            "content.bigPicture": "https://example.com/b.jpg",
+        ]))
+        XCTAssertEqual(c[Definitions.NOTIFICATION_LAYOUT] as? String, "Default")
+        XCTAssertEqual(c[Definitions.NOTIFICATION_BIG_PICTURE] as? String, "https://example.com/b.jpg")
+    }
+
+    /// 0.12.1: the badge and the alert's localization keys.
+    func testTheBadgeAndTheLocalizationKeysReachTheCore() {
+        let c = content(build([
+            "aps": [
+                "alert": [
+                    "title-loc-key": "T", "title-loc-args": ["a"],
+                    "loc-key": "B", "loc-args": ["b", "c"],
+                ],
+                "badge": 3,
+            ],
+        ]))
+        XCTAssertEqual(c[Definitions.NOTIFICATION_BADGE] as? Int, 3)
+        XCTAssertEqual(c["titleLocKey"] as? String, "T")
+        XCTAssertEqual(c["titleLocArgs"] as? [String], ["a"])
+        XCTAssertEqual(c["bodyLocKey"] as? String, "B")
+        XCTAssertEqual(c["bodyLocArgs"] as? [String], ["b", "c"])
+    }
 }

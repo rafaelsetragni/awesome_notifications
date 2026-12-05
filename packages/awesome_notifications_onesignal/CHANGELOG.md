@@ -1,3 +1,10 @@
+## 1.0.0-dev.11
+
+* iOS: a push shown by the Notification Service Extension is created and displayed with the app's lifecycle (Foreground, Background or Terminated), instead of always Terminated; an app closed from the app switcher is Terminated.
+* Validated on Android and iOS: pushes shown by the core in every app state, OneSignal's fields, the awesome sections in the additional data, OneSignal's click and foreground listeners, open statistics, receipts and badge increments.
+* README: the iOS setup has all its steps here (the Notification Service Extension, the App Group and OneSignal's `OneSignal_app_groups_key`, which badge increments and receipts need).
+* Example: the core's event snackbars, and its event log records the core's created, displayed, action and dismissed events with their time.
+
 ## 1.0.0-dev.10
 
 * Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.

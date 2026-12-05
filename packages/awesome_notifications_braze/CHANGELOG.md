@@ -1,3 +1,9 @@
+## 1.0.0-dev.11
+
+* iOS: a push shown by the Notification Service Extension is created and displayed with the app's lifecycle (Foreground, Background or Terminated); an app closed from the app switcher is Terminated.
+* README: the iOS setup has all its steps here (the Notification Service Extension and the App Group).
+* Example: the core's event snackbars, and its event log records the core's created, displayed, action and dismissed events with their time.
+
 ## 1.0.0-dev.10
 
 * Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.

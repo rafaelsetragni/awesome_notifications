@@ -19,12 +19,11 @@ final class OneSignalRemoteModelProvider: RemoteModelProvider {
 
     func model(from request: UNNotificationRequest) -> [String: Any]? {
         let userInfo = request.content.userInfo
-        // An extension never knows the app's state: as the other push
-        // packages, the push was received with the app considered killed.
+        // The app's lifecycle, which the extension reads from the App Group.
         guard var model = parser.model(
             userInfo: userInfo,
             defaultChannelKey: OneSignalSettings.defaultChannel(defaults),
-            lifeCycle: .terminated
+            lifeCycle: AppLifeCycle.current
         ) else { return nil }
         if let id = OneSignalPushParser.oneSignalId(userInfo),
            OneSignalIdempotency.isDuplicate(id, defaults: defaults) {

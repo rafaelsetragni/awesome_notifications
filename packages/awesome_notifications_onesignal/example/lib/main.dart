@@ -13,12 +13,36 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 const String oneSignalAppId = String.fromEnvironment('ONESIGNAL_APP_ID');
 
 const String channelKey = 'push';
-const Color mainColor = Color(0xFFE54B4D);
+const Color mainColor = Color(0xFF9D50DD);
 
 /// The events, for the page.
 final ValueNotifier<List<String>> events = ValueNotifier([]);
 
-void log(String event) => events.value = [event, ...events.value.take(19)];
+void log(String event) => events.value = [
+  '${_time(DateTime.now())}  $event',
+  ...events.value.take(19),
+];
+
+/// The event's time, as `HH:mm:ss`.
+String _time(DateTime t) =>
+    [t.hour, t.minute, t.second].map((v) => '$v'.padLeft(2, '0')).join(':');
+
+/// The core's events as colored snackbars, as in the core's example.
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+void showEventSnackBar(String message, Color color) {
+  scaffoldMessengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+}
 
 /// Opens the details page of a tapped notification.
 void openNotificationPage(ReceivedAction action) {
@@ -29,18 +53,36 @@ void openNotificationPage(ReceivedAction action) {
 }
 
 @pragma('vm:entry-point')
+Future<void> onNotificationCreated(ReceivedNotification notification) async {
+  showEventSnackBar('Created #${notification.id}', Colors.green);
+  log('Awesome: created #${notification.id} ${notification.title ?? ''}');
+}
+
+@pragma('vm:entry-point')
+Future<void> onNotificationDisplayed(ReceivedNotification notification) async {
+  showEventSnackBar('Displayed #${notification.id}', Colors.blue);
+  log(
+    'Awesome: displayed #${notification.id} '
+    '(OneSignal id ${AwesomeNotificationsOneSignal.oneSignalIdOf(notification)})',
+  );
+}
+
+@pragma('vm:entry-point')
 Future<void> onActionReceived(ReceivedAction action) async {
-  log('Awesome action on #${action.id} ${action.buttonKeyPressed}');
+  showEventSnackBar('Action #${action.id}', Colors.orange);
+  final button = action.buttonKeyPressed;
+  log(
+    'Awesome: action on #${action.id}'
+    '${button.isEmpty ? '' : ' (button $button)'}',
+  );
   openNotificationPage(action);
 }
 
 @pragma('vm:entry-point')
-Future<void> onNotificationDisplayed(
-  ReceivedNotification notification,
-) async => log(
-  'Push shown: ${notification.title} '
-  '(OneSignal id ${AwesomeNotificationsOneSignal.oneSignalIdOf(notification)})',
-);
+Future<void> onDismissActionReceived(ReceivedAction action) async {
+  showEventSnackBar('Dismissed #${action.id}', Colors.red);
+  log('Awesome: dismissed #${action.id}');
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,7 +97,9 @@ Future<void> main() async {
       ]);
   await AwesomeNotifications().setListeners(
     onActionReceivedMethod: onActionReceived,
+    onNotificationCreatedMethod: onNotificationCreated,
     onNotificationDisplayedMethod: onNotificationDisplayed,
+    onDismissActionReceivedMethod: onDismissActionReceived,
   );
   if (oneSignalAppId.isEmpty) {
     log('Run with --dart-define=ONESIGNAL_APP_ID=<your app id>');
@@ -111,6 +155,7 @@ class OneSignalExampleApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Awesome OneSignal',
     navigatorKey: navigatorKey,
+    scaffoldMessengerKey: scaffoldMessengerKey,
     theme: ThemeData(colorSchemeSeed: mainColor, useMaterial3: true),
     home: const HomePage(),
   );

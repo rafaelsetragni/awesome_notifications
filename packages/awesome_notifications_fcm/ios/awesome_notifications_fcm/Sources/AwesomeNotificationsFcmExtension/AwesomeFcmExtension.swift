@@ -31,12 +31,12 @@ final class FcmRemoteModelProvider: RemoteModelProvider {
             if let key = key as? String { userInfo[key] = value }
         }
         guard parser.isDisplayable(userInfo) else { return nil }
-        // An extension never knows the app's state: as 0.12, the push was
-        // received with the app considered killed.
+        // 0.12.1: the app's lifecycle, which the extension reads from the
+        // App Group (Terminated when the app never saved one).
         var model = parser.buildAwesomeMap(
             notificationId: Self.notificationId(userInfo),
             userInfo: userInfo,
-            lifeCycle: .terminated)
+            lifeCycle: AppLifeCycle.current)
         // The push's own keys stay in the shown notification (other delegates,
         // e.g. firebase_messaging, recognize their push by them).
         model[NotificationBuilder.pushUserInfoKey] = userInfo
