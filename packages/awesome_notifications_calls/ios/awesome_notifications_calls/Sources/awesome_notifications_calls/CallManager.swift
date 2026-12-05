@@ -22,6 +22,18 @@ public protocol CallSystem: AnyObject {
     func reportEnded(uuid: UUID, reason: CallEndReason)
 }
 
+/// A window of the app's own for each call (macOS), kept over the other
+/// windows while the app runs, as the desktop calling apps do. The call then
+/// posts no notification.
+public protocol CallWindowPresenter: AnyObject {
+    /// Shows the call, or its new state: [title] and [subtitle] are what its
+    /// notification would show; [model] is the call's (its content and
+    /// channel tell how it rings).
+    func show(_ call: NotificationCall, model: [String: Any], title: String, subtitle: String)
+    /// The call is over: its window goes.
+    func close(_ callId: String)
+}
+
 /// A ring timer.
 public protocol CallTimer: AnyObject {
     func cancel()
@@ -50,9 +62,11 @@ public final class CallManager {
     public enum Presentation: Equatable {
         /// The system's call UI (CallKit).
         case systemCall
-        /// A notification with the call's buttons (macOS, iOS with
+        /// A notification with the call's buttons (iOS with
         /// `systemCallUI: false`).
         case notification
+        /// The app's own call window (macOS).
+        case window
     }
 
     /// The action event of a command: (model, buttonKey, input, button).
@@ -71,7 +85,12 @@ public final class CallManager {
         var uuid: UUID { CallIds.uuid(call.callId) }
     }
 
-    private var entries: [String: Entry] = [:]
+    private var entries: [String: Entry] = [:] {
+        didSet { refreshWindows(oldValue) }
+    }
+
+    /// The call windows (macOS), set by the plugin.
+    public var windowPresenter: CallWindowPresenter?
 
     private let systemFactory: (CallManager) -> CallSystem?
     private var systemStore: CallSystem?
@@ -151,7 +170,8 @@ public final class CallManager {
     /// How a call is shown here: as it already is, else by its `systemCallUI`.
     public func presentation(for call: NotificationCall) -> Presentation {
         if let entry = entries[call.callId] { return entry.presentation }
-        return call.systemCallUI && system != nil ? .systemCall : .notification
+        if call.systemCallUI && system != nil { return .systemCall }
+        return windowPresenter != nil ? .window : .notification
     }
 
     // MARK: - The app's models
@@ -250,6 +270,8 @@ public final class CallManager {
             system?.reportEnded(uuid: CallIds.uuid(callId), reason: reason)
         case .notification:
             if let id = CallNotifications.id(entry?.model ?? fallback ?? [:]) { removeNotification(id) }
+        case .window:
+            break // The window closes with the entry.
         }
         return entry
     }
@@ -257,6 +279,38 @@ public final class CallManager {
     /// Forgets a call the system refused.
     private func drop(_ callId: String) {
         entries.removeValue(forKey: callId)?.timer?.cancel()
+    }
+
+    /// Shows the window of each call shown in one, in its state, and closes
+    /// the windows of the calls that are gone.
+    private func refreshWindows(_ old: [String: Entry]) {
+        guard let presenter = windowPresenter else { return }
+        for (id, entry) in entries where entry.presentation == .window {
+            let previous = old[id]
+            if previous?.call == entry.call && previous?.appTitle == entry.appTitle
+                && previous?.appBody == entry.appBody { continue }
+            presenter.show(entry.call, model: entry.model, title: entry.appTitle ?? entry.call.name,
+                           subtitle: entry.appBody ?? entry.call.stateText)
+        }
+        for (id, entry) in old where entries[id] == nil && entry.presentation == .window {
+            presenter.close(id)
+        }
+    }
+
+    /// A tap on the body of a call window: as a tap on the body of a call
+    /// notification (the action event without a button, which opens the
+    /// app), except that the call goes on: nothing is dismissed.
+    public func windowOpened(_ callId: String) {
+        guard let entry = entries[callId] else { return }
+        dispatch(entry.model, "", nil, [
+            Definitions.NOTIFICATION_ACTION_TYPE: ActionType.default.rawValue,
+            Definitions.NOTIFICATION_AUTO_DISMISSIBLE: false
+        ])
+    }
+
+    /// A button of a call window: as the same button of a call notification.
+    public func windowAction(_ callId: String, _ action: CallAction) {
+        userAction(callId, action)
     }
 
     // MARK: - Timeout, end

@@ -30,7 +30,8 @@ the Android CallStyle notification over the app's ringing screen (right).*
 * **The native call screen:** Android CallStyle and iOS CallKit.
 * **Calls that ring with the app killed**, by FCM on Android and VoIP push on iOS.
 * **Headsets, cars and watches** answer and hang up.
-* **A ringing call notification on desktop and Web.**
+* **A call window on macOS**, over the other windows, with the iPhone's ringtone.
+* **A ringing call notification on Windows, Linux and the Web.**
 * **Ring timeout and missed calls** handled for you.
 
 <br>
@@ -68,9 +69,9 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | System call UI | ✅ CallStyle | ✅ CallKit | ❌ | ❌ | ❌ | ❌ |
-| Incoming call notification | ✅ | ✅ (`systemCallUI: false`) | ✅ | ✅ `incomingCall` toast | ✅ | ✅ (no buttons, see [Web](#-windows--linux-and--web)) |
+| Incoming call notification | ✅ | ✅ (`systemCallUI: false`) | ✅ call window (see [macOS](#-configuring-macos)) | ✅ `incomingCall` toast | ✅ | ✅ (no buttons, see [Web](#-windows--linux-and--web)) |
 | Rings over the lock screen | ✅ full-screen intent | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Ongoing call with timer | ✅ | ✅ | ❌ (Hang up only) | ❌ (Hang up only) | ❌ (Hang up only) | ❌ |
+| Ongoing call with timer | ✅ | ✅ | ✅ call window | ❌ (Hang up only) | ❌ (Hang up only) | ❌ |
 | Mute / hold from the system | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Bluetooth / car / watch | ✅ Telecom | ✅ CallKit | ❌ | ❌ | ❌ | ❌ |
 | Rings with the app killed | ✅ FCM | ✅ VoIP push | ❌ | ❌ | ❌ | ❌ |
@@ -190,9 +191,16 @@ arrives (see [Receiving the answers](#receiving-the-answers)).
 
 ## 🖥 Configuring macOS
 
-Nothing required. macOS has no CallKit for apps: a call is a time-sensitive notification
-with Accept / Decline, then Hang up. Add the **Time Sensitive Notifications** capability
-so it breaks through Focus.
+Nothing required. macOS has no CallKit for apps: while the app runs, a call shows in a
+window of its own, over the other windows and on every Space, as the desktop calling
+apps do. It shows the name, the call's state, the avatar, Decline and Accept, then the
+call's time and Hang up. A tap outside the buttons brings the app to the front, as a tap
+on a notification does, and the call goes on. No notification is posted for the call;
+the missed call notification still is.
+
+While it rings, the window plays the notification's `customSound` or the channel's
+`soundSource` on a loop, else the iPhone's default ringtone; no sound when the
+notification or its channel has `playSound: false`.
 
 <br>
 

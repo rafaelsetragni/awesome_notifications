@@ -34,6 +34,14 @@ private final class FakeSystem: CallSystem {
     func reportEnded(uuid: UUID, reason: CallEndReason) { log.append("ended \(reason.name)") }
 }
 
+private final class FakeWindows: CallWindowPresenter {
+    var log: [String] = []
+    func show(_ call: NotificationCall, model: [String: Any], title: String, subtitle: String) {
+        log.append("show \(call.callId) \(call.state.rawValue) \(title) | \(subtitle)")
+    }
+    func close(_ callId: String) { log.append("close \(callId)") }
+}
+
 final class CallsLogicTests: XCTestCase {
 
     private var system: FakeSystem!
@@ -638,4 +646,92 @@ final class CallsLogicTests: XCTestCase {
         registry.unregister(interceptor: no)
         XCTAssertTrue(registry.shouldEmit(model: [:], buttonKey: "d"))
     }
+
+    // MARK: - Call windows (macOS)
+
+    func testTheWindowFollowsTheCallUntilItEnds() throws {
+        let manager = self.manager(withSystem: false)
+        let windows = FakeWindows()
+        manager.windowPresenter = windows
+        manager.apply(try prepared(["systemCallUI": false]))
+        XCTAssertEqual(windows.log, ["show c-1 incoming Ana | Incoming call"])
+
+        // Re-applying the same call changes nothing.
+        manager.apply(try prepared(["systemCallUI": false]))
+        XCTAssertEqual(windows.log.count, 1)
+
+        manager.windowAction("c-1", .accept)
+        XCTAssertEqual(windows.log.last, "show c-1 ongoing Ana | Ongoing call")
+        XCTAssertEqual(dispatched.last?.key, "awn.call.accept")
+
+        manager.windowAction("c-1", .hangUp)
+        XCTAssertEqual(windows.log.last, "close c-1")
+        XCTAssertEqual(dispatched.last?.key, "awn.call.hangUp")
+        // No notification to show again or to remove: the window is the call.
+        XCTAssertTrue(created.isEmpty)
+        XCTAssertTrue(removed.isEmpty)
+    }
+
+    func testATapOnTheWindowOpensTheAppAndTheCallGoesOn() throws {
+        let manager = self.manager(withSystem: false)
+        let windows = FakeWindows()
+        manager.windowPresenter = windows
+        manager.apply(try prepared(["systemCallUI": false]))
+        manager.windowOpened("c-1")
+        XCTAssertEqual(dispatched.last?.key, "")
+        XCTAssertEqual(dispatched.last?.button["actionType"] as? String, "Default")
+        XCTAssertEqual(dispatched.last?.button["autoDismissible"] as? Bool, false)
+        XCTAssertEqual(manager.state("c-1"), .incoming)
+        XCTAssertEqual(windows.log.count, 1)
+        manager.windowOpened("unknown")
+        XCTAssertEqual(dispatched.count, 1)
+    }
+
+    func testWithAWindowTheCallPostsNoNotification() throws {
+        let manager = self.manager(withSystem: false)
+        manager.windowPresenter = FakeWindows()
+        let builder = CallBuilder(inner: NotificationBuilder(), manager: { manager })
+        let built = try XCTUnwrap(builder.build(model: model(call())))
+        XCTAssertTrue(built.isHandled)
+        XCTAssertEqual(manager.presentation(for: try prepared().call), .window)
+    }
+
+    func testAMissedWindowCallStillPostsTheMissedNotification() throws {
+        let manager = self.manager(withSystem: false)
+        manager.windowPresenter = FakeWindows()
+        manager.apply(try prepared(["systemCallUI": false]))
+        timers.last?.fire()
+        XCTAssertEqual(created.count, 1)
+        XCTAssertEqual((created.first?["content"] as? [String: Any])?["body"] as? String, "Missed call")
+        XCTAssertTrue(removed.isEmpty)
+    }
+
+    func testTheWindowShowsTheAppsTextsAndClosesOnTimeoutOrRemoval() throws {
+        let manager = self.manager(withSystem: false)
+        let windows = FakeWindows()
+        manager.windowPresenter = windows
+        manager.apply(try prepared(["systemCallUI": false], content: ["title": "Team", "body": "Ring!"]))
+        XCTAssertEqual(windows.log, ["show c-1 incoming Team | Ring!"])
+        timers.last?.fire()
+        XCTAssertEqual(windows.log.last, "close c-1")
+
+        manager.apply(try prepared(["callId": "c-2", "systemCallUI": false]))
+        manager.remove(.all)
+        XCTAssertEqual(windows.log.last, "close c-2")
+
+        manager.apply(try prepared(["callId": "c-3", "systemCallUI": false]))
+        manager.windowAction("c-3", .decline)
+        XCTAssertEqual(windows.log.last, "close c-3")
+        XCTAssertEqual(dispatched.last?.key, "awn.call.decline")
+    }
+
+    func testSystemCallsHaveNoWindow() throws {
+        let manager = self.manager()
+        let windows = FakeWindows()
+        manager.windowPresenter = windows
+        manager.apply(try prepared())
+        manager.end("c-1", reason: .remoteEnded)
+        XCTAssertTrue(windows.log.isEmpty)
+    }
+
 }

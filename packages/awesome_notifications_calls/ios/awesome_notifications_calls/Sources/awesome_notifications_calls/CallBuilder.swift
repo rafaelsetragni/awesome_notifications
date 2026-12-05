@@ -2,10 +2,11 @@ import Foundation
 import IosAwnCore
 
 /// Takes over the models with a `call` block. With the system call UI
-/// (CallKit) no notification is posted: the core still reports the call
-/// created and displayed, and the create call answers true. Without it
-/// (macOS, `systemCallUI: false`) the call is posted as a time-sensitive
-/// notification with its buttons. An ended / missed call posts nothing.
+/// (CallKit) or the app's call window (macOS) no notification is posted: the
+/// core still reports the call created and displayed, and the create call
+/// answers true. Otherwise (iOS with `systemCallUI: false`) the call is posted
+/// as a time-sensitive notification with its buttons. An ended / missed call
+/// posts nothing.
 public final class CallBuilder: NotificationBuilder {
 
     /// Below media (40), above scheduling (10): localization translates first,
@@ -31,7 +32,7 @@ public final class CallBuilder: NotificationBuilder {
             manager.apply(prepared)
             return presentation
         }
-        if presentation == .systemCall || !prepared.call.state.isActive {
+        if presentation != .notification || !prepared.call.state.isActive {
             return .handled(model: stampHandledLifecycle(into: prepared.model))
         }
         return try next(CallNotifications.notificationModel(prepared))
