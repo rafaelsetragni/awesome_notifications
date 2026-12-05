@@ -1,3 +1,13 @@
+## 1.0.0-dev.11
+
+* iOS and macOS: the title, body, summary and button labels are shown without their HTML, as the user would read it: `<br>` and `</p>` become line breaks, the other tags are removed and the basic entities are read (`&amp;` → `&`). The summary is shown again as the subtitle. The app receives the original text.
+* Windows: the toasts show the texts without their HTML, with the same rules.
+* `titleWithoutHtml` and `bodyWithoutHtml` follow the same rules: line breaks for `<br>` and `</p>`, entities read.
+* Action buttons built from a map (a push, or `createNotificationFromJsonData`) ask for typed text only with `requireInputText: true`, as the constructor does. Before, a button without the key asked for it.
+* Windows: notifications reach the screen; the permission is read on apps without a package identity; the badge shows on the taskbar button.
+* Windows: scheduled notifications reach the screen on a fresh install.
+* Windows: a `file://` image path is read.
+
 ## 1.0.0-dev.10
 
 * Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.

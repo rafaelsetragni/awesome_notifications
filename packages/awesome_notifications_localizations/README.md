@@ -209,9 +209,9 @@ field it provides.
 
 | Feature                                            | Android | iOS | macOS | Windows | Linux | Web |
 | -------------------------------------------------- | :-----: | :-: | :---: | :-----: | :---: | :-: |
-| Translated title / body / summary / images         |   ✅    | ✅  |  ✅   |   ✅    |  🧪   | 🧪  |
-| Translated action button labels                    |   ✅    | ✅  |  ✅   |   ✅    |  🧪   | 🧪  |
-| `titleLocKey` / `bodyLocKey` from string resources |   ✅    | ✅  |  ✅   |   ✅    |  🧪   | 🧪  |
+| Translated title / body / summary / images         |   ✅    | ✅  |  ✅   |   ✅    |  🧪   | ✅  |
+| Translated action button labels                    |   ✅    | ✅  |  ✅   |   ✅    |  🧪   | ✅  |
+| `titleLocKey` / `bodyLocKey` from string resources |   ✅    | ✅  |  ✅   |   ✅    |  🧪   | ✅  |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
 

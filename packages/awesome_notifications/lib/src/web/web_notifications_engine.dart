@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show PlatformException;
 
 import '../../awesome_notifications.dart';
+import '../utils/awesome_html_utils.dart';
 import 'web_notification_api.dart';
 
 export 'web_notification_api.dart';
@@ -376,18 +377,8 @@ class WebNotificationsEngine {
 
   /// A page notification shows plain text: the HTML tags the native
   /// platforms render are left out, and the entities decoded.
-  static String plainText(String? html) {
-    if (html == null || html.isEmpty) return '';
-    return html
-        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'<[^>]*>'), '')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&amp;', '&');
-  }
+  static String plainText(String? html) =>
+      AwesomeHtmlUtils.removeAllHtmlTags(html) ?? '';
 
   // MARK: - Browser callbacks
 

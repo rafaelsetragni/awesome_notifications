@@ -443,9 +443,10 @@ class NotificationController {
   static Future<void> createBigText() => _create(
     41,
     'Big <b>text</b>',
-    ('A <b>long</b> text that the notification shows in <i>full</i> when '
-            'expanded. ') *
-        4,
+    'Rock &amp; roll!<br>' +
+        ('A <b>long</b> text that the notification shows in <i>full</i> '
+                'when expanded. ') *
+            4,
     summary: '<i>Summary</i>',
     layout: NotificationLayout.BigText,
   );

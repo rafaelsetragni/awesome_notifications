@@ -136,3 +136,12 @@ test('a closing reaches the app page, when there is one', async () => {
   const nobody = load({ pages: [] });
   await fire(nobody.listeners, 'notificationclose', { notification: { tag: 'awn.1' } });
 });
+
+test('texts are shown as the user would read their HTML', () => {
+  const { sw } = load();
+  assert.strictEqual(sw.plainText('<b>Hi</b> &amp; <i>bye</i>'), 'Hi & bye');
+  assert.strictEqual(sw.plainText('a<br>b<BR/>c</p>d'), 'a\nb\nc\nd');
+  assert.strictEqual(sw.plainText('&lt;x&gt; &quot;q&quot; &apos;s&#39;&nbsp;!'), '<x> "q" \'s\' !');
+  assert.strictEqual(sw.plainText('2 < 3 and 5 > 4'), '2 < 3 and 5 > 4');
+  assert.strictEqual(sw.plainText(null), '');
+});

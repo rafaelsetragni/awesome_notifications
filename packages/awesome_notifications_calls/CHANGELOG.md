@@ -1,3 +1,7 @@
+## 1.0.0-dev.11
+
+* macOS: a call shows in a window of its own, over the other windows and on every Space, instead of a notification: the name, the call's state, the avatar, Decline and Accept, then the call's time and Hang up. It rings with the notification's or the channel's sound, else the iPhone's default ringtone. A tap outside the buttons brings the app to the front with the action event of a notification tap, and the call goes on. The missed call notification is still posted.
+
 ## 1.0.0-dev.10
 
 * Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.

@@ -56,7 +56,7 @@ final class NotificationBuilderTests: XCTestCase {
                 Definitions.NOTIFICATION_ID: 8,
                 Definitions.NOTIFICATION_CHANNEL_KEY: "basic",
                 Definitions.NOTIFICATION_TITLE: "<b>Hello</b> world",
-                Definitions.NOTIFICATION_BODY: "<i>Body</i> with <a href=\"x\">link</a>",
+                Definitions.NOTIFICATION_BODY: "<i>Body</i> with <a href=\"x\">link</a><br>Tom &amp; Jerry",
                 Definitions.NOTIFICATION_SUMMARY: "<small>Summary</small>"
             ]
         ]
@@ -65,7 +65,7 @@ final class NotificationBuilderTests: XCTestCase {
         }
 
         XCTAssertEqual(built.content.title, "Hello world")
-        XCTAssertEqual(built.content.body, "Body with link")
+        XCTAssertEqual(built.content.body, "Body with link\nTom & Jerry")
         XCTAssertEqual(built.content.subtitle, "Summary")
 
         let json = built.content.userInfo[Definitions.NOTIFICATION_JSON] as? String ?? ""
