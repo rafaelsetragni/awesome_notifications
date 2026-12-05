@@ -41,8 +41,8 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.10
-  awesome_notifications_fcm: ^1.0.0-dev.10
+  awesome_notifications: ^1.0.0-dev.11
+  awesome_notifications_fcm: ^1.0.0-dev.11
   firebase_core: ^5.2.0
 ```
 

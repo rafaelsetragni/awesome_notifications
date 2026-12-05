@@ -54,8 +54,8 @@ elsewhere.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.10
-  awesome_notifications_foreground_service: ^1.0.0-dev.10
+  awesome_notifications: ^1.0.0-dev.11
+  awesome_notifications_foreground_service: ^1.0.0-dev.11
 ```
 
 Initialize the core as usual, with a channel for your service, and ask for the notification

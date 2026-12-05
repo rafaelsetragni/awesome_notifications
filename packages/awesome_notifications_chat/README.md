@@ -100,9 +100,9 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.10       # the core
-  awesome_notifications_chat: ^1.0.0-dev.10  # this package (same version line as the core)
-  awesome_notifications_fcm: ^1.0.0-dev.10   # only to receive messages by push
+  awesome_notifications: ^1.0.0-dev.11       # the core
+  awesome_notifications_chat: ^1.0.0-dev.11  # this package (same version line as the core)
+  awesome_notifications_fcm: ^1.0.0-dev.11   # only to receive messages by push
 ```
 
 2. Get the packages:

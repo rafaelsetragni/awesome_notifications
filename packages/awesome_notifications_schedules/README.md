@@ -43,8 +43,8 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.10
-  awesome_notifications_schedules: ^1.0.0-dev.10
+  awesome_notifications: ^1.0.0-dev.11
+  awesome_notifications_schedules: ^1.0.0-dev.11
 ```
 
 ## Usage

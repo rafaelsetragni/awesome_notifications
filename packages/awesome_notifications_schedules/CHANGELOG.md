@@ -1,3 +1,7 @@
+## 1.0.0-dev.11
+
+* README: shorter and clearer.
+
 ## 1.0.0-dev.10
 
 * Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.
