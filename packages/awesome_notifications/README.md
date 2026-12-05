@@ -177,7 +177,7 @@ left out.
 | [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | Live Activities, Live Updates | ✅ | ✅ | 🧪 | ✅ | 🧪 | 🧪 |
 | [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | Foreground services | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Push: Firebase Cloud Messaging | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push: Windows Push Notification Services | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push: Windows Push Notification Services | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push: UnifiedPush | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
 | [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | Push: OneSignal | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Push: Braze | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |

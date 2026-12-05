@@ -44,13 +44,17 @@ dependencies:
 WNS for unpackaged desktop apps identifies the app by an Azure app registration:
 
 1. In the [Azure portal](https://portal.azure.com), open **Microsoft Entra ID → App
-   registrations → New registration**. Any name; supported account types: *Accounts in this
-   organizational directory only*.
-2. Copy its **Application (client) ID** (a GUID): the app gives it to `initialize`.
-3. In **Certificates & secrets**, create a **client secret**. Only your server uses it (with
-   the client ID and your tenant ID) to get WNS access tokens. Never put it in the app.
+   registrations → New registration**. Any name; supported account types: the
+   **multitenant** option (*Accounts in any organizational directory*), which WNS requires.
+   No redirect URI. The registration is free.
+2. Copy its **Application (client) ID** (a GUID): the app gives it to `initialize`. Copy the
+   **Directory (tenant) ID** too, for your server.
+3. In **Certificates & secrets**, create a **client secret** and copy its **Value** (shown
+   only once). Only your server uses it (with the client ID and the tenant ID) to get WNS
+   access tokens. Never put it in the app.
 
-A packaged app (MSIX) also maps its Package Family Name to that Azure app, as described in
+An unpackaged app needs nothing else. A packaged app (MSIX) also maps its Package Family
+Name to that Azure app, by email to Microsoft, as described in
 [Microsoft's quickstart](https://learn.microsoft.com/windows/apps/windows-app-sdk/notifications/push-notifications/push-quickstart).
 
 ### 2. The Windows App Runtime
@@ -60,7 +64,9 @@ The build downloads the Windows App SDK 2.7 from nuget.org: nothing to add to yo
 unpackaged app needs the **Windows App Runtime 2** on the machine: Windows offers to install
 it the first time when it is missing. Ship its
 [installer](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) with your
-app's installer to spare your users that step.
+app's installer to spare your users that step. Machines that only got the runtime through
+Store apps may lack a part an unpackaged app needs (the
+`Microsoft.WinAppRuntime.DDLM` package); Windows offers the installer then too.
 
 <br>
 
@@ -190,9 +196,9 @@ two services to one device is shown twice.
 
 | Feature | Windows |
 |---|:-:|
-| Channel URI and its renewals | 🧪 |
-| Displayed push (awesome payload) | 🧪 |
-| Raw data, app running | 🧪 |
+| Channel URI and its renewals | ✅ |
+| Displayed push (awesome payload) | ✅ |
+| Raw data, app running | ✅ |
 | Push that starts the app | 🧪 packaged apps (MSIX) only |
 | Push while the app is closed | 🧪 packaged apps (MSIX) only |
 
