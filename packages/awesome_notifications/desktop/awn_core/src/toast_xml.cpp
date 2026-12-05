@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "awn/definitions.h"
+#include "awn/html_text.h"
 #include "awn/notification_builder.h"
 #include "awn/platform.h"
 
@@ -57,9 +58,11 @@ bool isBackground(ActionType type) {
 std::string ToastXml::render(const ValueMap& model, const ToastImages& images, bool silent) {
   ValueMap content = NotificationBuilder::content(model);
   int64_t id = NotificationBuilder::readId(content).value_or(0);
-  std::string title = getString(content, defs::NOTIFICATION_TITLE).value_or("");
-  std::string body = getString(content, defs::NOTIFICATION_BODY).value_or("");
-  std::string summary = getString(content, defs::NOTIFICATION_SUMMARY).value_or("");
+  // The texts are HTML; a toast has no inline formatting: plain text.
+  std::string title = HtmlText::plain(getString(content, defs::NOTIFICATION_TITLE).value_or(""));
+  std::string body = HtmlText::plain(getString(content, defs::NOTIFICATION_BODY).value_or(""));
+  std::string summary =
+      HtmlText::plain(getString(content, defs::NOTIFICATION_SUMMARY).value_or(""));
   bool rounded = getBool(content, defs::NOTIFICATION_ROUNDED_LARGE_ICON).value_or(false);
   ActionType contentAction =
       actionTypeFrom(getString(content, defs::NOTIFICATION_ACTION_TYPE).value_or(""));
@@ -96,7 +99,8 @@ std::string ToastXml::render(const ValueMap& model, const ToastImages& images, b
     std::string key = getString(button, defs::NOTIFICATION_BUTTON_KEY).value_or("");
     if (key.empty()) continue;
     if (!getBool(button, defs::NOTIFICATION_BUTTON_ENABLED).value_or(true)) continue;
-    std::string label = getString(button, defs::NOTIFICATION_BUTTON_LABEL).value_or(key);
+    std::string label =
+        HtmlText::plain(getString(button, defs::NOTIFICATION_BUTTON_LABEL).value_or(key));
     ActionType type = NotificationBuilder::buttonActionType(button);
     bool requiresText = getBool(button, defs::NOTIFICATION_REQUIRE_INPUT_TEXT).value_or(false) ||
                         type == ActionType::InputField;

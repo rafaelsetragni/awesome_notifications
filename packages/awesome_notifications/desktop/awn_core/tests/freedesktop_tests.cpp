@@ -1,4 +1,5 @@
 #include "awn/freedesktop.h"
+#include "awn/html_text.h"
 #include "awn/platform.h"
 #include "awn/value.h"
 #include "awn_test.h"
@@ -34,8 +35,18 @@ TEST(FreedesktopStripsMarkupWhereTheServerHasNone) {
   EXPECT_EQ(n.body, std::string("x\ny <z> w"));
 }
 
+TEST(HtmlTextPlainRemovesTagsAndReadsEntities) {
+  EXPECT_EQ(HtmlText::plain("It arrives in about <b>20 minutes</b>."),
+            std::string("It arrives in about 20 minutes."));
+  EXPECT_EQ(HtmlText::plain("<p>one</p>two<br/>three &amp; <font color='red'>4</font>"),
+            std::string("one\ntwo\nthree & 4"));
+  // A '<' that opens no tag is text.
+  EXPECT_EQ(HtmlText::plain("1 < 2 and 3 <4"), std::string("1 < 2 and 3 <4"));
+  EXPECT_EQ(HtmlText::plain(""), std::string());
+}
+
 TEST(FreedesktopMarkupEscapesUnknownTags) {
-  EXPECT_EQ(Freedesktop::basicMarkup("<span>1 < 2</span> <u>ok</u>"),
+  EXPECT_EQ(HtmlText::basicMarkup("<span>1 < 2</span> <u>ok</u>"),
             std::string("1 &lt; 2 <u>ok</u>"));
 }
 
