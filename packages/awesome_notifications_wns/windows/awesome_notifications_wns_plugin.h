@@ -8,9 +8,10 @@
 #include <deque>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
+
+#include "awesome_notifications/awn_platform_thread.h"
 
 namespace awesome_notifications_wns {
 
@@ -40,17 +41,11 @@ class AwesomeNotificationsWnsPlugin : public flutter::Plugin {
   void Deliver(std::string payload, bool launched);
 
   /// Runs `work` on the platform thread (any thread may call it).
-  void Post(std::function<void()> work);
-  std::optional<LRESULT> HandleWindowMessage(UINT message);
+  void Post(std::function<void()> work) { thread_.Post(std::move(work)); }
 
   flutter::PluginRegistrarWindows* registrar_;
   std::unique_ptr<flutter::MethodChannel<>> channel_;
-  int window_proc_id_ = -1;
-  UINT dispatch_message_;
-  HWND window_ = nullptr;
-
-  std::mutex mutex_;
-  std::deque<std::function<void()>> queue_;
+  awesome_notifications::PlatformThread thread_;
 
   bool bootstrapped_ = false;
   bool registered_ = false;

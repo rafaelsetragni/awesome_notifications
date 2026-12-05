@@ -7,16 +7,14 @@
 #include <flutter/event_channel.h>
 #include <flutter/plugin_registrar_windows.h>
 
-#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
-#include <mutex>
-#include <optional>
 #include <string>
 
 #include <winrt/Windows.UI.Notifications.h>
 
+#include "awesome_notifications/awn_platform_thread.h"
 #include "awn_live/live.h"
 
 namespace awesome_notifications_live_activities {
@@ -49,20 +47,9 @@ class AwesomeNotificationsLiveActivitiesPlugin : public flutter::Plugin {
   static void After(int64_t ms, std::function<void()> work);
 
  private:
-  /// Runs work on the platform thread: posts a private message to the app's
-  /// top-level window, drained by this plugin's window-proc delegate. Shared
-  /// with the toast event handlers (WinRT threads), which may outlive the
-  /// plugin.
-  struct Dispatch {
-    std::mutex mutex;
-    std::deque<std::function<void()>> queue;
-    HWND window = nullptr;
-    UINT message = 0;
-    /// Thread-safe; dropped after Detach.
-    void Post(std::function<void()> work);
-    void Drain();
-    void Detach();
-  };
+  /// Runs work on the platform thread. Shared with the toast event handlers
+  /// (WinRT threads), which may outlive the plugin.
+  using Dispatch = awesome_notifications::PlatformThread;
 
   /// Shows or updates the toast of an activity (LiveHost::present).
   void Present(const awn::BuiltNotification& built, std::function<void(bool)> done);
@@ -70,7 +57,6 @@ class AwesomeNotificationsLiveActivitiesPlugin : public flutter::Plugin {
   HWND RootWindow() const;
 
   flutter::PluginRegistrarWindows* registrar_;
-  int windowProcId_ = 0;
   std::shared_ptr<Dispatch> dispatch_;
 
   bool packaged_ = false;

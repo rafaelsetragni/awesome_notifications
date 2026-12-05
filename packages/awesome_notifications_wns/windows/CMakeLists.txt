@@ -113,6 +113,9 @@ target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 # dependencies here.
 target_include_directories(${PLUGIN_NAME} INTERFACE
   "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# The core's header-only helpers (the platform thread); nothing is linked.
+target_include_directories(${PLUGIN_NAME} PRIVATE
+  "$<TARGET_PROPERTY:awesome_notifications_plugin,INTERFACE_INCLUDE_DIRECTORIES>")
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter flutter_wrapper_plugin windowsapp shell32 ole32
   "${AWN_WNS_FOUNDATION}/lib/native/${AWN_WNS_ARCH}/Microsoft.WindowsAppRuntime.Bootstrap.lib")
 

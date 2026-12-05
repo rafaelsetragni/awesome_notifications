@@ -14,46 +14,6 @@
 
 namespace awesome_notifications_media {
 
-// MARK: - PlatformThread
-
-PlatformThread::PlatformThread()
-    : message_(::RegisterWindowMessageW(L"AwesomeNotificationsMediaDispatch")) {}
-
-void PlatformThread::Post(std::function<void()> work) {
-  HWND window;
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!window_) return;
-    queue_.push_back(std::move(work));
-    window = window_;
-  }
-  ::PostMessageW(window, message_, 0, 0);
-}
-
-void PlatformThread::SetWindow(HWND window) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  window_ = window;
-}
-
-std::optional<LRESULT> PlatformThread::Handle(UINT message) {
-  if (message != message_) return std::nullopt;
-  std::deque<std::function<void()>> work;
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    work.swap(queue_);
-  }
-  for (auto& item : work) item();
-  return 0;
-}
-
-void PlatformThread::Detach() {
-  std::lock_guard<std::mutex> lock(mutex_);
-  queue_.clear();
-  window_ = nullptr;
-}
-
-// MARK: - Plugin
-
 // static
 void AwesomeNotificationsMediaPlugin::RegisterWithRegistrar(
     flutter::PluginRegistrarWindows* registrar) {
@@ -64,15 +24,8 @@ AwesomeNotificationsMediaPlugin::AwesomeNotificationsMediaPlugin(
     flutter::PluginRegistrarWindows* registrar)
     : registrar_(registrar), thread_(std::make_shared<PlatformThread>()) {
   auto thread = thread_;
-  windowProcId_ = registrar_->RegisterTopLevelWindowProcDelegate(
-      [thread](HWND, UINT message, WPARAM, LPARAM) { return thread->Handle(message); });
-
   surface_ = std::make_shared<SmtcSurface>(
-      [this, thread]() {
-        HWND root = RootWindow();
-        thread->SetWindow(root);
-        return root;
-      },
+      [this]() { return RootWindow(); },
       [thread](std::function<void()> work) { thread->Post(std::move(work)); });
   controller_ = std::make_shared<awn_media::MediaController>(
       surface_,
@@ -124,7 +77,6 @@ AwesomeNotificationsMediaPlugin::AwesomeNotificationsMediaPlugin(
 }
 
 AwesomeNotificationsMediaPlugin::~AwesomeNotificationsMediaPlugin() {
-  registrar_->UnregisterTopLevelWindowProcDelegate(windowProcId_);
   thread_->Detach();
   controller_->setStreamSink(nullptr);
 }

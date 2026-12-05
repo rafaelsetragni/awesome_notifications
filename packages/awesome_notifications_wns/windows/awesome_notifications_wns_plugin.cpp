@@ -95,26 +95,14 @@ void AwesomeNotificationsWnsPlugin::RegisterWithRegistrar(
 
 AwesomeNotificationsWnsPlugin::AwesomeNotificationsWnsPlugin(
     flutter::PluginRegistrarWindows* registrar, std::unique_ptr<flutter::MethodChannel<>> channel)
-    : registrar_(registrar),
-      channel_(std::move(channel)),
-      dispatch_message_(::RegisterWindowMessageW(L"AwesomeNotificationsWnsDispatch")) {
-  if (auto view = registrar_->GetView()) {
-    window_ = ::GetAncestor(view->GetNativeWindow(), GA_ROOT);
-  }
-  window_proc_id_ = registrar_->RegisterTopLevelWindowProcDelegate(
-      [this](HWND, UINT message, WPARAM, LPARAM) { return HandleWindowMessage(message); });
+    : registrar_(registrar), channel_(std::move(channel)) {
   channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     HandleMethodCall(call, std::move(result));
   });
 }
 
 AwesomeNotificationsWnsPlugin::~AwesomeNotificationsWnsPlugin() {
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    window_ = nullptr;
-    queue_.clear();
-  }
-  if (window_proc_id_ >= 0) registrar_->UnregisterTopLevelWindowProcDelegate(window_proc_id_);
+  thread_.Detach();
   if (registered_) {
     try {
       PushNotificationManager::Default().Unregister();
@@ -122,28 +110,6 @@ AwesomeNotificationsWnsPlugin::~AwesomeNotificationsWnsPlugin() {
     }
   }
   if (bootstrapped_) MddBootstrapShutdown();
-}
-
-void AwesomeNotificationsWnsPlugin::Post(std::function<void()> work) {
-  HWND window;
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!window_) return;
-    queue_.push_back(std::move(work));
-    window = window_;
-  }
-  ::PostMessageW(window, dispatch_message_, 0, 0);
-}
-
-std::optional<LRESULT> AwesomeNotificationsWnsPlugin::HandleWindowMessage(UINT message) {
-  if (message != dispatch_message_) return std::nullopt;
-  std::deque<std::function<void()>> work;
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    work.swap(queue_);
-  }
-  for (auto& item : work) item();
-  return 0;
 }
 
 void AwesomeNotificationsWnsPlugin::Deliver(std::string payload, bool launched) {
