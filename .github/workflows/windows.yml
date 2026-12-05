@@ -51,6 +51,24 @@ jobs:
           cmake --build build/awn_chat_tests --config Debug
           ctest --test-dir build/awn_chat_tests -C Debug --output-on-failure
 
+      - name: Desktop media unit tests
+        run: |
+          cmake -S packages/awesome_notifications_media/desktop/media_core/tests -B build/media_core_tests
+          cmake --build build/media_core_tests --config Debug
+          ctest --test-dir build/media_core_tests -C Debug --output-on-failure
+
+      - name: Desktop calls unit tests
+        run: |
+          cmake -S packages/awesome_notifications_calls/desktop/calls_core/tests -B build/calls_core_tests
+          cmake --build build/calls_core_tests --config Debug
+          ctest --test-dir build/calls_core_tests -C Debug --output-on-failure
+
+      - name: Desktop live activities unit tests
+        run: |
+          cmake -S packages/awesome_notifications_live_activities/desktop/live_core/tests -B build/live_core_tests
+          cmake --build build/live_core_tests --config Debug
+          ctest --test-dir build/live_core_tests -C Debug --output-on-failure
+
       # Each example is built through a short drive letter mapped to the repo (subst): MSVC is limited
       # to 260-character paths, and the runner's checkout path plus the long
       # plugin names (.plugin_symlinks, build/plugins/<name>/<name>.dir) exceed it.
@@ -83,6 +101,36 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           subst Z: "$PWD"
           Set-Location Z:\packages\awesome_notifications_chat\example
+          flutter pub get
+          flutter build windows --debug
+
+      - name: Build media example (Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          subst V: "$PWD"
+          Set-Location V:\packages\awesome_notifications_media\example
+          flutter pub get
+          flutter build windows --debug
+
+      - name: Build calls example (Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          subst U: "$PWD"
+          Set-Location U:\packages\awesome_notifications_calls\example
+          flutter pub get
+          flutter build windows --debug
+
+      - name: Build live activities example (Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          subst T: "$PWD"
+          Set-Location T:\packages\awesome_notifications_live_activities\example
           flutter pub get
           flutter build windows --debug
 
