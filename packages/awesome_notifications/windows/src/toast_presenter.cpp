@@ -62,6 +62,20 @@ bool NotificationsOnInSettings(const std::wstring& aumid) {
 
 winrt::hstring TagOf(int64_t id) { return winrt::to_hstring(id); }
 
+/// The group of the plugin's own housekeeping toasts (never a notification).
+const wchar_t kInternalGroup[] = L"awn-internal";
+
+/// Windows creates this key the first time an app id shows a toast.
+bool KnownToNotificationPlatform(const std::wstring& aumid) {
+  HKEY key = nullptr;
+  std::wstring path =
+      L"Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications\\Backup\\" + aumid;
+  if (::RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_READ, &key) != ERROR_SUCCESS)
+    return false;
+  ::RegCloseKey(key);
+  return true;
+}
+
 }  // namespace
 
 ToastPresenter::ToastPresenter(AppIdentity identity, std::shared_ptr<WinDispatcher> dispatcher,
@@ -82,6 +96,28 @@ ToastNotifier ToastPresenter::Notifier() {
 }
 
 ToastNotificationHistory ToastPresenter::History() { return ToastNotificationManager::History(); }
+
+void ToastPresenter::RegisterWithNotificationPlatform() {
+  // Windows silently drops the scheduled toasts of an unpackaged app id that
+  // has never shown a toast: the first Show registers it. Do that once with a
+  // toast the user never sees (no popup, no sound, removed from the history
+  // at once), so a schedule works even when it is the app's first toast.
+  if (identity_.packaged || identity_.aumid.empty()) return;
+  if (KnownToNotificationPlatform(identity_.aumid)) return;
+  try {
+    XmlDocument document;
+    document.LoadXml(
+        L"<toast><visual><binding template=\"ToastGeneric\"><text></text></binding></visual>"
+        L"<audio silent=\"true\"/></toast>");
+    ToastNotification toast(document);
+    toast.Tag(L"register");
+    toast.Group(kInternalGroup);
+    toast.SuppressPopup(true);
+    Notifier().Show(toast);
+    History().Remove(L"register", kInternalGroup, identity_.aumid);
+  } catch (const winrt::hresult_error&) {
+  }
+}
 
 // MARK: - Present
 

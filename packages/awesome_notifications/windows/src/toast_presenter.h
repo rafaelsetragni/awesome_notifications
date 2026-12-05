@@ -48,6 +48,10 @@ class ToastPresenter : public awn::NotificationPresenter,
   /// Re-arms the "displayed" timers of toasts scheduled by a previous process.
   void ArmPendingTimers();
 
+  /// Once per unpackaged app id: an invisible first toast, without which
+  /// Windows drops the app's scheduled toasts. No-op when packaged or done.
+  void RegisterWithNotificationPlatform();
+
   // awn::NotificationPresenter
   void present(const awn::BuiltNotification& built, std::function<void(bool)> done) override;
   void removeDelivered(const std::vector<int64_t>& ids) override;

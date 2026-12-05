@@ -67,6 +67,7 @@ AwesomeNotificationsPlugin::AwesomeNotificationsPlugin(
   };
   callbacks.window = [this] { return RootWindow(); };
   presenter_ = std::make_shared<ToastPresenter>(identity_, dispatcher_, std::move(callbacks));
+  presenter_->RegisterWithNotificationPlatform();
 
   // The badge overlay needs the taskbar button, created after the plugins are
   // registered (and again when Explorer restarts): show the counter then.
