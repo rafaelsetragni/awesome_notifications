@@ -67,13 +67,13 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Sender name and text | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| Sender avatar | ✅ (Android 9+) | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
+| Sender name and text | ✅ | ✅ | ✅ | ✅ | 🧪 | 🧪 |
+| Sender avatar | ✅ (Android 9+) | ✅ | ✅ | ✅ | 🧪 | 🧪 |
 | System conversation | ✅ Conversations section (Android 11+) | ✅ communication notification | ✅ communication notification | ❌ | ❌ | ❌ |
-| History in one notification | ✅ (last 25 messages) | ❌ (one notification per message, grouped by conversation) | ❌ (grouped by conversation) | 🧪 (while the app runs) | 🧪 (while the app runs) | 🧪 (while the page is open) |
-| Group name | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| Group picture | ✅ (conversation shortcut icon) | ✅ | ✅ | 🧪 (with your own messages) | 🧪 (with your own messages) | 🧪 (with your own messages) |
-| Reply from the notification | ✅ | ✅ | ✅ | 🧪 | 🧪 (servers with inline reply, such as KDE Plasma) | ❌ |
+| History in one notification | ✅ (last 25 messages) | ❌ (one notification per message, grouped by conversation) | ❌ (grouped by conversation) | ✅ (while the app runs) | 🧪 (while the app runs) | 🧪 (while the page is open) |
+| Group name | ✅ | ✅ | ✅ | ✅ | 🧪 | 🧪 |
+| Group picture | ✅ (conversation shortcut icon) | ✅ | ✅ | ✅ (with your own messages) | 🧪 (with your own messages) | 🧪 (with your own messages) |
+| Reply from the notification | ✅ | ✅ | ✅ | ✅ | 🧪 (servers with inline reply, such as KDE Plasma) | ❌ |
 | Messages by push (`awesome_notifications_fcm`) | ✅ | ✅ (Notification Service Extension) | ✅ while the app runs; plain text when closed | ❌ | ❌ | 🧪 with a page of the app visible; plain text otherwise |
 | Bubbles | ⏳ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
