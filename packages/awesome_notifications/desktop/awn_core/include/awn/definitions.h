@@ -37,6 +37,7 @@ inline constexpr const char* NOTIFICATION_BUTTON_KEY_INPUT = "buttonKeyInput";
 
 // Permissions
 inline constexpr const char* NOTIFICATION_PERMISSIONS = "permissions";
+inline constexpr const char* NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED = "openSettingsWhenDenied";
 
 // Channel fields
 inline constexpr const char* NOTIFICATION_CHANNEL_SHOW_BADGE = "channelShowBadge";

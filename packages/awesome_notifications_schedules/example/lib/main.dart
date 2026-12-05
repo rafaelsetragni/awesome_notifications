@@ -217,6 +217,7 @@ class NotificationController {
   static Future<bool> requestPreciseAlarm() {
     return AwesomeNotifications().requestPermissionToSendNotifications(
       permissions: [NotificationPermission.PreciseAlarms],
+      openSettingsWhenDenied: true,
     );
   }
 

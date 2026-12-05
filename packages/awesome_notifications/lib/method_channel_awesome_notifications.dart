@@ -342,7 +342,8 @@ class MethodChannelAwesomeNotifications extends AwesomeNotificationsPlatform {
         NotificationPermission.Badge,
         NotificationPermission.Vibration,
         NotificationPermission.Light
-      ]}) async {
+      ],
+      bool openSettingsWhenDenied = false}) async {
     final List<String> permissionList = [];
     for (final permission in permissions) {
       String? permissionValue =
@@ -353,7 +354,8 @@ class MethodChannelAwesomeNotifications extends AwesomeNotificationsPlatform {
     final List<Object?>? missingPermissions = await methodChannel.invokeMethod(
         CHANNEL_METHOD_REQUEST_NOTIFICATIONS, {
       NOTIFICATION_CHANNEL_KEY: channelKey,
-      NOTIFICATION_PERMISSIONS: permissionList
+      NOTIFICATION_PERMISSIONS: permissionList,
+      NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED: openSettingsWhenDenied,
     });
 
     return missingPermissions?.isEmpty ?? false;

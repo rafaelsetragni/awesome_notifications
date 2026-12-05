@@ -238,11 +238,13 @@ class AwesomeNotifications implements IAwesomeNotifications {
         NotificationPermission.Badge,
         NotificationPermission.Vibration,
         NotificationPermission.Light
-      ]}) {
+      ],
+      bool openSettingsWhenDenied = false}) {
     return AwesomeNotificationsPlatform.instance
         .requestPermissionToSendNotifications(
       channelKey: channelKey,
       permissions: permissions,
+      openSettingsWhenDenied: openSettingsWhenDenied,
     );
   }
 

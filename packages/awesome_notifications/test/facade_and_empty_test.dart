@@ -79,8 +79,10 @@ class _RecordingPlatform extends AwesomeNotificationsEmpty {
   @override
   Future<bool> requestPermissionToSendNotifications(
           {String? channelKey,
-          List<NotificationPermission> permissions = const []}) async =>
-      _rec('requestPermissionToSendNotifications', true);
+          List<NotificationPermission> permissions = const [],
+          bool openSettingsWhenDenied = false}) async =>
+      _rec('requestPermissionToSendNotifications', true,
+          openSettingsWhenDenied);
 
   @override
   Future<List<NotificationPermission>> checkPermissionList(

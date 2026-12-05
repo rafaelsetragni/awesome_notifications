@@ -106,11 +106,12 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
         }
     }
 
+    /// 0.12.1 `areNotificationsGloballyAllowed`: an extension always is.
     public func isNotificationAllowed(_ completion: @escaping (Bool) -> Void) {
+        if PermissionManager.isRunningOnExtension { return completion(true) }
         center.getNotificationSettings { settings in
             CriticalAlertUtils.updateCache(from: settings)
-            let allowed = settings.authorizationStatus == .authorized
-                || settings.authorizationStatus == .provisional
+            let allowed = PermissionManager.isAuthorized(settings.authorizationStatus)
             DispatchQueue.main.async { completion(allowed) }
         }
     }

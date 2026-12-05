@@ -379,13 +379,14 @@ bool ToastPresenter::isAllowed() {
 }
 
 void ToastPresenter::requestPermission(std::function<void(bool)> done) {
-  // Windows never prompts: when notifications are off, open the settings page
-  // so the user can turn them on, and report the current (still missing) state.
-  bool allowed = isAllowed();
-  if (!allowed)
-    ::ShellExecuteW(nullptr, L"open", L"ms-settings:notifications", nullptr, nullptr,
-                    SW_SHOWNORMAL);
-  done(allowed);
+  // Windows never prompts; the router opens the settings when asked to.
+  done(isAllowed());
+}
+
+bool ToastPresenter::openSettings() {
+  auto opened = ::ShellExecuteW(nullptr, L"open", L"ms-settings:notifications", nullptr,
+                                nullptr, SW_SHOWNORMAL);
+  return reinterpret_cast<INT_PTR>(opened) > 32;
 }
 
 std::string ToastPresenter::localTimeZone() {

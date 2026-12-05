@@ -427,8 +427,12 @@ class PluginBridgeTest {
         Mockito.verify(result).success(emptyList<String>())
     }
 
-    @Test fun requestNotificationsWithoutArgumentsAnswersAnEmptyList() {
-        Mockito.verify(call("requestNotifications")).success(emptyList<String>())
+    @Test fun requestNotificationsRequiresAPermissionList() {
+        // 0.12.1: the arguments and a non-empty list are required.
+        Mockito.verify(call("requestNotifications"))
+            .error("MISSING_ARGUMENTS", "Arguments are missing", "arguments.required")
+        Mockito.verify(call("requestNotifications", mapOf(Definitions.NOTIFICATION_PERMISSIONS to emptyList<String>())))
+            .error("INVALID_ARGUMENTS", "Permission list is required", "arguments.required.permissionList")
     }
 
     @Test fun requestNotificationsForAnUnknownChannelFails() {

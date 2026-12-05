@@ -40,8 +40,7 @@ class AWN_API NotificationPresenter {
   virtual std::vector<int64_t> pendingIds() = 0;
 
   virtual bool isAllowed() = 0;
-  /// Desktop systems don't prompt: an implementation may open the OS settings
-  /// page and report the state after it.
+  /// Desktop systems don't prompt: reports whether notifications are allowed.
   virtual void requestPermission(std::function<void(bool)> done) = 0;
 
   /// IANA identifier of the local time zone (e.g. "America/Sao_Paulo").

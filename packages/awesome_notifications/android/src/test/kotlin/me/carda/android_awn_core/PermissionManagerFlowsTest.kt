@@ -74,10 +74,23 @@ class PermissionManagerFlowsTest {
     private fun opened(): Intent? =
         shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
 
-    private fun request(channelKey: String?, vararg permissions: String, from: Activity? = activity): Array<List<String>?> {
+    private fun request(
+        channelKey: String?, vararg permissions: String, from: Activity? = activity, openSettings: Boolean = true
+    ): Array<List<String>?> {
         val answer = arrayOfNulls<List<String>>(1)
-        PermissionManager.requestUserPermissions(from, context, channelKey, permissions.toList()) { answer[0] = it }
+        PermissionManager.requestUserPermissions(
+            from, context, channelKey, permissions.toList(), openSettings) { answer[0] = it }
         return answer
+    }
+
+    @Test fun withoutOpenSettingsWhenDeniedNoPageOpens() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        shadowOf(context.packageManager).setShouldShowRequestPermissionRationale(
+            Manifest.permission.SCHEDULE_EXACT_ALARM, true)
+        settingsPage(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package")
+        val answer = request(null, "PreciseAlarms", openSettings = false)
+        assertNull(opened())
+        assertEquals(listOf("PreciseAlarms"), answer[0])
     }
 
     @Test fun nothingRequestedAnswersRightAway() {
@@ -253,10 +266,25 @@ class PermissionManagerAndroid7Test {
             mapOf(*extra)
     )
 
-    private fun request(channelKey: String?, vararg permissions: String): Array<List<String>?> {
+    private fun request(
+        channelKey: String?, vararg permissions: String, openSettings: Boolean = true
+    ): Array<List<String>?> {
         val answer = arrayOfNulls<List<String>>(1)
-        PermissionManager.requestUserPermissions(null, context, channelKey, permissions.toList()) { answer[0] = it }
+        PermissionManager.requestUserPermissions(
+            null, context, channelKey, permissions.toList(), openSettings) { answer[0] = it }
         return answer
+    }
+
+    @Test fun whatIsNotAllowedLeavesTheChannelAsItWas() {
+        // 0.12.1: only what is allowed turns the channel on; nothing turns it off.
+        channel("on", Definitions.NOTIFICATION_PLAY_SOUND to true, Definitions.NOTIFICATION_ENABLE_LIGHTS to true)
+        shadowOf(context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .setNotificationsEnabled(false)
+        val answer = request("on", "Sound", "Light", openSettings = false)
+        val kept = ChannelManager.getChannel("on")!!
+        assertEquals(true, kept[Definitions.NOTIFICATION_PLAY_SOUND])
+        assertEquals(true, kept[Definitions.NOTIFICATION_ENABLE_LIGHTS])
+        assertEquals(listOf("Sound", "Light"), answer[0])
     }
 
     @Test fun theChannelModelFollowsWhatTheDeviceAllows() {

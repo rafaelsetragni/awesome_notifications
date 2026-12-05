@@ -141,6 +141,12 @@ void main() {
   test('permission queries parse the native lists', () async {
     expect(await mc.isNotificationAllowed(), isTrue);
     expect(await mc.requestPermissionToSendNotifications(), isTrue);
+    final request = calls.lastWhere(
+        (call) => call.method == CHANNEL_METHOD_REQUEST_NOTIFICATIONS);
+    expect(request.arguments[NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED], isFalse);
+    await mc.requestPermissionToSendNotifications(openSettingsWhenDenied: true);
+    expect(
+        calls.last.arguments[NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED], isTrue);
     final checked = await mc.checkPermissionList();
     expect(checked, contains(NotificationPermission.Alert));
     expect(checked, contains(NotificationPermission.Sound));

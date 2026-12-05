@@ -148,13 +148,7 @@ class AwesomeNotificationsPlugin :
 
             "isNotificationAllowed" -> result.success(core.isNotificationAllowed())
 
-            "requestNotifications" -> {
-                val args = call.arguments as? Map<String, Any?>
-                val requested =
-                    (args?.get(Definitions.NOTIFICATION_PERMISSIONS) as? List<String>) ?: emptyList()
-                requestNotifications(
-                    args?.get(Definitions.NOTIFICATION_CHANNEL_KEY) as? String, requested, result)
-            }
+            "requestNotifications" -> requestNotifications(call.arguments, result)
 
             "getPermissionStatuses" -> getPermissionStatuses(call.arguments, result)
 
@@ -339,9 +333,26 @@ class AwesomeNotificationsPlugin :
     // (empty list = everything granted). 0.12 `requestUserPermissions`: the
     // system dialog while Android lets it show, else the settings page; the
     // answer comes when the dialog answers or the app is back in front.
-    private fun requestNotifications(channelKey: String?, requested: List<String>, result: Result) {
+    private fun requestNotifications(arguments: Any?, result: Result) {
         try {
-            PermissionManager.requestUserPermissions(activity, appContext, channelKey, requested) { missing ->
+            // 0.12.1: the arguments map and a non-empty permission list are required.
+            val args = arguments as? Map<String, Any?>
+                ?: throw AwesomeNotificationsException(
+                    Definitions.CODE_MISSING_ARGUMENTS,
+                    "Arguments are missing",
+                    Definitions.DETAILED_REQUIRED_ARGUMENTS)
+            val requested = args[Definitions.NOTIFICATION_PERMISSIONS] as? List<String>
+            if (requested.isNullOrEmpty())
+                throw AwesomeNotificationsException(
+                    Definitions.CODE_INVALID_ARGUMENTS,
+                    "Permission list is required",
+                    Definitions.DETAILED_REQUIRED_ARGUMENTS + ".permissionList")
+            PermissionManager.requestUserPermissions(
+                activity, appContext,
+                args[Definitions.NOTIFICATION_CHANNEL_KEY] as? String,
+                requested,
+                args[Definitions.NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED] as? Boolean ?: false
+            ) { missing ->
                 mainHandler.post { result.success(missing) }
             }
         } catch (e: AwesomeNotificationsException) {
