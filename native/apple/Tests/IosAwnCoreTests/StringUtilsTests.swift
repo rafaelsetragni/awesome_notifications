@@ -5,6 +5,11 @@ final class StringUtilsTests: XCTestCase {
 
     private let stringUtils = StringUtils.shared
 
+    func testWithoutHtmlTagsKeepsOnlyTheText() {
+        XCTAssertEqual(stringUtils.withoutHtmlTags("<b>Bold</b> and <br/>plain"), "Bold and plain")
+        XCTAssertEqual(stringUtils.withoutHtmlTags("no tags"), "no tags")
+    }
+
     func testNilIsEmpty() {
         XCTAssertTrue(stringUtils.isNullOrEmpty(nil))
     }

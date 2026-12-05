@@ -50,6 +50,29 @@ final class NotificationBuilderTests: XCTestCase {
         XCTAssertNotNil(built.content.userInfo[Definitions.NOTIFICATION_JSON])
     }
 
+    func testDisplayedTextHasNoHtmlTagsButTheAppKeepsThem() {
+        let model: [String: Any] = [
+            Definitions.NOTIFICATION_CONTENT: [
+                Definitions.NOTIFICATION_ID: 8,
+                Definitions.NOTIFICATION_CHANNEL_KEY: "basic",
+                Definitions.NOTIFICATION_TITLE: "<b>Hello</b> world",
+                Definitions.NOTIFICATION_BODY: "<i>Body</i> with <a href=\"x\">link</a>",
+                Definitions.NOTIFICATION_SUMMARY: "<small>Summary</small>"
+            ]
+        ]
+        guard let built = builder.createNotificationContent(fromModel: model) else {
+            return XCTFail("builder returned nil for a valid model")
+        }
+
+        XCTAssertEqual(built.content.title, "Hello world")
+        XCTAssertEqual(built.content.body, "Body with link")
+        XCTAssertEqual(built.content.subtitle, "Summary")
+
+        let json = built.content.userInfo[Definitions.NOTIFICATION_JSON] as? String ?? ""
+        XCTAssertTrue(json.contains("<b>Hello<\\/b> world") || json.contains("<b>Hello</b> world"))
+        XCTAssertTrue(json.contains("<small>Summary"))
+    }
+
     func testCreateNotificationContentWithoutIdReturnsNil() {
         let model: [String: Any] = [
             Definitions.NOTIFICATION_CONTENT: [

@@ -213,9 +213,11 @@ open class NotificationBuilder {
 
         let unContent = UNMutableNotificationContent()
         let title = mapUtils.getString(content[Definitions.NOTIFICATION_TITLE])
-        if !stringUtils.isNullOrEmpty(title) { unContent.title = title! }
+        if !stringUtils.isNullOrEmpty(title) { unContent.title = stringUtils.withoutHtmlTags(title!) }
         let body = mapUtils.getString(content[Definitions.NOTIFICATION_BODY])
-        if !stringUtils.isNullOrEmpty(body) { unContent.body = body! }
+        if !stringUtils.isNullOrEmpty(body) { unContent.body = stringUtils.withoutHtmlTags(body!) }
+        let summary = mapUtils.getString(content[Definitions.NOTIFICATION_SUMMARY])
+        if !stringUtils.isNullOrEmpty(summary) { unContent.subtitle = stringUtils.withoutHtmlTags(summary!) }
         unContent.categoryIdentifier = categoryIdentifier(forModel: model)
         if let thread = threadIdentifier(forContent: content) {
             unContent.threadIdentifier = thread

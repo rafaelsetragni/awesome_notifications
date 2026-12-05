@@ -12,6 +12,7 @@ public enum Definitions {
     public static let NOTIFICATION_ID = "id"
     public static let NOTIFICATION_TITLE = "title"
     public static let NOTIFICATION_BODY = "body"
+    public static let NOTIFICATION_SUMMARY = "summary"
     public static let NOTIFICATION_PAYLOAD = "payload"
     public static let NOTIFICATION_AUTO_DISMISSIBLE = "autoDismissible"
     public static let NOTIFICATION_LAYOUT = "notificationLayout"
