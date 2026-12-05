@@ -62,8 +62,10 @@ void main() {
       test('$target ($platform) declares the APIs it uses, and ships it', () {
         final root = '../$package/$platform/$package';
         final sources = Directory('$root/Sources/$target');
-        final manifest =
-            File('${sources.path}/PrivacyInfo.xcprivacy').readAsStringSync();
+        // A Windows checkout (core.autocrlf) writes the manifest with CRLF.
+        final manifest = File('${sources.path}/PrivacyInfo.xcprivacy')
+            .readAsStringSync()
+            .replaceAll('\r\n', '\n');
         final used = code(sources);
         for (final MapEntry(key: category, value: api) in apis.entries) {
           expect(manifest.contains(category), api.hasMatch(used),

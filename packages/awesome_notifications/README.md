@@ -168,16 +168,16 @@ left out.
 
 | Package | Adds | Android | iOS | macOS | Windows | Linux | Web |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| `awesome_notifications` | The core (this package) | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | Scheduled notifications | ✅ | ✅ | ✅ | 🧪 | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | Translated notifications | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | Conversations with people | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | The system's media controls | ✅ | ✅ | ✅ | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | Incoming calls | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | Live Activities, Live Updates | ✅ | ✅ | 🧪 | 🧪 | 🧪 | 🧪 |
+| `awesome_notifications` | The core (this package) | ✅ | ✅ | ✅ | ✅ | 🧪 | 🧪 |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | Scheduled notifications | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | Translated notifications | ✅ | ✅ | ✅ | ✅ | 🧪 | 🧪 |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | Conversations with people | ✅ | ✅ | ✅ | ✅ | 🧪 | 🧪 |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | The system's media controls | ✅ | ✅ | ✅ | ✅ | 🧪 | 🧪 |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | Incoming calls | ✅ | ✅ | 🧪 | ✅ | 🧪 | 🧪 |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | Live Activities, Live Updates | ✅ | ✅ | 🧪 | ✅ | 🧪 | 🧪 |
 | [`awesome_notifications_foreground_service`](https://pub.dev/packages/awesome_notifications_foreground_service) | Foreground services | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Push: Firebase Cloud Messaging | ✅ | ✅ | ✅ | ❌ | ❌ | 🧪 |
-| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push: Windows Push Notification Services | ❌ | ❌ | ❌ | 🧪 | ❌ | ❌ |
+| [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push: Windows Push Notification Services | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push: UnifiedPush | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
 | [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | Push: OneSignal | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Push: Braze | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
@@ -871,8 +871,13 @@ a group only when it is created.
 # 🔴 App Badge
 
 The app badge counter works on every platform, as on iOS: Android, macOS and the Web show it
-on the app icon (where the launcher or browser supports it); Windows and Linux keep the
-counter, but don't show it yet.
+on the app icon (where the launcher or browser supports it); Linux keeps the counter, but
+doesn't show it yet.
+
+On Windows, a packaged (MSIX) app shows the system badge on its tile and taskbar button. An
+unpackaged app (a plain `.exe`, Flutter's default) shows the number as an overlay on its
+taskbar button, as Chromium and Electron apps do: it is visible while the app's window exists
+(minimized included) and comes back when the app opens again.
 
 * `getGlobalBadgeCounter` / `setGlobalBadgeCounter(amount)`: read or set the counter.
 * `incrementGlobalBadgeCounter` / `decrementGlobalBadgeCounter`: change it by one.

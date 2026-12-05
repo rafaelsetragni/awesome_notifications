@@ -68,7 +68,7 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | System call UI | ✅ CallStyle | ✅ CallKit | ❌ | ❌ | ❌ | ❌ |
-| Incoming call notification | ✅ | ✅ (`systemCallUI: false`) | ✅ | 🧪 `incomingCall` toast | ✅ | ✅ (no buttons, see [Web](#-windows--linux-and--web)) |
+| Incoming call notification | ✅ | ✅ (`systemCallUI: false`) | ✅ | ✅ `incomingCall` toast | ✅ | ✅ (no buttons, see [Web](#-windows--linux-and--web)) |
 | Rings over the lock screen | ✅ full-screen intent | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Ongoing call with timer | ✅ | ✅ | ❌ (Hang up only) | ❌ (Hang up only) | ❌ (Hang up only) | ❌ |
 | Mute / hold from the system | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |

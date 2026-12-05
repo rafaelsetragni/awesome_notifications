@@ -61,12 +61,6 @@ class AWN_API Freedesktop {
   /// Urgency of a channel importance: None/Min/Low → low, Default/High →
   /// normal, Max → critical.
   static int urgencyOf(const std::string& importance);
-  /// Removes every tag and decodes the basic entities (servers without
-  /// "body-markup").
-  static std::string plainText(const std::string& html);
-  /// Keeps <b>, <i> and <u> (the markup every "body-markup" server knows),
-  /// escaping everything else.
-  static std::string basicMarkup(const std::string& html);
   /// "/a b/c.png" -> "file:///a%20b/c.png"
   static std::string fileUri(const std::string& path);
 };

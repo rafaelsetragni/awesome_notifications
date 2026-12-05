@@ -10,6 +10,7 @@
 
 #include "awn/definitions.h"
 #include "awn/exception.h"
+#include "awn/html_text.h"
 #include "awn/json.h"
 #include "awn/toast_xml.h"
 
@@ -304,12 +305,13 @@ ValueMap liveNotification(const ValueMap& model, const LiveModel& live, Surface 
     if (bar) textual.shortText.clear();
     std::string body = liveBody(content, textual, false, clock);
     content[defs::NOTIFICATION_BODY] = body;
-    ValueMap data{{keys::BIND_TITLE, text(content, defs::NOTIFICATION_TITLE)},
-                  {keys::BIND_BODY, body},
+    // Bound texts skip the core's toast renderer: plain text here (HTML in).
+    ValueMap data{{keys::BIND_TITLE, awn::HtmlText::plain(text(content, defs::NOTIFICATION_TITLE))},
+                  {keys::BIND_BODY, awn::HtmlText::plain(body)},
                   {keys::BIND_PROGRESS_TITLE, ""},
                   {keys::BIND_PROGRESS_VALUE, value ? number(*value / 100.0) : "indeterminate"},
                   {keys::BIND_PROGRESS_VALUE_STRING, value ? percent(*value) : std::string()},
-                  {keys::BIND_PROGRESS_STATUS, bar ? live.shortText : std::string()}};
+                  {keys::BIND_PROGRESS_STATUS, bar ? awn::HtmlText::plain(live.shortText) : std::string()}};
     presentation = ValueMap{{hints::SILENT, !post.alerts},
                             {keys::HINT_TOAST_DATA, std::move(data)},
                             {keys::HINT_TOAST_SEQUENCE, static_cast<int64_t>(post.sequence)},

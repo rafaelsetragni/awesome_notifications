@@ -36,7 +36,8 @@ inline constexpr const char* CALL_ID = "callId";
 inline constexpr const char* CALLER = "caller";
 inline constexpr const char* HANDLE = "handle";
 inline constexpr const char* VIDEO = "video";
-inline constexpr const char* GROUP_NAME = "groupName";
+// Not GROUP_NAME: the Windows SDK (nb30.h, via windows.h) defines it as a macro.
+inline constexpr const char* CALL_GROUP_NAME = "groupName";
 inline constexpr const char* STATE = "state";
 inline constexpr const char* STARTED_AT = "startedAt";
 inline constexpr const char* RING_TIMEOUT = "ringTimeout";

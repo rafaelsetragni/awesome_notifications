@@ -70,9 +70,9 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| System media controls | ✅ media notification + Quick Settings | ✅ Now Playing | ✅ Now Playing | 🧪 media overlay | 🧪 MPRIS | 🧪 Media Session |
-| Cover art | ✅ | ✅ | ✅ | 🧪 | ✅ | ✅ (http/asset only) |
-| Progress bar / seek | ✅ (Android 10+) | ✅ | ✅ | 🧪 | ✅ | ✅ |
+| System media controls | ✅ media notification + Quick Settings | ✅ Now Playing | ✅ Now Playing | ✅ media overlay | 🧪 MPRIS | 🧪 Media Session |
+| Cover art | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (http/asset only) |
+| Progress bar / seek | ✅ (Android 10+) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Custom buttons (`actionButtons`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Lock screen | ✅ | ✅ | ❌ | 🧪 | ❌ | ❌ |
 | Commands with the app killed | ✅ | ❌ (see [background](#-running-in-the-background)) | ❌ | ❌ | ❌ | ❌ |
@@ -181,7 +181,10 @@ both `macos/Runner/DebugProfile.entitlements` and `macos/Runner/Release.entitlem
 Nothing to configure.
 
 - **Windows:** the controls belong to the app's window; `https` covers are downloaded
-  to a temporary file first.
+  to a temporary file first. Windows 10 shows the media overlay only for a few seconds,
+  above the volume indicator, when a volume or media key is pressed; Windows 11 also
+  shows it in Quick Settings (Win+A). Media keys and headset buttons send their commands
+  even with the overlay hidden.
 - **Linux:** the app becomes an MPRIS player on the session bus; GNOME, KDE and media
   keys pick it up.
 - **Web:** browsers show the media session only while a media element of the page is

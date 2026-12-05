@@ -44,7 +44,16 @@ class AwesomeBitmapUtils {
   /// Strips the scheme prefix from a media path.
   String cleanMediaPath(String mediaPath) {
     if (RegExp(r'^file:\/\/').hasMatch(mediaPath)) {
-      return mediaPath.replaceAll(RegExp(r'file:\/'), '');
+      // As the native side reads it: file:///tmp/a.png -> /tmp/a.png,
+      // file://C:\Temp\a.png and file:///C:/Temp/a.png -> C:..., %XX decoded.
+      var path = mediaPath.substring('file://'.length);
+      try {
+        path = Uri.decodeFull(path);
+      } on ArgumentError {
+        // A bare '%' that is not an escape: keep the path as written.
+      }
+      if (RegExp(r'^\/[A-Za-z]:').hasMatch(path)) path = path.substring(1);
+      return path;
     }
     if (RegExp(r'^asset:\/\/').hasMatch(mediaPath)) {
       return mediaPath.replaceAll(RegExp(r'asset:\/\/'), '');

@@ -73,34 +73,6 @@ NotificationData DataOf(const awn_live::ToastPost& post) {
 
 }  // namespace
 
-// MARK: - Dispatch
-
-void AwesomeNotificationsLiveActivitiesPlugin::Dispatch::Post(std::function<void()> work) {
-  HWND target;
-  {
-    std::lock_guard<std::mutex> lock(mutex);
-    if (!window) return;
-    queue.push_back(std::move(work));
-    target = window;
-  }
-  ::PostMessageW(target, message, 0, 0);
-}
-
-void AwesomeNotificationsLiveActivitiesPlugin::Dispatch::Drain() {
-  std::deque<std::function<void()>> due;
-  {
-    std::lock_guard<std::mutex> lock(mutex);
-    due.swap(queue);
-  }
-  for (auto& work : due) work();
-}
-
-void AwesomeNotificationsLiveActivitiesPlugin::Dispatch::Detach() {
-  std::lock_guard<std::mutex> lock(mutex);
-  window = nullptr;
-  queue.clear();
-}
-
 // MARK: - Plugin
 
 // static
@@ -132,16 +104,6 @@ AwesomeNotificationsLiveActivitiesPlugin::AwesomeNotificationsLiveActivitiesPlug
   UINT32 length = 0;
   packaged_ = ::GetCurrentPackageFullName(&length, nullptr) != APPMODEL_ERROR_NO_PACKAGE;
   if (!packaged_) aumid_ = awn_live::unpackagedAumid(ExecutablePath());
-
-  dispatch_->window = RootWindow();
-  dispatch_->message = ::RegisterWindowMessageW(L"AwesomeNotificationsLiveActivitiesDispatch");
-  std::shared_ptr<Dispatch> dispatch = dispatch_;
-  windowProcId_ = registrar_->RegisterTopLevelWindowProcDelegate(
-      [dispatch](HWND, UINT message, WPARAM, LPARAM) -> std::optional<LRESULT> {
-        if (message != dispatch->message) return std::nullopt;
-        dispatch->Drain();
-        return 0;
-      });
 
   auto& core = awn::AwesomeNotifications::shared();
   awn_live::LiveHost host =
@@ -183,7 +145,6 @@ AwesomeNotificationsLiveActivitiesPlugin::AwesomeNotificationsLiveActivitiesPlug
 
 AwesomeNotificationsLiveActivitiesPlugin::~AwesomeNotificationsLiveActivitiesPlugin() {
   controller_->setStreamSink(nullptr);
-  registrar_->UnregisterTopLevelWindowProcDelegate(windowProcId_);
   dispatch_->Detach();
   for (const auto& [id, work] : Timers()) ::KillTimer(nullptr, id);
   Timers().clear();

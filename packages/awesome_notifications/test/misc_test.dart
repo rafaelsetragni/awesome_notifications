@@ -48,6 +48,13 @@ void main() {
       expect(AwesomeHtmlUtils.removeAllHtmlTags('<b>hi</b> <i>there</i>'),
           'hi there');
       expect(AwesomeHtmlUtils.removeAllHtmlTags(null), isNull);
+      // As the native side shows it: line breaks, then the entities.
+      expect(
+          AwesomeHtmlUtils.removeAllHtmlTags(
+              'Um <b>push</b>.<br>Linha &amp; entidade<BR/>&lt;b&gt; <p>x</p>y'),
+          'Um push.\nLinha & entidade\n<b> x\ny');
+      expect(AwesomeHtmlUtils.removeAllHtmlTags('1 < 2 &amp;lt; 3'),
+          '1 < 2 &lt; 3');
     });
   });
 
@@ -91,6 +98,19 @@ void main() {
       expect(bitmaps.cleanMediaPath('asset://a/b.png'), 'a/b.png');
       expect(bitmaps.cleanMediaPath('resource://drawable/ic'), 'drawable/ic');
       expect(bitmaps.cleanMediaPath('no-scheme'), 'no-scheme');
+    });
+
+    test('cleanMediaPath reads a file:// path as the native side does', () {
+      expect(bitmaps.cleanMediaPath('file:///tmp/a.png'), '/tmp/a.png');
+      // Windows: a drive path, with or without the URI's leading slash.
+      expect(bitmaps.cleanMediaPath(r'file://C:\Temp\a.png'), r'C:\Temp\a.png');
+      expect(bitmaps.cleanMediaPath('file:///C:/Temp/a.png'), 'C:/Temp/a.png');
+      expect(
+          bitmaps.cleanMediaPath('file:///C:/My%20Pics/a.png'), 'C:/My Pics/a.png');
+      // A '%' that is no escape stays as written.
+      expect(bitmaps.cleanMediaPath('file:///tmp/100%.png'), '/tmp/100%.png');
+      // Only the scheme prefix goes.
+      expect(bitmaps.cleanMediaPath('file:///a/file:/b.png'), '/a/file:/b.png');
     });
 
     test('getFromMediaPath returns a provider per scheme', () {

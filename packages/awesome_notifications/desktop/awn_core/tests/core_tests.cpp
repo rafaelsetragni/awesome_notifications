@@ -90,9 +90,9 @@ TEST(LaunchArgsRejectForeignArguments) {
 
 static ValueMap toastModel() {
   return ValueMap{
-      {"content", ValueMap{{"id", 5}, {"title", "Hi <you>"}, {"body", "A & B"}}},
+      {"content", ValueMap{{"id", 5}, {"title", "Hi &lt;you&gt;"}, {"body", "A & B"}, {"summary", "<i>via</i> app"}}},
       {"actionButtons",
-       ValueList{ValueMap{{"key", "REPLY"}, {"label", "Reply"}, {"requireInputText", true}},
+       ValueList{ValueMap{{"key", "REPLY"}, {"label", "<b>Reply</b>"}, {"requireInputText", true}},
                  ValueMap{{"key", "OFF"}, {"label", "Off"}, {"enabled", false}},
                  ValueMap{{"key", "DEL"},
                           {"label", "Delete"},
@@ -103,7 +103,10 @@ static ValueMap toastModel() {
 TEST(ToastXmlRendersTextImagesAndButtons) {
   auto xml = ToastXml::render(toastModel(), {"C:\\img\\icon.png", "C:\\my pics\\big.png"}, false);
   EXPECT_CONTAINS(xml, "<toast useButtonStyle=\"true\" launch=\"awn&amp;id=5\">");
+  // The texts are HTML: the tags go, the entities are read, then escaped.
   EXPECT_CONTAINS(xml, "<text>Hi &lt;you&gt;</text><text>A &amp; B</text>");
+  EXPECT_CONTAINS(xml, "<text placement=\"attribution\">via app</text>");
+  EXPECT_CONTAINS(xml, "<action content=\"Reply\"");
   EXPECT_CONTAINS(xml, "placement=\"appLogoOverride\" src=\"file:///C:/img/icon.png\"");
   EXPECT_CONTAINS(xml, "<image src=\"file:///C:/my%20pics/big.png\"/>");
   EXPECT_CONTAINS(xml, "<input id=\"REPLY\" type=\"text\" placeHolderContent=\"Reply\"/>");
@@ -120,6 +123,11 @@ TEST(ToastXmlSilentAndPlain) {
   EXPECT_EQ(xml, std::string("<toast launch=\"awn&amp;id=1\"><visual><binding "
                              "template=\"ToastGeneric\"><text>T</text></binding></visual>"
                              "<audio silent=\"true\"/></toast>"));
+}
+
+TEST(ToastXmlEscapesEveryXmlCharacter) {
+  EXPECT_EQ(ToastXml::escape("<a href=\"x\">it's & more</a>"),
+            std::string("&lt;a href=&quot;x&quot;&gt;it&apos;s &amp; more&lt;/a&gt;"));
 }
 
 TEST(ToastXmlCapsButtonsAtFive) {

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <optional>
 #include <thread>
 
 #include <winrt/Windows.Data.Xml.Dom.h>
@@ -37,7 +38,43 @@ std::optional<int64_t> IdFromTag(const winrt::hstring& tag) {
   return awn::Value(winrt::to_string(tag)).asInt();
 }
 
+/// A DWORD under HKEY_CURRENT_USER, if present.
+std::optional<DWORD> UserDword(const std::wstring& subKey, const wchar_t* name) {
+  DWORD value = 0;
+  DWORD size = sizeof(value);
+  if (::RegGetValueW(HKEY_CURRENT_USER, subKey.c_str(), name, RRF_RT_REG_DWORD, nullptr, &value,
+                     &size) != ERROR_SUCCESS)
+    return std::nullopt;
+  return value;
+}
+
+/// What Settings > Notifications records: the global switch and the app's own.
+/// Both default to on; Windows writes 0 only when the user turns one off.
+bool NotificationsOnInSettings(const std::wstring& aumid) {
+  if (UserDword(L"Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications",
+                L"ToastEnabled") == 0u)
+    return false;
+  if (aumid.empty()) return true;
+  return UserDword(L"Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings\\" +
+                       aumid,
+                   L"Enabled") != 0u;
+}
+
 winrt::hstring TagOf(int64_t id) { return winrt::to_hstring(id); }
+
+/// The group of the plugin's own housekeeping toasts (never a notification).
+const wchar_t kInternalGroup[] = L"awn-internal";
+
+/// Windows creates this key the first time an app id shows a toast.
+bool KnownToNotificationPlatform(const std::wstring& aumid) {
+  HKEY key = nullptr;
+  std::wstring path =
+      L"Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications\\Backup\\" + aumid;
+  if (::RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_READ, &key) != ERROR_SUCCESS)
+    return false;
+  ::RegCloseKey(key);
+  return true;
+}
 
 }  // namespace
 
@@ -46,7 +83,8 @@ ToastPresenter::ToastPresenter(AppIdentity identity, std::shared_ptr<WinDispatch
     : identity_(std::move(identity)),
       dispatcher_(std::move(dispatcher)),
       callbacks_(std::move(callbacks)),
-      images_(identity_.dataDirectory / L"images") {}
+      images_(identity_.dataDirectory / L"images"),
+      badge_(identity_.packaged, callbacks_.window) {}
 
 ToastNotifier ToastPresenter::Notifier() {
   if (!notifier_) {
@@ -58,6 +96,28 @@ ToastNotifier ToastPresenter::Notifier() {
 }
 
 ToastNotificationHistory ToastPresenter::History() { return ToastNotificationManager::History(); }
+
+void ToastPresenter::RegisterWithNotificationPlatform() {
+  // Windows silently drops the scheduled toasts of an unpackaged app id that
+  // has never shown a toast: the first Show registers it. Do that once with a
+  // toast the user never sees (no popup, no sound, removed from the history
+  // at once), so a schedule works even when it is the app's first toast.
+  if (identity_.packaged || identity_.aumid.empty()) return;
+  if (KnownToNotificationPlatform(identity_.aumid)) return;
+  try {
+    XmlDocument document;
+    document.LoadXml(
+        L"<toast><visual><binding template=\"ToastGeneric\"><text></text></binding></visual>"
+        L"<audio silent=\"true\"/></toast>");
+    ToastNotification toast(document);
+    toast.Tag(L"register");
+    toast.Group(kInternalGroup);
+    toast.SuppressPopup(true);
+    Notifier().Show(toast);
+    History().Remove(L"register", kInternalGroup, identity_.aumid);
+  } catch (const winrt::hresult_error&) {
+  }
+}
 
 // MARK: - Present
 
@@ -309,7 +369,11 @@ std::vector<int64_t> ToastPresenter::pendingIds() {
 bool ToastPresenter::isAllowed() {
   try {
     return Notifier().Setting() == NotificationSetting::Enabled;
-  } catch (const winrt::hresult_error&) {
+  } catch (const winrt::hresult_error& e) {
+    // An unpackaged app gets ERROR_NOT_FOUND from Setting (even before its
+    // first toast): read the switches Settings writes instead.
+    if (e.code() == HRESULT_FROM_WIN32(ERROR_NOT_FOUND))
+      return NotificationsOnInSettings(identity_.aumid);
     return false;
   }
 }

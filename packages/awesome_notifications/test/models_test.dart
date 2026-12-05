@@ -375,5 +375,19 @@ void main() {
       expect(map[NOTIFICATION_REQUIRE_INPUT_TEXT], true);
       expect(map[NOTIFICATION_ACTION_TYPE], ActionType.SilentAction.name);
     });
+
+    test('a button from JSON asks for text only when it says so', () {
+      // A push's buttons rarely carry requireInputText: no text box then, as
+      // with the constructor.
+      final plain = NotificationActionButton(key: 'X', label: 'x')
+          .fromMap({NOTIFICATION_KEY: 'TRACK', NOTIFICATION_BUTTON_LABEL: 'Track'});
+      expect(plain?.requireInputText, false);
+      final reply = NotificationActionButton(key: 'X', label: 'x').fromMap({
+        NOTIFICATION_KEY: 'REPLY',
+        NOTIFICATION_BUTTON_LABEL: 'Reply',
+        NOTIFICATION_REQUIRE_INPUT_TEXT: true,
+      });
+      expect(reply?.requireInputText, true);
+    });
   });
 }

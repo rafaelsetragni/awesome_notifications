@@ -32,6 +32,8 @@ list(APPEND PLUGIN_SOURCES
   "src/toast_activator.h"
   "src/toast_presenter.cpp"
   "src/toast_presenter.h"
+  "src/taskbar_badge.cpp"
+  "src/taskbar_badge.h"
   "src/win_dispatcher.cpp"
   "src/win_dispatcher.h"
   "src/win_utils.cpp"
@@ -82,7 +84,7 @@ target_include_directories(${PLUGIN_NAME}
   INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include"
   PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(${PLUGIN_NAME}
-  PRIVATE flutter flutter_wrapper_plugin windowsapp urlmon version shlwapi)
+  PRIVATE flutter flutter_wrapper_plugin windowsapp urlmon version shlwapi gdiplus)
 
 # List of absolute paths to libraries that should be bundled with the plugin.
 # This list could contain prebuilt libraries, or libraries created by an
