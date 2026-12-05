@@ -13,6 +13,8 @@
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/Windows.Storage.h>
 
+#include "awn/html_text.h"
+
 #pragma comment(lib, "urlmon.lib")
 
 namespace awesome_notifications_media {
@@ -202,9 +204,10 @@ bool SmtcSurface::show(const Session& shown) {
     if (newSession) updater.ClearAll();
     updater.Type(MediaPlaybackType::Music);
     auto music = updater.MusicProperties();
-    music.Title(winrt::to_hstring(session.title));
-    music.Artist(winrt::to_hstring(session.artist));
-    music.AlbumTitle(winrt::to_hstring(session.album));
+    // The texts may carry the notification's HTML: the overlay shows plain text.
+    music.Title(winrt::to_hstring(awn::HtmlText::plain(session.title)));
+    music.Artist(winrt::to_hstring(awn::HtmlText::plain(session.artist)));
+    music.AlbumTitle(winrt::to_hstring(awn::HtmlText::plain(session.album)));
     if (newArtwork) updater.Thumbnail(nullptr);
     updater.Update();
     UpdateTimeline(session);
