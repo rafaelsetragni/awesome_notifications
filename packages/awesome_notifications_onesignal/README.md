@@ -278,8 +278,8 @@ Give a push its own `content.id` to replace an earlier notification of the same 
 * **Not with `awesome_notifications_fcm` nor `firebase_messaging`:** on Android only one
   Firebase messaging service gets each push, and iOS allows one Notification Service
   Extension. Use one push service per app.
-* **`awesome_notifications_wns` and `awesome_notifications_unifiedpush`** work alongside.
-* **The other add-ons** (chat, localizations, schedules, calls) read their sections from the
+* **`awesome_notifications_unifiedpush` and `awesome_notifications_wns`** work alongside.
+* **The other add-ons** (schedules, localizations, chat, calls) read their sections from the
   additional data.
 
 <br>
