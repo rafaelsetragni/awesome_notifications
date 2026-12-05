@@ -42,7 +42,11 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
   } else if (method == "requestNotifications") {
     // Dart expects back the permissions still MISSING after the request.
     ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
-    core_.requestPermission([result, requested](bool granted) {
+    bool openSettings =
+        getBool(arguments.map(), defs::NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED).value_or(false);
+    core_.requestPermission([this, result, requested, openSettings](bool granted) {
+      // Desktops don't prompt: the settings are the only way to grant it.
+      if (!granted && openSettings) core_.presenter()->openSettings();
       result(granted ? Value(ValueList{}) : Value(requested));
     });
   } else if (method == "checkPermissions") {

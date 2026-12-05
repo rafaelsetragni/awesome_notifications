@@ -33,6 +33,11 @@ class FakePresenter : public NotificationPresenter {
   std::vector<int64_t> pendingIds() override { return pending; }
   bool isAllowed() override { return allowed; }
   void requestPermission(std::function<void(bool)> done) override { done(allowed); }
+  int settingsOpened = 0;
+  bool openSettings() override {
+    ++settingsOpened;
+    return true;
+  }
   std::string localTimeZone() override { return "America/Sao_Paulo"; }
   int64_t utcOffset(const std::string& zone, TimePoint) override {
     return zone == "America/Sao_Paulo" ? -3 * 3600 : 0;
@@ -402,9 +407,16 @@ TEST(RouterReportsMissingPermissions) {
   h.presenter->allowed = false;
   router.handle("requestNotifications", Value(args), [&](const Value& v) { answer = v; });
   EXPECT_EQ(answer.list().size(), size_t(2));
+  EXPECT_EQ(h.presenter->settingsOpened, 0);  // only with openSettingsWhenDenied
+  ValueMap redirect = args;
+  redirect["openSettingsWhenDenied"] = Value(true);
+  router.handle("requestNotifications", Value(redirect), [&](const Value& v) { answer = v; });
+  EXPECT_EQ(answer.list().size(), size_t(2));
+  EXPECT_EQ(h.presenter->settingsOpened, 1);
   h.presenter->allowed = true;
-  router.handle("requestNotifications", Value(args), [&](const Value& v) { answer = v; });
+  router.handle("requestNotifications", Value(redirect), [&](const Value& v) { answer = v; });
   EXPECT_TRUE(answer.list().empty());
+  EXPECT_EQ(h.presenter->settingsOpened, 1);
 }
 
 TEST(RouterReportsPermissionStatuses) {

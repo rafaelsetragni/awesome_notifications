@@ -146,7 +146,11 @@ class NotificationController {
   }
 
   // Shows a notification event as a colored snackbar.
-  static void _showEventSnackBar(String message, Color color) {
+  static void _showEventSnackBar(
+    String message,
+    Color color, {
+    SnackBarAction? action,
+  }) {
     scaffoldMessengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
@@ -154,7 +158,8 @@ class NotificationController {
           content: Text(message),
           backgroundColor: color,
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
+          duration: Duration(seconds: action == null ? 2 : 4),
+          action: action,
         ),
       );
   }
@@ -172,8 +177,13 @@ class NotificationController {
   ///     REQUESTING PERMISSIONS
   ///  *********************************************
   ///
-  /// Shows a short rationale before the system permission prompt.
-  static Future<bool> requestPermission(BuildContext context) async {
+  /// Shows a short rationale before the system permission prompt. With
+  /// [openSettingsWhenDenied], a permission the user already denied takes
+  /// them to the app's notification settings.
+  static Future<bool> requestPermission(
+    BuildContext context, {
+    bool openSettingsWhenDenied = false,
+  }) async {
     final userAuthorized = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -195,13 +205,22 @@ class NotificationController {
     );
 
     if (userAuthorized != true) return false;
-    final allowed =
-        await AwesomeNotifications().requestPermissionToSendNotifications();
+    final allowed = await AwesomeNotifications()
+        .requestPermissionToSendNotifications(
+          openSettingsWhenDenied: openSettingsWhenDenied,
+        );
     if (!allowed) {
       _showEventSnackBar(
         'Notifications are blocked: allow them in the settings of the system '
         'or of the browser',
         Colors.red,
+        action: kIsWeb
+            ? null
+            : SnackBarAction(
+                label: 'Settings',
+                textColor: Colors.white,
+                onPressed: openNotificationPage,
+              ),
       );
     }
     return allowed;
@@ -709,8 +728,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (mounted) setState(() => _allowed = allowed);
   }
 
-  Future<void> _requestPermission() async {
-    final allowed = await NotificationController.requestPermission(context);
+  Future<void> _requestPermission({bool openSettingsWhenDenied = false}) async {
+    final allowed = await NotificationController.requestPermission(
+      context,
+      openSettingsWhenDenied: openSettingsWhenDenied,
+    );
     setState(() => _allowed = allowed);
   }
 
@@ -748,6 +770,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             backgroundColor: mainColor,
             labelColor: Colors.white,
             onPressed: _requestPermission,
+          ),
+          _WideButton(
+            'Allow, or open the settings',
+            enabled: !_allowed,
+            onPressed: () => _requestPermission(openSettingsWhenDenied: true),
+          ),
+          _WideButton(
+            'Notification settings',
+            onPressed: NotificationController.openNotificationPage,
           ),
           const _SectionDivisor('Basic notifications'),
           _WideButton(

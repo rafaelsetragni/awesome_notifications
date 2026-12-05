@@ -50,6 +50,7 @@ object Definitions {
 
     // Permissions
     const val NOTIFICATION_PERMISSIONS = "permissions"
+    const val NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED = "openSettingsWhenDenied"
 
     // Channel fields
     const val NOTIFICATION_CHANNEL_KEY = "channelKey"

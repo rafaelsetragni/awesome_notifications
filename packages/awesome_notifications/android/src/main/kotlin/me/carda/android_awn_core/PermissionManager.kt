@@ -91,12 +91,17 @@ object PermissionManager {
     /** What answers once the user is back from a dialog or a settings page. */
     private val waiting = ConcurrentLinkedQueue<() -> Unit>()
 
-    /** 0.12 `requestUserPermissions`: [completion] receives the permissions still missing. */
+    /**
+     * 0.12 `requestUserPermissions`: [completion] receives the permissions still
+     * missing. Where only a settings page can grant them, it opens only with
+     * [openSettings]; otherwise it answers at once.
+     */
     fun requestUserPermissions(
         activity: Activity?,
         context: Context,
         channelKey: String?,
         permissions: List<String>,
+        openSettings: Boolean,
         completion: (List<String>) -> Unit
     ) {
         if (permissions.isNotEmpty()) {
@@ -108,20 +113,24 @@ object PermissionManager {
                         return
                     }
                 }
-                showRationalePage(context, channelKey, null, permissions, completion)
+                if (openSettings) showRationalePage(context, channelKey, null, permissions, completion)
+                else refreshReturnedPermissions(context, channelKey, ArrayList(permissions), completion)
                 return
             }
 
             val requested = ArrayList(permissions)
             requested.removeAll(arePermissionsAllowed(context, channelKey, ArrayList(requested)).toSet())
-            val needingRationale = shouldShowRationale(context, channelKey, ArrayList(requested))
+            // Quirk of 0.12.1: on Android 8+ this drops FullScreenIntent and
+            // Provisional from [requested] itself, so they never come back missing.
+            val needingRationale = shouldShowRationale(context, channelKey, requested)
 
             val manifestPermissions = ArrayList<String>()
             for (needed in needingRationale) {
                 val permission = NotificationPermission.fromName(needed)
                 val code = requestCode(permission)
                 if (code == null || activity != null && activity.shouldShowRequestPermissionRationale(code)) {
-                    showRationalePage(context, channelKey, permission, requested, completion)
+                    if (openSettings) showRationalePage(context, channelKey, permission, requested, completion)
+                    else refreshReturnedPermissions(context, channelKey, ArrayList(requested), completion)
                     return
                 }
                 manifestPermissions.add(code)
@@ -216,7 +225,10 @@ object PermissionManager {
         try {
             if (permissions.isNotEmpty()) {
                 if (!channelKey.isNullOrEmpty()) {
-                    updateChannelThroughPermissions(context, channelKey, permissions)
+                    // 0.12.1: only what is allowed now turns the channel on.
+                    val channelFilter = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) channelKey else null
+                    updateChannelThroughPermissions(
+                        context, channelKey, arePermissionsAllowed(context, channelFilter, ArrayList(permissions)))
                 }
                 permissions.removeAll(arePermissionsAllowed(context, channelKey, ArrayList(permissions)).toSet())
             }

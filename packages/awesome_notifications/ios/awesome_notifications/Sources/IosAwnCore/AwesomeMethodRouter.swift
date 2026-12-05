@@ -56,9 +56,14 @@ public final class AwesomeMethodRouter {
         case "requestNotifications":
             // Dart expects back the permissions still MISSING after the request
             // (empty list = everything granted).
-            let args = arguments as? [String: Any]
-            let requested = (args?[Definitions.NOTIFICATION_PERMISSIONS] as? [String]) ?? []
-            core.requestPermission { granted in result(granted ? [] : requested) }
+            permissionCall(arguments, result) { permissions, channelKey in
+                let args = arguments as? [String: Any]
+                PermissionManager.shared.requestUserPermissions(
+                    permissions,
+                    filteringByChannelKey: channelKey,
+                    openSettingsWhenDenied: args?[Definitions.NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED] as? Bool ?? false
+                ) { result($0) }
+            }
 
         case "getPermissionStatuses":
             permissionCall(arguments, result) { permissions, channelKey in

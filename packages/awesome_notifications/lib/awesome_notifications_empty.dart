@@ -143,7 +143,8 @@ class AwesomeNotificationsEmpty extends AwesomeNotificationsPlatform
         NotificationPermission.Badge,
         NotificationPermission.Vibration,
         NotificationPermission.Light
-      ]}) async {
+      ],
+      bool openSettingsWhenDenied = false}) async {
     return false;
   }
 

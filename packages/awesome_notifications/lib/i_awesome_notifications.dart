@@ -264,19 +264,19 @@ abstract class IAwesomeNotifications {
   /// Some permissions may require explicit authorization from the user, such
   /// as the [NotificationPermission.Sound] permission on iOS. Other permissions
   /// may be granted automatically without user intervention. If a permission
-  /// requires explicit authorization, this method will try to show the
-  /// permission dialog without leaving the app. If the user has denied the
-  /// permission too many times previously, and the permission dialog is not
-  /// available, the user will be redirected to the app's notification settings
-  /// to manually grant the permission.
+  /// requires explicit authorization, this method shows the system's
+  /// permission dialog without leaving the app. When the user has already
+  /// denied it and the dialog is no longer available, the method answers
+  /// `false` at once, unless [openSettingsWhenDenied] is `true`: then the user
+  /// is taken to the app's notification settings to grant it there.
   ///
   /// This method returns a [Future] that resolves to a [bool] value indicating
   /// whether the permission was granted or not. If the user grants the
   /// permission, the value will be `true`. If the user denies the permission the
   /// value will be `false`.
   ///
-  /// In case the user is redirected to the app's notification settings to grant the
-  /// permission, the future will wait until the user returns to app in foreground.
+  /// When the user is taken to the settings, the future waits until the user
+  /// returns to the app. To open them yourself, use [showNotificationConfigPage].
   Future<bool> requestPermissionToSendNotifications(
       {String? channelKey,
       List<NotificationPermission> permissions = const [
@@ -285,7 +285,8 @@ abstract class IAwesomeNotifications {
         NotificationPermission.Badge,
         NotificationPermission.Vibration,
         NotificationPermission.Light,
-      ]});
+      ],
+      bool openSettingsWhenDenied = false});
 
   /// Checks which notification permissions have been granted to the app.
   ///

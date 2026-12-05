@@ -212,7 +212,7 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
     func testIsNotificationAllowedFollowsTheAuthorization() {
         let cases: [(UNAuthorizationStatus, Bool)] = [
             (.authorized, true), (.provisional, true), (.denied, false), (.notDetermined, false)
-        ]
+        ] + Self.ephemeralCase
         for (status, expected) in cases {
             fake.settings = FakeNotificationCenter.makeSettings(
                 authorizationStatus: status, criticalAlert: .enabled)
@@ -224,6 +224,21 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
             // Reading the settings refreshes the critical-alert availability.
             XCTAssertTrue(CriticalAlertUtils.canDeliverCriticalAlerts())
         }
+    }
+
+    #if os(iOS)
+    private static let ephemeralCase: [(UNAuthorizationStatus, Bool)] = [(.ephemeral, true)]
+    #else
+    private static let ephemeralCase: [(UNAuthorizationStatus, Bool)] = []
+    #endif
+
+    func testIsNotificationAllowedInAnExtension() {
+        fake.settings = FakeNotificationCenter.makeSettings(authorizationStatus: .denied)
+        PermissionManager.isRunningOnExtension = true
+        defer { PermissionManager.isRunningOnExtension = false }
+        var allowed: Bool?
+        core.isNotificationAllowed { allowed = $0 }
+        XCTAssertEqual(allowed, true)
     }
 
     func testGetPermissionStatusesReadsTheSettings() {
@@ -763,10 +778,27 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
 
         let requested = ["Alert", "Sound"]
         XCTAssertEqual(call("requestNotifications", [Definitions.NOTIFICATION_PERMISSIONS: requested]) as? [String], [])
+        XCTAssertNil(fake.requestedOptions, "already allowed: nothing to ask")
+
+        fake.settings = FakeNotificationCenter.makeSettings(
+            authorizationStatus: .notDetermined, alert: .disabled, sound: .disabled, badge: .disabled)
         fake.authorizationGranted = false
         XCTAssertEqual(call("requestNotifications", [Definitions.NOTIFICATION_PERMISSIONS: requested]) as? [String],
                        requested, "answers the permissions still missing")
-        XCTAssertEqual(call("requestNotifications") as? [String], [])
+        XCTAssertEqual(fake.requestedOptions, [.alert, .sound], "asks only for the requested ones")
+        // 0.12.1: the arguments and a non-empty permission list are required.
+        XCTAssertEqual((call("requestNotifications") as? AwesomeNotificationsException)?.code,
+                       "MISSING_ARGUMENTS")
+        XCTAssertEqual((call("requestNotifications", [Definitions.NOTIFICATION_PERMISSIONS: [String]()])
+                        as? AwesomeNotificationsException)?.detailedCode,
+                       "arguments.required.permissionList")
+
+        // Denied: without openSettingsWhenDenied it answers at once.
+        fake.settings = FakeNotificationCenter.makeSettings(authorizationStatus: .denied)
+        fake.requestedOptions = nil
+        XCTAssertEqual(call("requestNotifications", [Definitions.NOTIFICATION_PERMISSIONS: requested]) as? [String],
+                       requested)
+        XCTAssertNil(fake.requestedOptions, "the dialog is no longer available")
 
         fake.settings = FakeNotificationCenter.makeSettings(authorizationStatus: .denied)
         XCTAssertEqual(call("getPermissionStatuses", [

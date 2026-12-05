@@ -110,9 +110,18 @@ public final class PermissionManager {
     /// 0.12.1 `areNotificationsGloballyAllowed` (an extension always is).
     private func areGloballyAllowed(_ settings: PermissionSettings) -> Bool {
         if Self.isRunningOnExtension { return true }
-        switch settings.authorizationStatus {
-        case .notDetermined, .denied: return false
-        default: return true // authorized, provisional, ephemeral
+        return Self.isAuthorized(settings.authorizationStatus)
+    }
+
+    /// 0.12.1: authorized, provisional and ephemeral (App Clips) allow; an
+    /// unknown status doesn't.
+    static func isAuthorized(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
+        case .authorized, .provisional: return true
+        #if os(iOS)
+        case .ephemeral: return true
+        #endif
+        default: return false
         }
     }
 
@@ -161,6 +170,187 @@ public final class PermissionManager {
             default: return nil // Android only: no intervention on Apple
             }
         }
+    }
+
+    // MARK: - 0.12.1 requestUserPermissions
+
+    /// What a permission request does next, decided from the settings.
+    enum RequestStep: Equatable {
+        /// Answers these permissions as missing, without asking.
+        case answer([String])
+        /// Shows the system dialog for [request]; once granted, refreshes
+        /// (updating [channelKey]'s channel), otherwise answers all as missing.
+        case dialog(request: [String], channelKey: String?)
+        /// Opens the app's settings and refreshes once the user is back.
+        case settings
+        /// Answers what is still missing now (updating the channel).
+        case refresh
+    }
+
+    /// Asks the user for the [permissions] still missing and answers the ones
+    /// still missing afterwards (empty = all allowed). Once the system dialog
+    /// is no longer available, the settings open only with [openSettings].
+    public func requestUserPermissions(
+        _ permissions: [String],
+        filteringByChannelKey channelKey: String?,
+        openSettingsWhenDenied openSettings: Bool,
+        whenUserReturns completion: @escaping ([String]) -> Void
+    ) {
+        let answer: ([String]) -> Void = { missing in
+            DispatchQueue.main.async { completion(missing) }
+        }
+        // An extension never asks: there is no user to answer (0.12.1).
+        if Self.isRunningOnExtension { return answer(permissions) }
+
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            CriticalAlertUtils.updateCache(from: settings)
+            let current = PermissionSettings(settings)
+            let allowedNow = self.allowed(permissions, settings: current, channelKey: channelKey)
+            let needed = permissions.filter { !allowedNow.contains($0) }
+            let refresh = {
+                self.refreshReturnedPermissions(needed, channelKey: channelKey, completion: answer)
+            }
+            switch self.requestStep(
+                permissions, settings: current, channelKey: channelKey,
+                openSettingsWhenDenied: openSettings
+            ) {
+            case .answer(let missing):
+                answer(missing)
+            case .refresh:
+                refresh()
+            case .settings:
+                DispatchQueue.main.async { self.showSettingsPage(refresh) }
+            case .dialog(let request, let dialogChannelKey):
+                UNUserNotificationCenter.current().requestAuthorization(
+                    options: self.authorizationOptions(request)
+                ) { granted, error in
+                    CriticalAlertUtils.clearCache()
+                    if let error = error {
+                        NSLog("[AwesomeNotifications] requestAuthorization failed: %@", "\(error)")
+                    }
+                    if granted {
+                        self.refreshReturnedPermissions(
+                            needed, channelKey: dialogChannelKey, completion: answer)
+                    } else {
+                        answer(needed)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The 0.12.1 decision, pure: [permissions] as asked, under [settings].
+    func requestStep(
+        _ permissions: [String],
+        settings: PermissionSettings,
+        channelKey: String?,
+        openSettingsWhenDenied: Bool
+    ) -> RequestStep {
+        let allowedNow = allowed(permissions, settings: settings, channelKey: channelKey)
+        let needed = permissions.filter { !allowedNow.contains($0) }
+        if needed.isEmpty { return .answer([]) }
+
+        let critical = [NotificationPermission.criticalAlert.rawValue,
+                        NotificationPermission.overrideDnD.rawValue]
+        var requested = needed
+        if requested.contains(where: critical.contains) && isCriticalAlertEntitlementMissing(settings) {
+            NSLog("[AwesomeNotifications] Critical Alerts are not available for this project. "
+                + "They require Apple's special entitlement.")
+            if requested.count == 1 { return .answer(needed) }
+            requested.removeAll(where: critical.contains)
+        }
+        if requested.isEmpty { return .answer(permissions) }
+
+        // 0.12.1 requestCriticalAlertPermissionIfNeeded: with the base
+        // notifications granted, critical alerts get their own dialog.
+        if requested.contains(where: critical.contains)
+            && isBaseNotificationAuthorizationGranted(settings)
+            && settings.criticalAlertSetting != .enabled
+            && shouldRequestCriticalAlertAuthorization(settings) {
+            return .dialog(request: criticalAlertDialogPermissions, channelKey: nil)
+        }
+
+        let rationale = needingRationale(requested, settings: settings)
+        if rationale.isEmpty { return .refresh }
+        if rationale.count == 1, critical.contains(rationale[0]),
+           shouldRequestCriticalAlertAuthorization(settings) {
+            return .dialog(request: criticalAlertDialogPermissions, channelKey: nil)
+        }
+        if !isBaseNotificationAuthorizationGranted(settings)
+            && settings.authorizationStatus == .notDetermined {
+            return .dialog(request: rationale, channelKey: channelKey)
+        }
+        // The dialog is no longer available: only the settings can grant it.
+        return openSettingsWhenDenied ? .settings : .refresh
+    }
+
+    private var criticalAlertDialogPermissions: [String] {
+        return [NotificationPermission.alert, .sound, .badge, .criticalAlert].map(\.rawValue)
+    }
+
+    /// 0.12.1: without the entitlement, the setting reads `.notSupported`
+    /// before the base notifications are granted.
+    private func isCriticalAlertEntitlementMissing(_ settings: PermissionSettings) -> Bool {
+        return settings.criticalAlertSetting == .notSupported
+            && !isBaseNotificationAuthorizationGranted(settings)
+    }
+
+    private func shouldRequestCriticalAlertAuthorization(_ settings: PermissionSettings) -> Bool {
+        if settings.criticalAlertSetting == .disabled { return true }
+        return settings.criticalAlertSetting == .notSupported
+            && isBaseNotificationAuthorizationGranted(settings)
+    }
+
+    /// 0.12.1 `getIosPermissionsCode`.
+    func authorizationOptions(_ permissions: [String]) -> UNAuthorizationOptions {
+        var options: UNAuthorizationOptions = []
+        for name in permissions {
+            switch NotificationPermission(rawValue: name) {
+            case .alert?: options.insert(.alert)
+            case .sound?: options.insert(.sound)
+            case .badge?: options.insert(.badge)
+            #if os(iOS)
+            case .car?: options.insert(.carPlay)
+            #endif
+            case .criticalAlert?: options.insert(.criticalAlert)
+            case .provisional?: options.insert(.provisional)
+            default: break
+            }
+        }
+        return options
+    }
+
+    /// 0.12.1: what is allowed now (app-wide) turns the channel's switches on;
+    /// answers what is still missing.
+    private func refreshReturnedPermissions(
+        _ permissions: [String],
+        channelKey: String?,
+        completion: @escaping ([String]) -> Void
+    ) {
+        arePermissionsAllowed(permissions, filteringByChannelKey: nil) { allowed in
+            if let channelKey = channelKey {
+                self.updateChannel(channelKey, throughPermissions: allowed)
+            }
+            completion(permissions.filter { !allowed.contains($0) })
+        }
+    }
+
+    /// 0.12.1 `updateChannelModelThroughPermissions`.
+    func updateChannel(_ channelKey: String, throughPermissions permissions: [String]) {
+        guard !permissions.isEmpty,
+              var channel = ChannelManager.shared.channel(forKey: channelKey) else { return }
+        for name in permissions {
+            switch NotificationPermission(rawValue: name) {
+            case .alert?: channel[Definitions.NOTIFICATION_IMPORTANCE] = NotificationImportance.max.rawValue
+            case .sound?: channel[Definitions.NOTIFICATION_PLAY_SOUND] = true
+            case .badge?: channel[Definitions.NOTIFICATION_CHANNEL_SHOW_BADGE] = true
+            case .vibration?: channel[Definitions.NOTIFICATION_ENABLE_VIBRATION] = true
+            case .light?: channel[Definitions.NOTIFICATION_ENABLE_LIGHTS] = true
+            case .criticalAlert?: channel[Definitions.NOTIFICATION_CHANNEL_CRITICAL_ALERTS] = true
+            default: break
+            }
+        }
+        ChannelManager.shared.setChannel(channel)
     }
 
     // MARK: - Settings page (0.12.1 showNotificationConfigPage)

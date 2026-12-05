@@ -38,12 +38,22 @@ class PermissionRequestTest {
         PermissionManager.onForeground()
     }
 
-    private fun request(): Array<List<String>?> {
+    private fun request(openSettings: Boolean = true): Array<List<String>?> {
         val answer = arrayOfNulls<List<String>>(1)
-        PermissionManager.requestUserPermissions(activity, context, null, listOf("Alert", "Sound")) {
+        PermissionManager.requestUserPermissions(activity, context, null, listOf("Alert", "Sound"), openSettings) {
             answer[0] = it
         }
         return answer
+    }
+
+    @Test fun offAfterTheUserDeniedAnswersAtOnceWithoutOpenSettingsWhenDenied() {
+        shadowOf(manager()).setNotificationsEnabled(false)
+        shadowOf(context.packageManager).setShouldShowRequestPermissionRationale(
+            Manifest.permission.POST_NOTIFICATIONS, true)
+        val answer = request(openSettings = false)
+        assertNull(shadowOf(activity).lastRequestedPermission)
+        assertNull(shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity)
+        assertEquals(listOf("Alert", "Sound"), answer[0])
     }
 
     @Test fun allowedAnswersRightAway() {

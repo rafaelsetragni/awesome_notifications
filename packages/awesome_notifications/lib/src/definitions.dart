@@ -201,6 +201,7 @@ const NOTIFICATION_SHOW_WHEN = 'showWhen';
 const NOTIFICATION_EXPANDABLE_BODY = 'expandableBody';
 const NOTIFICATION_JSON = 'notificationJson';
 const NOTIFICATION_PERMISSIONS = 'permissions';
+const NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED = 'openSettingsWhenDenied';
 const NOTIFICATION_AUTHENTICATION_REQUIRED = 'isAuthenticationRequired';
 
 const NOTIFICATION_ACTION_BUTTONS = 'actionButtons';

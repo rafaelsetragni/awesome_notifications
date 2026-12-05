@@ -62,6 +62,7 @@ class ToastPresenter : public awn::NotificationPresenter,
   std::vector<int64_t> pendingIds() override;
   bool isAllowed() override;
   void requestPermission(std::function<void(bool)> done) override;
+  bool openSettings() override;
   std::string localTimeZone() override;
   int64_t utcOffset(const std::string& zone, awn::TimePoint utc) override;
   std::string systemLanguage() override;

@@ -555,6 +555,14 @@ listeners and permissions keep the same code; what changes is the package of som
 | `minSdkVersion 23` | `minSdk = 24` |
 | Flutter 2.5 or later | Flutter 3.44 or later |
 
+Two defaults changed:
+
+- `requestPermissionToSendNotifications` no longer opens the app's settings when the user has
+  denied the permission: pass `openSettingsWhenDenied: true`, or call
+  `showNotificationConfigPage()`, to keep that.
+- Action buttons built from a map (a push, or `createNotificationFromJsonData`) ask for typed
+  text only with `requireInputText: true`, as the constructor does.
+
 The `Messaging`, `MessagingGroup` and `MediaPlayer` layouts work in the core as they did. The
 [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) and
 [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) packages
@@ -697,6 +705,11 @@ know which ones need the user's intervention (a settings page instead of a promp
 
 If `requestPermissionToSendNotifications` gets no permission list, it requests Alert, Badge,
 Sound, Vibration and Light.
+
+The method never leaves the app by itself. When the system can't show a dialog for a
+permission (the user already denied it, or it is only granted in the settings, as exact alarms),
+it answers at once with the permission still missing. Pass `openSettingsWhenDenied: true` to take
+the user to its settings page instead; the method then answers when the user returns to the app.
 
 <br>
 

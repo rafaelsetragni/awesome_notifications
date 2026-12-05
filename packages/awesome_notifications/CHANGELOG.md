@@ -1,5 +1,11 @@
 ## 1.0.0-dev.11
 
+* **Breaking:** `requestPermissionToSendNotifications` takes `openSettingsWhenDenied` (default `false`). When the user has denied the permission, the method answers at once instead of opening the app's settings; pass `true` to open them, as 0.12.1 did (Android, iOS, macOS and Windows).
+* Android: after a request, FullScreenIntent and Provisional are no longer answered as missing on Android 8+, and on Android 7 the channel's switches are only turned on for what the user granted, never off, as in 0.12.1.
+* Android, iOS and macOS: `requestPermissionToSendNotifications` without a permission list fails with "Permission list is required", as in 0.12.1, instead of answering that nothing is missing.
+* iOS: `isNotificationAllowed` answers `true` in an App Clip with temporary notifications and in the Notification Service Extension, as in 0.12.1.
+* Windows: `showNotificationConfigPage` opens the notification settings.
+* iOS and macOS: `requestPermissionToSendNotifications` asks again as 0.12.1: only for the permissions still missing, and for critical alerts and provisional notifications too, and it turns the channel's switches on for what the user granted. It answered every requested permission as missing when the user refused one.
 * iOS and macOS: the title, body, summary and button labels are shown without their HTML, as the user would read it: `<br>` and `</p>` become line breaks, the other tags are removed and the basic entities are read (`&amp;` → `&`). The summary is shown again as the subtitle. The app receives the original text.
 * Windows: the toasts show the texts without their HTML, with the same rules.
 * `titleWithoutHtml` and `bodyWithoutHtml` follow the same rules: line breaks for `<br>` and `</p>`, entities read.

@@ -52,6 +52,7 @@ public enum Definitions {
     /// The only switch of a critical alert (0.12.1): a `criticalAlert` key in
     /// the content is not read.
     public static let NOTIFICATION_CHANNEL_CRITICAL_ALERTS = "criticalAlerts"
+    public static let NOTIFICATION_OPEN_SETTINGS_WHEN_DENIED = "openSettingsWhenDenied"
 
     // Initialize payload
     public static let INITIALIZE_CHANNELS = "initializeChannels"

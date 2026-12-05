@@ -233,7 +233,9 @@ class AwesomeNotificationsWeb extends AwesomeNotificationsPlatform {
   @override
   Future<bool> requestPermissionToSendNotifications(
       {String? channelKey,
-      List<NotificationPermission> permissions = _allPermissions}) async {
+      List<NotificationPermission> permissions = _allPermissions,
+      // A page can't open the browser's settings.
+      bool openSettingsWhenDenied = false}) async {
     final missing = await engine.requestPermissions(_names(permissions));
     return missing.isEmpty;
   }
