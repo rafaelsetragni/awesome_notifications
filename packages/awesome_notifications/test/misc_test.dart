@@ -48,6 +48,13 @@ void main() {
       expect(AwesomeHtmlUtils.removeAllHtmlTags('<b>hi</b> <i>there</i>'),
           'hi there');
       expect(AwesomeHtmlUtils.removeAllHtmlTags(null), isNull);
+      // As the native side shows it: line breaks, then the entities.
+      expect(
+          AwesomeHtmlUtils.removeAllHtmlTags(
+              'Um <b>push</b>.<br>Linha &amp; entidade<BR/>&lt;b&gt; <p>x</p>y'),
+          'Um push.\nLinha & entidade\n<b> x\ny');
+      expect(AwesomeHtmlUtils.removeAllHtmlTags('1 < 2 &amp;lt; 3'),
+          '1 < 2 &lt; 3');
     });
   });
 
