@@ -109,6 +109,25 @@ final class FcmMessageParser {
             } else if let alert = aps[FcmDefinitions.APS_ALERT] as? String {
                 content[Definitions.NOTIFICATION_BODY] = alert
             }
+            // 0.12.1: the badge and the alert's localization keys.
+            if let badge = aps["badge"] as? Int {
+                content[Definitions.NOTIFICATION_BADGE] = badge
+            }
+            let alert = aps[FcmDefinitions.APS_ALERT] as? [String: Any] ?? aps
+            for (apsKey, key) in Self.locKeys {
+                if let value = alert[apsKey] as? String ?? aps[apsKey] as? String {
+                    content[key] = value
+                } else if let args = alert[apsKey] as? [String] ?? aps[apsKey] as? [String] {
+                    content[key] = args
+                }
+            }
+        }
+        // 0.12.1: the image of a Firebase notification (the console's, or
+        // `apns.fcm_options.image`) is shown as a big picture.
+        if let options = userInfo[FcmDefinitions.FCM_OPTIONS] as? [String: Any],
+           let image = options["image"] as? String, !image.isEmpty {
+            content[Definitions.NOTIFICATION_LAYOUT] = "BigPicture"
+            content[Definitions.NOTIFICATION_BIG_PICTURE] = image
         }
         // Attach the string payload (excludes aps + the structured sections).
         var payload: [String: String] = [:]
@@ -118,6 +137,12 @@ final class FcmMessageParser {
         if !payload.isEmpty { content[Definitions.NOTIFICATION_PAYLOAD] = payload }
         return content
     }
+
+    /// The APNs alert's localization keys, as the core names them.
+    private static let locKeys = [
+        "title-loc-key": "titleLocKey", "loc-key": "bodyLocKey",
+        "title-loc-args": "titleLocArgs", "loc-args": "bodyLocArgs",
+    ]
 
     /// `aps`, FCM's own keys and the awesome sections — whole (structured) or
     /// dot-flattened — so the payload matches the Android one.

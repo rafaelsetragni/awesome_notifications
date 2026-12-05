@@ -583,7 +583,8 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
                 if emitEvent {
                     emit(
                         Definitions.EVENT_NOTIFICATION_DISMISSED,
-                        builder.registerDismissedEvent(content, lifeCycle: .foreground)
+                        // 0.12.1: the app's lifecycle when the user acted.
+                        builder.registerDismissedEvent(content, lifeCycle: AppLifeCycle.current)
                     )
                 }
             } else {
@@ -604,7 +605,10 @@ public final class AwesomeNotifications: NSObject, UNUserNotificationCenterDeleg
                 let launchAction = !didFinishLaunch
                 let actionMap = builder.registerActionEvent(
                     content,
-                    lifeCycle: launchAction ? .terminated : .foreground,
+                    // 0.12.1: the app's lifecycle when the user acted (a tap that
+                    // brings it back from the background comes before it is
+                    // active again: background).
+                    lifeCycle: launchAction ? .terminated : AppLifeCycle.current,
                     actionType: builder.buttonActionType(pressedButton)
                 )
                 // Emitted (or kept, before the listeners) first: a parked

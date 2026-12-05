@@ -13,6 +13,8 @@
 * Windows: notifications reach the screen; the permission is read on apps without a package identity; the badge shows on the taskbar button.
 * Windows: scheduled notifications reach the screen on a fresh install.
 * Windows: a `file://` image path is read.
+* Android: a tap that brings the app back from the background is an action in Background, and a dismiss is stamped with the app's lifecycle at that moment, as in 0.12.1. They were always Foreground.
+* iOS: a tap or a dismiss is stamped with the app's lifecycle at that moment, as in 0.12.1, instead of always Foreground. A push shown by the Notification Service Extension is created and displayed with the app's lifecycle (Foreground, Background or Terminated), instead of always Terminated. An app closed from the app switcher is Terminated: the extension checks that the app's process still exists, as the system never tells the app it was closed.
 
 ## 1.0.0-dev.10
 

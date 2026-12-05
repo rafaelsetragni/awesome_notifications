@@ -22,7 +22,31 @@ bool get brazeConfigured => brazeApiKey.isNotEmpty && brazeEndpoint.isNotEmpty;
 /// What both plugins report, newest first, for the page.
 final ValueNotifier<List<String>> events = ValueNotifier([]);
 
-void log(String event) => events.value = [event, ...events.value.take(29)];
+void log(String event) => events.value = [
+  '${_time(DateTime.now())}  $event',
+  ...events.value.take(29),
+];
+
+/// The event's time, as `HH:mm:ss`.
+String _time(DateTime t) =>
+    [t.hour, t.minute, t.second].map((v) => '$v'.padLeft(2, '0')).join(':');
+
+/// The core's events as colored snackbars, as in the core's example.
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+void showEventSnackBar(String message, Color color) {
+  scaffoldMessengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+}
 
 String origin(ReceivedNotification notification) =>
     AwesomeNotificationsBraze.isBrazeNotification(notification)
@@ -38,22 +62,33 @@ void openNotificationPage(ReceivedAction action) {
 }
 
 @pragma('vm:entry-point')
+Future<void> onNotificationCreated(ReceivedNotification notification) async {
+  showEventSnackBar('Created #${notification.id}', Colors.green);
+  log('Awesome: created ${origin(notification)} #${notification.id}');
+}
+
+@pragma('vm:entry-point')
 Future<void> onActionReceived(ReceivedAction action) async {
+  showEventSnackBar('Action #${action.id}', Colors.orange);
   final button = action.buttonKeyPressed;
   log(
-    'Core: action on ${origin(action)} #${action.id}'
+    'Awesome: action on ${origin(action)} #${action.id}'
     '${button.isEmpty ? '' : ' (button $button)'}',
   );
   openNotificationPage(action);
 }
 
 @pragma('vm:entry-point')
-Future<void> onNotificationDisplayed(ReceivedNotification notification) async =>
-    log('Core: ${origin(notification)} shown: ${notification.title}');
+Future<void> onNotificationDisplayed(ReceivedNotification notification) async {
+  showEventSnackBar('Displayed #${notification.id}', Colors.blue);
+  log('Awesome: displayed ${origin(notification)} #${notification.id}');
+}
 
 @pragma('vm:entry-point')
-Future<void> onDismissActionReceived(ReceivedAction action) async =>
-    log('Core: ${origin(action)} #${action.id} dismissed');
+Future<void> onDismissActionReceived(ReceivedAction action) async {
+  showEventSnackBar('Dismissed #${action.id}', Colors.red);
+  log('Awesome: dismissed ${origin(action)} #${action.id}');
+}
 
 late final BrazePlugin braze;
 
@@ -70,6 +105,7 @@ Future<void> main() async {
       ]);
   await AwesomeNotifications().setListeners(
     onActionReceivedMethod: onActionReceived,
+    onNotificationCreatedMethod: onNotificationCreated,
     onNotificationDisplayedMethod: onNotificationDisplayed,
     onDismissActionReceivedMethod: onDismissActionReceived,
   );
@@ -126,6 +162,7 @@ class BrazeExampleApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Awesome Braze',
     navigatorKey: navigatorKey,
+    scaffoldMessengerKey: scaffoldMessengerKey,
     theme: ThemeData(colorSchemeSeed: mainColor, useMaterial3: true),
     home: const HomePage(),
   );
@@ -170,7 +207,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       removeFromActionEvents: true,
     );
     if (initial == null) return;
-    log('Core: the app was opened by #${initial.id}');
+    log('Awesome: the app was opened by #${initial.id}');
     openNotificationPage(initial);
   }
 

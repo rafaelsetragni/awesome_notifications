@@ -450,14 +450,16 @@ class AwesomeNotificationsPlugin :
             if (!isButton) builder.readId(content)?.let { core.dismiss(it) }
             AwesomeEventsReceiver.notifyAwesomeEvent(
                 Definitions.EVENT_NOTIFICATION_DISMISSED,
-                builder.registerDismissedEvent(content, NotificationLifeCycle.Foreground)
+                builder.registerDismissedEvent(content, AppLifeCycle.current(appContext))
             )
         } else {
             val actionType = if (isButton) builder.buttonActionType(button) else ActionType.Default
             // A cold start from a notification tap is the initial action: capture it
-            // (terminated lifecycle) so getInitialAction() can return it.
+            // (terminated lifecycle) so getInitialAction() can return it. Otherwise
+            // 0.12.1: the app's lifecycle when the tap arrives (Background when it
+            // brings the app back, as the activity hasn't resumed yet).
             val lifeCycle =
-                if (isLaunch) NotificationLifeCycle.Terminated else NotificationLifeCycle.Foreground
+                if (isLaunch) NotificationLifeCycle.Terminated else AppLifeCycle.current(appContext)
             val actionEvent = builder.registerActionEvent(content, lifeCycle, actionType)
             if (isLaunch) initialAction = actionEvent
             AwesomeEventsReceiver.notifyAwesomeEvent(

@@ -46,9 +46,8 @@ public final class AirshipRemoteModelProvider: RemoteModelProvider {
             notificationId: AirshipPushParser.notificationId(for: request.identifier),
             buttons: buttons,
             createdDate: AirshipPushParser.nowUtc(clock()),
-            // An extension never knows the app's state: as the FCM add-on,
-            // the push was received with the app considered terminated.
-            lifeCycle: .terminated)
+            // The app's lifecycle, which the extension reads from the App Group.
+            lifeCycle: AppLifeCycle.current)
         // Airship's keys stay in the shown notification: Airship recognizes its
         // push when the user opens it (analytics, actions, its plugin's events).
         model[NotificationBuilder.pushUserInfoKey] = userInfo

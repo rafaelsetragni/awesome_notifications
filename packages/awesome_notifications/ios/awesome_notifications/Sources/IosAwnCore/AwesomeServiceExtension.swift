@@ -138,7 +138,7 @@ open class AwesomeServiceExtension: UNNotificationServiceExtension {
             let content = builder.contentMap(fromModel: built.model)
             LostEventsManager.shared.save(
                 eventType: Definitions.EVENT_NOTIFICATION_CREATED,
-                content: builder.registerCreatedEvent(content, lifeCycle: .terminated))
+                content: builder.registerCreatedEvent(content, lifeCycle: AppLifeCycle.current))
             LostEventsManager.shared.save(
                 eventType: Definitions.EVENT_NOTIFICATION_DISPLAYED, content: content)
             return built.content

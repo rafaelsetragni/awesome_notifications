@@ -36,7 +36,7 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 <br>
 
-## Getting started
+## 🚀 Getting started
 
 ```yaml
 dependencies:
@@ -92,7 +92,9 @@ in its additional data; otherwise on the push's *Android channel* (`existing_and
 in OneSignal's API) when an awesome channel has that key; otherwise on the `defaultChannelKey`.
 Without one, the OneSignal SDK shows the push itself, as without this package.
 
-### Android setup
+<br>
+
+## 🤖 Android setup
 
 Nothing to add: the package declares itself as the OneSignal SDK's notification service
 extension (the `com.onesignal.NotificationServiceExtension` meta-data), so it also works with
@@ -122,47 +124,111 @@ OneSignal's own manifest options keep working for a tap: `com.onesignal.suppress
 (the launch URL isn't opened) and `com.onesignal.NotificationOpened.DEFAULT` set to `DISABLE`
 (the SDK doesn't bring the app to front; the core still does, for actions that open the app).
 
-### iOS: Notification Service Extension (required)
+<br>
 
-Without a **Notification Service Extension**, iOS shows OneSignal's pushes by itself and the
-core never sees them. This package's extension **replaces** OneSignal's and still runs
-OneSignal's work (badge increments and confirmed deliveries).
+## 🍎 iOS setup
 
-Follow the steps of
-[awesome_notifications_fcm's Notification Service Extension](https://pub.dev/packages/awesome_notifications_fcm#ios-notification-service-extension-required)
-(creating the target, App Groups, the `Embed Foundation Extensions` order), with these
-differences:
+### The Notification Service Extension (required)
 
-* **Swift Package Manager:** add the local package
-  `ios/Flutter/ephemeral/Packages/.packages/awesome_notifications_onesignal` (from pub.dev its
-  name carries the version) and its product **`AwesomeNotificationsOneSignalExtension`** to the
-  extension. It brings OneSignal's `OneSignalExtension` itself.
-* **CocoaPods:** the extension's target in `ios/Podfile`:
-  ```ruby
-  target 'NotificationService' do
-    use_frameworks!
-    pod 'IosAwnCore', :path => '.symlinks/plugins/awesome_notifications/ios'
-    pod 'AwesomeNotificationsOneSignalExtension', :path => '.symlinks/plugins/awesome_notifications_onesignal/ios'
-  end
-  ```
-* **The extension's code:**
-  ```swift
-  import AwesomeNotificationsOneSignalExtension
+On iOS, every push reaches the plugin through a **Notification Service
+Extension**, a small second target of your app that iOS runs for each push before
+showing it. Without it, iOS shows pushes by itself: no images, buttons or channel
+settings, and none of the notification events (created, displayed, action,
+dismissed) with your payload. Xcode can't let a plugin add a target, so you add it
+once. These steps use Swift Package Manager, Flutter's default; with CocoaPods, steps 1 and 3
+change as noted.
 
-  class NotificationService: AwesomeOneSignalServiceExtension {}
-  ```
-* **If you followed OneSignal's guide** and already have a `OneSignalNotificationServiceExtension`
-  target, keep the target and its App Group, and replace its code and its `OneSignalXCFramework`
-  dependency with the above. One app has one Notification Service Extension.
-* **The App Group** must be the same in Runner and the extension (OneSignal's guide also
-  asks for one, `group.<bundle id>.onesignal`, which you may keep alongside).
+1. Turn on Swift Package Manager and let Flutter write the iOS project:
+   ```bash
+   flutter config --enable-swift-package-manager
+   flutter build ios --config-only
+   ```
+   With CocoaPods, run only `flutter build ios --config-only`.
+2. Open `ios/Runner.xcworkspace`. **File → New → Target → Notification Service
+   Extension**, name it (for example `NotificationService`). Give it the same
+   deployment target (iOS 15+) and Team as Runner.
+
+   ![File → New → Target in Xcode](https://user-images.githubusercontent.com/40064496/194728921-ae8c464c-a53b-4d93-a71a-ea417fc620ce.png)
+
+   ![Choosing Notification Service Extension](https://user-images.githubusercontent.com/40064496/194729005-3f645f12-f782-43fc-b686-6bad5a2f65e5.png)
+
+   ![Naming the extension](https://user-images.githubusercontent.com/40064496/194729045-7956c95f-26ec-4f4a-9649-5f1bb0fbc575.png)
+3. Select the new target, **General → Frameworks and Libraries → + → Add Other →
+   Add Package Dependency → Add Local…**, pick the folder
+   `ios/Flutter/ephemeral/Packages/.packages/awesome_notifications_onesignal` (from pub.dev
+   its name carries the version, e.g. `awesome_notifications_onesignal-1.0.0`) and add
+   its product **`AwesomeNotificationsOneSignalExtension`** to the extension.
+
+   With CocoaPods, add the extension's target to `ios/Podfile` instead, below Runner's (which
+   needs the `IosAwnCore` line of the
+   [core's iOS setup](https://pub.dev/packages/awesome_notifications#-ios)), then run
+   `pod install` in `ios/`:
+   ```ruby
+   target 'NotificationService' do
+     use_frameworks!
+     pod 'IosAwnCore', :path => '.symlinks/plugins/awesome_notifications/ios'
+     pod 'AwesomeNotificationsOneSignalExtension', :path => '.symlinks/plugins/awesome_notifications_onesignal/ios'
+   end
+   ```
+4. Replace the content of the extension's `NotificationService.swift` with:
+   ```swift
+   import AwesomeNotificationsOneSignalExtension
+
+   class NotificationService: AwesomeOneSignalServiceExtension {}
+   ```
+5. Add the **App Groups** capability, with the same group, to Runner **and** to
+   the extension: they share the channels and the events through it. Its name
+   must start with `group.`. Either set your own name with the `AwnAppGroupName`
+   key in both `Info.plist` files:
+   ```xml
+   <key>AwnAppGroupName</key>
+   <string>group.com.example.app</string>
+   ```
+   or use the one the plugin generates, printed on the debug console when the app
+   initializes the plugin (`[AwesomeNotifications] App Group: group.awn.…`).
+
+   ![The generated App Group name on the debug console](https://user-images.githubusercontent.com/113704924/194730007-3e278bd3-a24d-481f-a99b-ae18a25ae36a.png)
+
+   Runner, with **App Groups**, **Push Notifications** and **Background Modes →
+   Remote notifications**:
+
+   ![Runner capabilities](https://user-images.githubusercontent.com/113704924/194729763-adfb1d42-9bba-4aa5-908f-91eae574735e.png)
+
+   The extension, with the same App Group:
+
+   ![Extension App Group](https://user-images.githubusercontent.com/113704924/194729936-eb5877b9-0ed1-43d5-879a-07a4f13f253e.png)
+
+   A fixed name with `AwnAppGroupName` in `Info.plist`:
+
+   ![AwnAppGroupName in Info.plist](https://github.com/rafaelsetragni/awesome_notifications_fcm/blob/3138a8311076e8a54a5830fa71532cd135e65847/example/assets/images/Screenshot-fixed-app-group.png?raw=true)
+6. In Runner's **Build Phases**, keep **Embed Foundation Extensions** above
+   **Run Script** / **Thin Binary** if Xcode reports a dependency cycle.
+
+This package's extension **replaces** OneSignal's and still runs OneSignal's work (badge
+increments and confirmed deliveries). Its library brings OneSignal's `OneSignalExtension`
+itself.
+
+**If you followed OneSignal's guide** and already have a `OneSignalNotificationServiceExtension`
+target, keep the target and its App Group, and replace its code and its `OneSignalXCFramework`
+dependency with the above. One app has one Notification Service Extension.
+
+**OneSignal's App Group.** OneSignal's SDK keeps the badge count and the confirmed deliveries
+in an App Group too, by default `group.<bundle id>.onesignal`. Point it to the same group, with
+the `OneSignal_app_groups_key` key in both `Info.plist` files:
+
+```xml
+<key>OneSignal_app_groups_key</key>
+<string>group.com.example.app</string>
+```
+
+Or add OneSignal's group to both targets as well. Without it, badge increments don't apply.
 
 Every push must carry `"mutable-content": 1`, or iOS skips the extension: keep
 `"mutable_content": true` in OneSignal's API requests.
 
 <br>
 
-## The payload
+## 🗺️ The payload
 
 Messages from OneSignal's dashboard or API work as they are:
 
@@ -184,8 +250,8 @@ The notification keeps the push's original keys (iOS: in its `userInfo`; Android
 extras and the intent that opens the app).
 
 **The awesome sections win.** Put `content`, `actionButtons`, `schedule`, `localizations`,
-`conversation` or `call` in the additional data (as JSON objects, or JSON strings like the
-FCM payload); they are merged over what the push's own fields give. `android` and `ios`
+`conversation` or `call` in the additional data (as JSON objects, or as JSON strings); they
+are merged over what the push's own fields give. `android` and `ios`
 sections are merged last, each on its own platform:
 
 ```json
@@ -294,7 +360,7 @@ Give a push its own `content.id` to replace an earlier notification of the same 
    (with the exceptions above). Move the tap handling you want in every app state to the core's
    `onActionReceived`: it also receives the taps of local notifications, and runs in background.
 4. If you had your own Android `INotificationServiceExtension`, extend
-   `AwnOneSignalNotificationExtension` instead (see [Android setup](#android-setup)).
+   `AwnOneSignalNotificationExtension` instead (see [Android setup](#-android-setup)).
 5. To shape a push beyond OneSignal's fields, add the awesome sections to its additional data.
 
 <br>
@@ -303,12 +369,12 @@ Give a push its own `content.id` to replace an earlier notification of the same 
 
 | Feature | Android | iOS |
 |---|:-:|:-:|
-| Pushes shown by the core (foreground, background, killed) | 🧪 | 🧪 |
-| OneSignal's fields mapped (title, body, images, buttons, group, launch URL) | 🧪 | 🧪 |
-| Awesome sections in the additional data | 🧪 | 🧪 |
-| OneSignal's click listener and open statistics | 🧪 | 🧪 |
-| OneSignal's foreground listener | 🧪 | 🧪 |
-| OneSignal's extension work (receipts, badge increments) | 🧪 | 🧪 |
+| Pushes shown by the core (foreground, background, killed) | ✅ | ✅ |
+| OneSignal's fields mapped (title, body, images, buttons, group, launch URL) | ✅ | ✅ |
+| Awesome sections in the additional data | ✅ | ✅ |
+| OneSignal's click listener and open statistics | ✅ | ✅ |
+| OneSignal's foreground listener | ✅ | ✅ |
+| OneSignal's extension work (receipts, badge increments) | ✅ | ✅ |
 | Fallback to OneSignal's display when the core can't show a push | 🧪 | ❌ |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform

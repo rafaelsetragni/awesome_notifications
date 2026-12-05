@@ -222,13 +222,10 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin {
             FcmDefinitions.CHANNEL_METHOD_NEW_NATIVE_TOKEN, arguments: ApnsTokenGate.hex(token))
     }
 
+    /// 0.12.1: the core's lifecycle (an app woken in background by a push,
+    /// never shown, is terminated).
     private func currentLifeCycle() -> NotificationLifeCycle {
-        switch UIApplication.shared.applicationState {
-        case .active: return .foreground
-        case .inactive: return .foreground
-        case .background: return .background
-        @unknown default: return .terminated
-        }
+        return AppLifeCycle.current
     }
 
     private func generateId(_ info: [String: Any]) -> Int {

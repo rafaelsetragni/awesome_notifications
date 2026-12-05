@@ -1,3 +1,8 @@
+## 1.0.0-dev.11
+
+* iOS and macOS: a Firebase notification's image (the console's, or `apns.fcm_options.image`) is shown as a big picture, and the APNs badge and the alert's localization keys reach the notification, as in 0.12.1. The image was missing.
+* iOS: a push shown by the Notification Service Extension is created and displayed with the app's lifecycle (Foreground, Background or Terminated), instead of always Terminated; an app closed from the app switcher is Terminated. A push received by the running app is stamped with the core's lifecycle, as in 0.12.1: an app woken in background by a push, never shown, is Terminated.
+
 ## 1.0.0-dev.10
 
 * Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.

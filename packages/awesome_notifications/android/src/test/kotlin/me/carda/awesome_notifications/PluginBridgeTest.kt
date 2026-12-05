@@ -562,6 +562,24 @@ class PluginBridgeTest {
         assertTrue(calls.isEmpty())
     }
 
+    /** 0.12.1: the tap that brings the app back arrives before the activity resumes. */
+    @Test fun aTapThatBringsTheAppBackIsABackgroundAction() {
+        AppLifeCycle.resetForTest()
+        AppLifeCycle.watch(context as Application)
+        try {
+            listen()
+            val activity = Robolectric.buildActivity(Activity::class.java).setup()
+            activity.pause().stop()
+            activity.restart()
+            plugin.onNewIntent(tapIntent(notificationModel(id = 8)))
+            @Suppress("UNCHECKED_CAST")
+            val args = events().single().arguments as Map<String, Any?>
+            assertEquals("Background", args[Definitions.NOTIFICATION_ACTION_LIFECYCLE])
+        } finally {
+            AppLifeCycle.resetForTest()
+        }
+    }
+
     @Test fun aDismissActionTapDismissesAndEmitsTheDismissEvent() {
         listen()
         plugin.onNewIntent(tapIntent(notificationModel(id = 7, actionType = "DismissAction")))
@@ -794,7 +812,7 @@ class PluginBridgeTest {
         Mockito.verify(call("getAppLifeCycle")).success("Foreground")
     }
 
-    /** 0.12.1: with the activity finished the process is in background, not terminated. */
+    /** 0.12.1: the activities' events; with the activity finished the process is in background. */
     @Test fun aFinishedActivityIsBackgroundWhileTheProcessLives() {
         AppLifeCycle.resetForTest()
         AppLifeCycle.watch(context as Application)
@@ -802,12 +820,16 @@ class PluginBridgeTest {
             assertEquals(NotificationLifeCycle.Terminated, AppLifeCycle.current(context))
             val activity = Robolectric.buildActivity(Activity::class.java).setup()
             assertEquals(NotificationLifeCycle.Foreground, AppLifeCycle.current(context))
+            activity.pause()
+            assertEquals(NotificationLifeCycle.Foreground, AppLifeCycle.current(context))
+            activity.stop()
+            assertEquals(NotificationLifeCycle.Background, AppLifeCycle.current(context))
+            // 0.12.1: back from the background, the tap arrives before onResume.
+            activity.restart().start()
+            assertEquals(NotificationLifeCycle.Background, AppLifeCycle.current(context))
+            activity.resume()
+            assertEquals(NotificationLifeCycle.Foreground, AppLifeCycle.current(context))
             activity.pause().stop().destroy()
-            val process = ActivityManager.RunningAppProcessInfo().apply {
-                pid = android.os.Process.myPid()
-                importance = ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED
-            }
-            shadowOf(context.getSystemService(ActivityManager::class.java)).setProcesses(listOf(process))
             assertEquals(NotificationLifeCycle.Background, AppLifeCycle.current(context))
         } finally {
             AppLifeCycle.resetForTest()

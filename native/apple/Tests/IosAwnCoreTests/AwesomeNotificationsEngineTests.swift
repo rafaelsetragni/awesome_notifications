@@ -154,6 +154,20 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
         tap(EngineFixtures.model(id: 502))
         XCTAssertEqual(recorder.events.last?.data[Definitions.NOTIFICATION_ACTION_LIFECYCLE] as? String,
                        "Foreground")
+
+        // 0.12.1: a tap that brings the app back from the background arrives
+        // before it is active again, and a swipe with it there: background.
+        AppLifeCycle.current = .background
+        recorder.clear()
+        tap(EngineFixtures.model(id: 503))
+        XCTAssertEqual(recorder.events.last?.data[Definitions.NOTIFICATION_ACTION_LIFECYCLE] as? String,
+                       "Background")
+        receive(FakeNotificationCenter.response(
+            EngineFixtures.delivered(EngineFixtures.model(id: 504)),
+            action: UNNotificationDismissActionIdentifier))
+        XCTAssertEqual(recorder.events.last?.data[Definitions.NOTIFICATION_DISMISSED_LIFECYCLE] as? String,
+                       "Background")
+        AppLifeCycle.current = .foreground
         core.getInitialAction(removeFromEvents: false) { after = $0 }
         XCTAssertNil(after)
     }
