@@ -213,11 +213,11 @@ open class NotificationBuilder {
 
         let unContent = UNMutableNotificationContent()
         let title = mapUtils.getString(content[Definitions.NOTIFICATION_TITLE])
-        if !stringUtils.isNullOrEmpty(title) { unContent.title = stringUtils.withoutHtmlTags(title!) }
+        if !stringUtils.isNullOrEmpty(title) { unContent.title = stringUtils.plainText(fromHtml: title!) }
         let body = mapUtils.getString(content[Definitions.NOTIFICATION_BODY])
-        if !stringUtils.isNullOrEmpty(body) { unContent.body = stringUtils.withoutHtmlTags(body!) }
+        if !stringUtils.isNullOrEmpty(body) { unContent.body = stringUtils.plainText(fromHtml: body!) }
         let summary = mapUtils.getString(content[Definitions.NOTIFICATION_SUMMARY])
-        if !stringUtils.isNullOrEmpty(summary) { unContent.subtitle = stringUtils.withoutHtmlTags(summary!) }
+        if !stringUtils.isNullOrEmpty(summary) { unContent.subtitle = stringUtils.plainText(fromHtml: summary!) }
         unContent.categoryIdentifier = categoryIdentifier(forModel: model)
         if let thread = threadIdentifier(forContent: content) {
             unContent.threadIdentifier = thread
@@ -416,7 +416,8 @@ open class NotificationBuilder {
         for button in buttons {
             guard let key = mapUtils.getString(button[Definitions.NOTIFICATION_BUTTON_KEY]),
                   !key.isEmpty else { continue }
-            let label = mapUtils.getString(button[Definitions.NOTIFICATION_BUTTON_LABEL]) ?? key
+            let label = stringUtils.plainText(
+                fromHtml: mapUtils.getString(button[Definitions.NOTIFICATION_BUTTON_LABEL]) ?? key)
             let actionType =
                 ActionType.from(mapUtils.getString(button[Definitions.NOTIFICATION_ACTION_TYPE]))
 

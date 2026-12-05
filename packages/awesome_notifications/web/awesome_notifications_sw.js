@@ -225,11 +225,14 @@ function imageUrl(image) {
   return null;
 }
 
+// The rules of AwesomeHtmlUtils.removeAllHtmlTags: <br> and </p> become line
+// breaks, the other tags go, the basic entities are read (&amp; last).
 function plainText(html) {
   if (typeof html !== 'string') return '';
-  return html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')
+  return html.replace(/<br\s*\/?>|<\/p\s*>/gi, '\n').replace(/<[a-zA-Z/!][^>]*>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    .replace(/&apos;/g, "'").replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&');
 }
 
 /** What the core's web engine would show, without the page (no channel). */

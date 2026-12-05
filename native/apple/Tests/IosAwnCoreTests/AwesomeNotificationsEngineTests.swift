@@ -337,6 +337,14 @@ final class AwesomeNotificationsEngineTests: XCTestCase {
         XCTAssertFalse(delete.options.contains(.foreground))
     }
 
+    func testButtonLabelsShowWithoutHtml() {
+        let category = builder.actionCategory(forModel: EngineFixtures.model(id: 1, buttons: [
+            [Definitions.NOTIFICATION_BUTTON_KEY: "ok",
+             Definitions.NOTIFICATION_BUTTON_LABEL: "<b>Yes</b> &amp; go"]
+        ]))
+        XCTAssertEqual(category?.actions.first?.title, "Yes & go")
+    }
+
     func testButtonsWithoutKeysRegisterNoCategory() {
         XCTAssertNil(builder.actionCategory(forModel: EngineFixtures.model(id: 1, buttons: [
             [Definitions.NOTIFICATION_BUTTON_LABEL: "No key"]

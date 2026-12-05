@@ -1142,6 +1142,8 @@ and so on), documented in their READMEs.
 | playbackSpeed                 | NO       | The playback speed on media player notifications: 1.0 is normal, 0 when paused, negative when rewinding  | double                    | Unlimited               | -             |
 | actionType                    | NO       | What a tap on the body of the notification does (see [Notification Action Types](#-notification-action-types)) | ActionType          | -                       | Default       |
 
+`title`, `body`, `summary` and the buttons' `label` accept basic HTML (`<b>`, `<i>`, `<br>`…). Android draws it. The other platforms show plain text, as the user would read it: `<br>` and `</p>` become line breaks, the other tags are removed and the basic entities are read (`&amp;` → `&`). The app always receives the original text.
+
 <br>
 
 ## NotificationActionButton ("actionButtons" in Push data) - (optional)

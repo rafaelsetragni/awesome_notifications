@@ -356,6 +356,8 @@ void main() {
       expect(options.title, 'Hi & welcome');
       expect(options.body, 'Line\nNext <tag> "q" \'s\'');
       expect(WebNotificationsEngine.plainText(null), '');
+      expect(WebNotificationsEngine.plainText('a</p>b &apos;c&apos; 2 < 3'),
+          "a\nb 'c' 2 < 3");
     });
 
     test('the large icon is the icon; the big picture only on its layout', () {
