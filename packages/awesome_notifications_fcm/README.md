@@ -421,9 +421,9 @@ top level of the payload, the same in every resend of an event:
 
 ## 🧩 With the other push packages
 
-* **Windows and Linux:** add
-  [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) and
-  [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush)
+* **Linux and Windows:** add
+  [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) and
+  [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns)
   to the same app. They read the same payload; send each device's events through one service
   only.
 * **`awesome_notifications_unifiedpush` on Android:** both can be active; register in
