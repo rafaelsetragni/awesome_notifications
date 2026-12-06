@@ -855,3 +855,36 @@ TEST(MessagesAndMediaJoinTheFirstOfTheirGroupOnScreen) {
   h.create(withConversation);
   EXPECT_EQ(shownId(), int64_t(9));
 }
+
+TEST(MessagesOfAGroupAreStackedOnItsNotification) {
+  Harness h;
+  auto shownMessages = [&] {
+    std::vector<std::string> out;
+    ValueMap content = getMap(h.presenter->presented.back().model, "content");
+    for (const auto& m : getList(content, "messages"))
+      out.push_back(str(m.map(), "title") + ":" + str(m.map(), "message"));
+    return out;
+  };
+  using Lines = std::vector<std::string>;
+  h.create(model(1, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", "Ann"},
+                     {"body", "hi"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Ann:hi"}));
+  h.create(model(2, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", "Bob"},
+                     {"body", "yo"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Ann:hi", "Bob:yo"}));
+  // A MessagingGroup of the same group keeps its own messages.
+  h.create(model(3, {{"notificationLayout", "MessagingGroup"}, {"groupKey", "chat"},
+                     {"title", "Cy"}, {"body", "hey"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Cy:hey"}));
+  // Once the group left the screen, its messages start over.
+  h.presenter->delivered.clear();
+  h.create(model(4, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", "Di"},
+                     {"body", "new"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Di:new"}));
+  // Without a groupKey, only the message itself.
+  h.create(model(5, {{"notificationLayout", "Messaging"}, {"title", "Ed"}, {"body", "solo"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Ed:solo"}));
+  // Other layouts carry no messages.
+  h.create(model(6, {{"groupKey", "chat"}, {"body", "plain"}}));
+  EXPECT_TRUE(getList(getMap(h.presenter->presented.back().model, "content"), "messages").empty());
+}

@@ -154,13 +154,20 @@ class AWN_API AwesomeNotifications {
   /// 0.12.1 Android: a Messaging / MessagingGroup message (with a title) or a
   /// MediaPlayer notification is shown under the id of the first notification
   /// of its group still on screen. Also records [model]'s group for the next.
-  int64_t groupedId(const ValueMap& model, int64_t id);
+  /// `groupOnScreen`: whether the group had a notification on screen before.
+  int64_t groupedId(const ValueMap& model, int64_t id, bool* groupOnScreen = nullptr);
+  /// 0.12.1 Android: a Messaging / MessagingGroup message (with a title) is
+  /// added to its group's messages, which its notification shows; they start
+  /// over once the group left the screen. Returns the content with them.
+  ValueMap stackMessage(const ValueMap& content, bool groupOnScreen);
 
   /// The group key and first-registration order of each notification shown
   /// with a `groupKey`, as 0.12 Android kept them in the notification's
   /// extras: a repost of the same id in the same group keeps its order.
   std::map<int64_t, std::pair<std::string, uint64_t>> groups_;
   uint64_t nextGroupOrder_ = 1;
+  /// The messages of each Messaging group (groupKey, ".Gr" for MessagingGroup).
+  std::map<std::string, ValueList> messages_;
 
   std::shared_ptr<NotificationPresenter> presenter_;
   std::shared_ptr<Dispatcher> dispatcher_;

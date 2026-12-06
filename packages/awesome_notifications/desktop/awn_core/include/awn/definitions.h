@@ -25,6 +25,13 @@ inline constexpr const char* NOTIFICATION_BIG_PICTURE = "bigPicture";
 inline constexpr const char* NOTIFICATION_ROUNDED_LARGE_ICON = "roundedLargeIcon";
 inline constexpr const char* NOTIFICATION_WAKE_UP_SCREEN = "wakeUpScreen";
 inline constexpr const char* NOTIFICATION_CATEGORY = "category";
+inline constexpr const char* NOTIFICATION_PROGRESS = "progress";
+/// The messages a Messaging / MessagingGroup notification shows, each with:
+inline constexpr const char* NOTIFICATION_MESSAGES = "messages";
+inline constexpr const char* NOTIFICATION_MESSAGE_TITLE = "title";
+inline constexpr const char* NOTIFICATION_MESSAGE_TEXT = "message";
+inline constexpr const char* NOTIFICATION_MESSAGE_LARGE_ICON = "largeIcon";
+inline constexpr const char* NOTIFICATION_MESSAGE_TIMESTAMP = "timestamp";
 
 // Action button fields
 inline constexpr const char* NOTIFICATION_BUTTON_KEY = "key";
@@ -32,6 +39,7 @@ inline constexpr const char* NOTIFICATION_BUTTON_LABEL = "label";
 inline constexpr const char* NOTIFICATION_BUTTON_ENABLED = "enabled";
 inline constexpr const char* NOTIFICATION_REQUIRE_INPUT_TEXT = "requireInputText";
 inline constexpr const char* NOTIFICATION_IS_DANGEROUS_OPTION = "isDangerousOption";
+inline constexpr const char* NOTIFICATION_BUTTON_ICON = "icon";
 inline constexpr const char* NOTIFICATION_BUTTON_KEY_PRESSED = "buttonKeyPressed";
 inline constexpr const char* NOTIFICATION_BUTTON_KEY_INPUT = "buttonKeyInput";
 

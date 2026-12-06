@@ -217,6 +217,8 @@ void awesome_notifications_plugin_register_with_registrar(FlPluginRegistrar* reg
       });
 
   bridge->presenter->Start();
+  // The dock dropped the count when the app last quit: show the stored one.
+  bridge->presenter->setBadge(core.badge());
 
   // The plugin lives as long as the engine (the channel handler holds it).
   (void)plugin;

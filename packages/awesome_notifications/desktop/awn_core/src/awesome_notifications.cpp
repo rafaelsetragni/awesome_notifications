@@ -1,11 +1,13 @@
 #include "awn/awesome_notifications.h"
 
 #include <algorithm>
+#include <chrono>
 #include <fstream>
 #include <set>
 
 #include "awn/definitions.h"
 #include "awn/exception.h"
+#include "awn/freedesktop.h"
 #include "awn/registries.h"
 
 namespace awn {
@@ -250,14 +252,18 @@ void AwesomeNotifications::createNotification(
     return;
   }
 
-  // 0.12.1 Android: a message or a media player joins its group's notification.
+  // 0.12.1 Android: a message or a media player joins its group's notification,
+  // which shows the group's messages.
   if (immediate) {
-    int64_t shownId = groupedId(built.model, built.id);
+    bool groupOnScreen = false;
+    int64_t shownId = groupedId(built.model, built.id, &groupOnScreen);
+    if (joinsItsGroup(built.model, shownContent))
+      shownContent = stackMessage(shownContent, groupOnScreen);
     if (shownId != built.id) {
       built.id = shownId;
       shownContent[defs::NOTIFICATION_ID] = Value(shownId);
-      built.model[defs::NOTIFICATION_CONTENT] = Value(shownContent);
     }
+    built.model[defs::NOTIFICATION_CONTENT] = Value(shownContent);
   }
 
   // 0.12.1: the content may ask not to be shown in this lifecycle; its created
@@ -569,7 +575,7 @@ void AwesomeNotifications::forgetIfGone(int64_t id) {
   if (!contains(presenter_->pendingIds(), id)) store_->remove(id);
 }
 
-int64_t AwesomeNotifications::groupedId(const ValueMap& model, int64_t id) {
+int64_t AwesomeNotifications::groupedId(const ValueMap& model, int64_t id, bool* groupOnScreen) {
   ValueMap content = NotificationBuilder::content(model);
   std::string groupKey = getString(content, defs::NOTIFICATION_GROUP_KEY).value_or("");
   if (groupKey.empty()) {
@@ -590,6 +596,7 @@ int64_t AwesomeNotifications::groupedId(const ValueMap& model, int64_t id) {
     ++it;
   }
   std::sort(onScreen.begin(), onScreen.end());
+  if (groupOnScreen) *groupOnScreen = !onScreen.empty();
 
   int64_t shownId = id;
   if (!onScreen.empty() && joinsItsGroup(model, content)) shownId = onScreen.front().second;
@@ -598,6 +605,39 @@ int64_t AwesomeNotifications::groupedId(const ValueMap& model, int64_t id) {
   if (existing == groups_.end() || existing->second.first != groupKey)
     groups_[shownId] = {groupKey, nextGroupOrder_++};
   return shownId;
+}
+
+ValueMap AwesomeNotifications::stackMessage(const ValueMap& content, bool groupOnScreen) {
+  std::string layout = getString(content, defs::NOTIFICATION_LAYOUT).value_or("");
+  if (layout == "MediaPlayer") return content;
+  std::string groupKey = getString(content, defs::NOTIFICATION_GROUP_KEY).value_or("");
+
+  ValueMap message{
+      {defs::NOTIFICATION_MESSAGE_TITLE, Value(getString(content, defs::NOTIFICATION_TITLE).value_or(""))},
+      {defs::NOTIFICATION_MESSAGE_TEXT, Value(getString(content, defs::NOTIFICATION_BODY).value_or(""))},
+      {defs::NOTIFICATION_MESSAGE_TIMESTAMP,
+       Value(static_cast<int64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                      std::chrono::system_clock::now().time_since_epoch())
+                                      .count()))}};
+  if (auto icon = getString(content, defs::NOTIFICATION_LARGE_ICON))
+    message[defs::NOTIFICATION_MESSAGE_LARGE_ICON] = Value(*icon);
+
+  ValueList messages;
+  if (!groupKey.empty()) {
+    std::string queue = groupKey + (layout == "MessagingGroup" ? ".Gr" : "");
+    if (!groupOnScreen) messages_.erase(queue);
+    // Messages the content brings replace the group's.
+    ValueList given = getList(content, defs::NOTIFICATION_MESSAGES);
+    messages = given.empty() ? messages_[queue] : given;
+    messages.push_back(Value(message));
+    while (messages.size() > Freedesktop::kMaxMessages) messages.erase(messages.begin());
+    messages_[queue] = messages;
+  } else {
+    messages.push_back(Value(message));
+  }
+  ValueMap stacked = content;
+  stacked[defs::NOTIFICATION_MESSAGES] = Value(std::move(messages));
+  return stacked;
 }
 
 }  // namespace awn

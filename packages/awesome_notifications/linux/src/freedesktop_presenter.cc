@@ -35,6 +35,7 @@ struct CallContext {
   int64_t id = 0;
   std::function<void(bool)> done;
   std::string inlineReply;
+  std::map<std::string, std::string> actionTargets;
 };
 
 }  // namespace
@@ -63,6 +64,64 @@ FreedesktopPresenter::~FreedesktopPresenter() {
 void FreedesktopPresenter::Start() {
   Connect();
   OnTimer();
+}
+
+void FreedesktopPresenter::setBadge(int64_t count) {
+  if (bus_ == nullptr) Connect();
+  if (bus_ == nullptr || appId_.empty()) return;
+  GVariantBuilder properties;
+  g_variant_builder_init(&properties, G_VARIANT_TYPE("a{sv}"));
+  g_variant_builder_add(&properties, "{sv}", "count", g_variant_new_int64(count));
+  g_variant_builder_add(&properties, "{sv}", "count-visible", g_variant_new_boolean(count > 0));
+  std::string uri = "application://" + appId_ + ".desktop";
+  std::string path = "/com/canonical/unity/launcherentry/" + std::to_string(g_str_hash(appId_.c_str()));
+  g_dbus_connection_emit_signal(bus_, nullptr, path.c_str(), "com.canonical.Unity.LauncherEntry",
+                                "Update", g_variant_new("(sa{sv})", uri.c_str(), &properties),
+                                nullptr);
+}
+
+bool FreedesktopPresenter::openSettings() {
+  // Each desktop's notification settings, by the XDG_CURRENT_DESKTOP names.
+  struct Settings {
+    std::vector<const char*> desktops;
+    std::vector<const char*> command;
+  };
+  static const std::vector<Settings> kSettings = {
+      {{"GNOME", "Unity", "Budgie", "Pantheon"}, {"gnome-control-center", "notifications"}},
+      {{"KDE"}, {"systemsettings", "kcm_notifications"}},
+      {{"KDE"}, {"kcmshell6", "kcm_notifications"}},
+      {{"KDE"}, {"kcmshell5", "kcm_notifications"}},
+      {{"XFCE"}, {"xfce4-notifyd-config"}},
+      {{"X-Cinnamon", "Cinnamon"}, {"cinnamon-settings", "notifications"}},
+      {{"MATE"}, {"mate-notification-properties"}},
+  };
+  std::vector<std::string> current;
+  if (const char* desktops = g_getenv("XDG_CURRENT_DESKTOP")) {
+    gchar** names = g_strsplit(desktops, ":", -1);
+    for (gchar** name = names; *name; ++name) current.emplace_back(*name);
+    g_strfreev(names);
+  }
+  auto launch = [](const Settings& settings) {
+    g_autofree gchar* program = g_find_program_in_path(settings.command.front());
+    if (program == nullptr) return false;
+    std::vector<gchar*> argv{program};
+    for (size_t i = 1; i < settings.command.size(); ++i)
+      argv.push_back(const_cast<gchar*>(settings.command[i]));
+    argv.push_back(nullptr);
+    // The settings app's own messages don't belong in the app's output.
+    auto flags = static_cast<GSpawnFlags>(G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL);
+    return g_spawn_async(nullptr, argv.data(), nullptr, flags, nullptr, nullptr, nullptr,
+                         nullptr) == TRUE;
+  };
+  // The current desktop's first, else any one installed.
+  for (const auto& settings : kSettings)
+    for (const char* desktop : settings.desktops)
+      if (std::find(current.begin(), current.end(), desktop) != current.end() &&
+          launch(settings))
+        return true;
+  for (const auto& settings : kSettings)
+    if (launch(settings)) return true;
+  return false;
 }
 
 bool FreedesktopPresenter::Connect() {
@@ -94,6 +153,24 @@ bool FreedesktopPresenter::Connect() {
   while (g_variant_iter_loop(iter, "&s", &capability)) capabilities_.insert(capability);
   g_variant_iter_free(iter);
   g_variant_unref(reply);
+
+  // What the server name tells: the spec has no capability for the "value"
+  // hint (these servers draw it as a progress bar; elsewhere the body shows
+  // it), nor for line breaks the server drops.
+  GVariant* info = g_dbus_connection_call_sync(
+      bus_, kBusName, kObjectPath, kInterface, "GetServerInformation", nullptr,
+      G_VARIANT_TYPE("(ssss)"), G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, nullptr);
+  if (info != nullptr) {
+    const gchar* name = nullptr;
+    g_variant_get(info, "(&s&s&s&s)", &name, nullptr, nullptr, nullptr);
+    static const std::set<std::string> kDrawProgress = {
+        "Plasma", "dunst", "Xfce Notify Daemon", "mako", "SwayNotificationCenter"};
+    if (name && kDrawProgress.count(name)) capabilities_.insert(awn::Freedesktop::kDrawsProgress);
+    // GNOME Shell turns the body's line breaks into spaces.
+    if (g_strcmp0(name, "gnome-shell") == 0)
+      capabilities_.insert(awn::Freedesktop::kFlattensNewlines);
+    g_variant_unref(info);
+  }
   serverReachable_ = true;
   return true;
 }
@@ -187,11 +264,16 @@ void FreedesktopPresenter::Notify(int64_t id, const awn::FreedesktopNotification
   if (!n.inlineReplyAction.empty())
     g_variant_builder_add(&hints, "{sv}", "x-kde-reply-placeholder-text",
                           g_variant_new_string(n.inlineReplyPlaceholder.c_str()));
+  if (n.progress >= 0)
+    g_variant_builder_add(&hints, "{sv}", "value", g_variant_new_int32(n.progress));
+  if (n.actionIcons)
+    g_variant_builder_add(&hints, "{sv}", "action-icons", g_variant_new_boolean(TRUE));
 
   auto replaces = serverIds_.find(id);
   guint32 replacesId = replaces == serverIds_.end() ? 0 : replaces->second;
 
-  auto* context = new CallContext{weak_from_this(), id, std::move(done), n.inlineReplyAction};
+  auto* context =
+      new CallContext{weak_from_this(), id, std::move(done), n.inlineReplyAction, n.actionTargets};
   g_dbus_connection_call(
       bus_, kBusName, kObjectPath, kInterface, "Notify",
       g_variant_new("(susssasa{sv}i)", appId_.c_str(), replacesId, n.appIcon.c_str(),
@@ -223,6 +305,10 @@ void FreedesktopPresenter::Notify(int64_t id, const awn::FreedesktopNotification
           self->inlineReplies_.erase(serverId);
         else
           self->inlineReplies_[serverId] = context->inlineReply;
+        if (context->actionTargets.empty())
+          self->actionTargets_.erase(serverId);
+        else
+          self->actionTargets_[serverId] = context->actionTargets;
         if (context->done) context->done(true);
       },
       context);
@@ -247,6 +333,12 @@ void FreedesktopPresenter::OnSignal(const gchar* signal, GVariant* parameters) {
     std::string action = key;
     // The typed text arrives with NotificationReplied.
     if (action == awn::Freedesktop::kInlineReplyAction) return;
+    // With action icons, the key is the button's icon name.
+    auto targets = actionTargets_.find(serverId);
+    if (targets != actionTargets_.end()) {
+      auto target = targets->second.find(action);
+      if (target != targets->second.end()) action = target->second;
+    }
     notDismissals_.insert(serverId);
     awn::Activation activation;
     activation.arguments =
@@ -284,6 +376,7 @@ void FreedesktopPresenter::Forget(uint32_t serverId) {
   awnIds_.erase(serverId);
   notDismissals_.erase(serverId);
   inlineReplies_.erase(serverId);
+  actionTargets_.erase(serverId);
 }
 
 void FreedesktopPresenter::Close(uint32_t serverId) {

@@ -86,11 +86,22 @@ TEST(FreedesktopInputButtonIsTypedInPlaceWhenSupported) {
   EXPECT_EQ(inPlace.inlineReplyPlaceholder, std::string("Reply"));
   EXPECT_EQ(inPlace.actions[1].first, std::string(Freedesktop::kInlineReplyAction));
 
-  // Without the capability it is a plain button (no typed text).
-  auto plain = Freedesktop::render(modelWith({{"id", 2}}, buttons), {}, false, "Default",
+  // Without the capability (GNOME) the reply can't be typed: no button.
+  ValueList withOk = buttons;
+  withOk.push_back(ValueMap{{"key", "OK"}, {"label", "OK"}});
+  auto plain = Freedesktop::render(modelWith({{"id", 2}}, withOk), {}, false, "Default",
                                    {"actions"});
   EXPECT_TRUE(plain.inlineReplyAction.empty());
-  EXPECT_EQ(plain.actions[1].first, LaunchArgs::encode(2, "REPLY"));
+  EXPECT_EQ(plain.actions.size(), size_t(2));  // the default action and OK
+  EXPECT_EQ(plain.actions[1].first, LaunchArgs::encode(2, "OK"));
+
+  // Only one reply is typed in place: a second one is not shown either.
+  ValueList twoReplies = buttons;
+  twoReplies.push_back(
+      ValueMap{{"key", "NOTE"}, {"label", "Note"}, {"actionType", "InputField"}});
+  auto one = Freedesktop::render(modelWith({{"id", 2}}, twoReplies), {}, false, "Default", kFull);
+  EXPECT_EQ(one.actions.size(), size_t(2));
+  EXPECT_EQ(one.inlineReplyAction, LaunchArgs::encode(2, "REPLY"));
 }
 
 TEST(FreedesktopImagesFillTheSingleImageSlot) {
@@ -141,4 +152,96 @@ TEST(FreedesktopPresentationHintsOverrideTheChannel) {
   auto plain = Freedesktop::render(modelWith({{"id", 1}}), {}, false, "Default", kFull);
   EXPECT_TRUE(plain.soundName.empty());
   EXPECT_FALSE(plain.resident);
+}
+
+TEST(FreedesktopInboxShowsOneLinePerItemOverTheSummary) {
+  ValueMap inbox{{"id", 1}, {"notificationLayout", "Inbox"}, {"body", "a\r\nb\nc"}};
+  EXPECT_EQ(Freedesktop::render(modelWith(inbox), {}, false, "Default", kFull).body,
+            std::string("a\nb\nc\n+ 3 more"));
+  inbox["summary"] = "3 new";
+  EXPECT_EQ(Freedesktop::render(modelWith(inbox), {}, false, "Default", kFull).body,
+            std::string("a\nb\nc\n3 new"));
+}
+
+TEST(FreedesktopMessagingShowsTheGroupsMessages) {
+  ValueList messages{ValueMap{{"title", "Ann"}, {"message", "hi"}},
+                     ValueMap{{"title", "Bob"}, {"message", "yo"}}};
+  ValueMap content{{"id", 1},          {"notificationLayout", "Messaging"},
+                   {"title", "Bob"},   {"body", "yo"},
+                   {"messages", messages}};
+  auto n = Freedesktop::render(modelWith(content), {}, false, "Default", kFull);
+  EXPECT_EQ(n.summary, std::string("Bob"));
+  EXPECT_EQ(n.body, std::string("<b>Ann</b>: hi\n<b>Bob</b>: yo"));
+  // The summary is the conversation's title; without markup, plain text.
+  content["notificationLayout"] = "MessagingGroup";
+  content["summary"] = "Team";
+  auto group = Freedesktop::render(modelWith(content), {}, false, "Default", {"body"});
+  EXPECT_EQ(group.summary, std::string("Team"));
+  EXPECT_EQ(group.body, std::string("Ann: hi\nBob: yo"));
+}
+
+TEST(FreedesktopProgressBarSendsItsValue) {
+  ValueMap content{{"id", 1}, {"notificationLayout", "ProgressBar"}, {"body", "Downloading"},
+                   {"progress", 42.7}};
+  // GNOME draws no bar: the body shows it.
+  auto written = Freedesktop::render(modelWith(content), {}, false, "Default", kFull);
+  EXPECT_EQ(written.progress, 42);
+  EXPECT_EQ(written.body, std::string("Downloading\n▰▰▰▰▱▱▱"
+                                      "▱▱▱ 42%"));
+  std::set<std::string> drawing = kFull;
+  drawing.insert(Freedesktop::kDrawsProgress);
+  auto drawn = Freedesktop::render(modelWith(content), {}, false, "Default", drawing);
+  EXPECT_EQ(drawn.progress, 42);
+  EXPECT_EQ(drawn.body, std::string("Downloading"));
+  content["progress"] = 150;
+  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", drawing).progress, 100);
+  // Without a progress (indeterminate) or in another layout, no value.
+  content["progress"] = Value();
+  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", kFull).progress, -1);
+  content["progress"] = 30;
+  content["notificationLayout"] = "Default";
+  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", kFull).progress, -1);
+}
+
+TEST(FreedesktopButtonIconsWhereTheServerShowsThem) {
+  std::set<std::string> icons = kFull;
+  icons.insert("action-icons");
+  ValueList buttons{
+      ValueMap{{"key", "READ"}, {"label", "Read"}, {"icon", "resource://drawable/mail-read"}},
+      ValueMap{{"key", "DELETE"}, {"label", "Delete"}, {"icon", "edit-delete"}}};
+  auto n = Freedesktop::render(modelWith({{"id", 5}}, buttons), {}, false, "Default", icons);
+  EXPECT_TRUE(n.actionIcons);
+  EXPECT_EQ(n.actions[1].first, std::string("mail-read"));
+  EXPECT_EQ(n.actions[1].second, std::string("Read"));
+  EXPECT_EQ(n.actions[2].first, std::string("edit-delete"));
+  EXPECT_EQ(n.actionTargets["mail-read"], LaunchArgs::encode(5, "READ"));
+  EXPECT_EQ(n.actionTargets["edit-delete"], LaunchArgs::encode(5, "DELETE"));
+
+  // Without the capability, the buttons keep their keys.
+  auto plain = Freedesktop::render(modelWith({{"id", 5}}, buttons), {}, false, "Default", kFull);
+  EXPECT_FALSE(plain.actionIcons);
+  EXPECT_EQ(plain.actions[1].first, LaunchArgs::encode(5, "READ"));
+  EXPECT_TRUE(plain.actionTargets.empty());
+
+  // Every button needs its own icon name (files and URLs aren't names).
+  ValueList shared = buttons;
+  shared[1] = ValueMap{{"key", "DELETE"}, {"label", "Delete"}, {"icon", "mail-read"}};
+  EXPECT_FALSE(
+      Freedesktop::render(modelWith({{"id", 5}}, shared), {}, false, "Default", icons).actionIcons);
+  ValueList file = buttons;
+  file[1] = ValueMap{{"key", "DELETE"}, {"label", "Delete"}, {"icon", "file:///tmp/x.png"}};
+  EXPECT_FALSE(
+      Freedesktop::render(modelWith({{"id", 5}}, file), {}, false, "Default", icons).actionIcons);
+}
+
+TEST(FreedesktopBreaksLinesWhereTheServerFlattensThem) {
+  ValueList messages{ValueMap{{"title", "Ann"}, {"message", "hi"}},
+                     ValueMap{{"title", "Bob"}, {"message", "yo<br>there"}}};
+  ValueMap content{{"id", 1}, {"notificationLayout", "Messaging"}, {"messages", messages}};
+  std::set<std::string> gnome = kFull;
+  gnome.insert(Freedesktop::kFlattensNewlines);
+  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", gnome).body,
+            std::string("<b>Ann</b>: hi\u2028<b>Bob</b>: yo\u2028there"));
+  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", kFull).body,
+            std::string("<b>Ann</b>: hi\n<b>Bob</b>: yo\nthere"));
 }

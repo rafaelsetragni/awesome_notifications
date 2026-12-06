@@ -68,6 +68,14 @@ class FreedesktopPresenter : public awn::NotificationPresenter,
   int64_t utcOffset(const std::string& zone, awn::TimePoint utc) override;
   std::string systemLanguage() override;
   std::filesystem::path dataDirectory() override { return dataDirectory_; }
+  /// The count on the app's icon in the dock, through the Unity LauncherEntry
+  /// API (Ubuntu Dock, Dash to Dock, KDE Plasma, …), for the desktop entry
+  /// named after the application id. The dock forgets it when the app quits:
+  /// the plugin sends the stored count again at start.
+  void setBadge(int64_t count) override;
+  /// Opens the desktop's notification settings (GNOME, KDE Plasma, Xfce,
+  /// Cinnamon, MATE), where the user also turns Do Not Disturb on and off.
+  bool openSettings() override;
 
  private:
   /// What came due before it was missed with the app closed.
@@ -112,6 +120,9 @@ class FreedesktopPresenter : public awn::NotificationPresenter,
   std::set<uint32_t> notDismissals_;
   /// Server id -> the LaunchArgs of the button typed in place.
   std::map<uint32_t, std::string> inlineReplies_;
+  /// Server id -> (icon name -> LaunchArgs) of a notification with action
+  /// icons.
+  std::map<uint32_t, std::map<std::string, std::string>> actionTargets_;
 
   std::map<int64_t, Pending> pending_;
   guint timer_ = 0;
