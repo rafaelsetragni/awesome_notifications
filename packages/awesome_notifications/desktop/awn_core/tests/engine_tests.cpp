@@ -503,6 +503,23 @@ TEST(ScheduledNotificationIsPendingAndPredictedTerminated) {
   EXPECT_TRUE(h.store->get(6).has_value());
 }
 
+TEST(ScheduledNotificationDisplayedInTheBackgroundReportsBackground) {
+  Harness h;
+  NotificationBuilderRegistry::shared().registerDecorator(
+      10, [](auto inner) { return std::make_shared<ScheduleEverything>(inner); });
+  h.create(model(6));
+  h.lifeCycle = LifeCycle::Background;  // minimized when it fires
+  h.engine.onDisplayed(6);
+  EXPECT_EQ(str(h.last("notificationDisplayed")->content, "displayedLifeCycle"),
+            std::string("Background"));
+  h.engine.onActivated({LaunchArgs::encode(6), {}});
+  auto action = h.last("defaultAction");
+  EXPECT_EQ(str(action->content, "displayedLifeCycle"), std::string("Background"));
+  EXPECT_EQ(str(action->content, "displayedDate"),
+            str(h.last("notificationDisplayed")->content, "displayedDate"));
+  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Background"));
+}
+
 TEST(DismissKeepsScheduleCancelRemovesAll) {
   Harness h;
   h.create(model(1));

@@ -317,10 +317,8 @@ void AwesomeNotifications::onDisplayed(int64_t id) {
   LifeCycle lifeCycle = currentLifeCycle();
   ValueMap displayed =
       NotificationBuilder::registerDisplayedEvent(NotificationBuilder::content(*model), lifeCycle);
-  if (lifeCycle == LifeCycle::Foreground) {
-    tracker_.recordForegroundDisplay(
-        id, getString(displayed, defs::NOTIFICATION_DISPLAYED_DATE).value_or(""));
-  }
+  tracker_.recordDisplay(id, getString(displayed, defs::NOTIFICATION_DISPLAYED_DATE).value_or(""),
+                         lifeCycle);
   emit(defs::EVENT_NOTIFICATION_DISPLAYED, displayed);
 }
 
