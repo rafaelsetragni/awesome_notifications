@@ -7,6 +7,7 @@
 
 #include "awn/definitions.h"
 #include "awn/exception.h"
+#include "awn_schedules/cron_expression.h"
 
 namespace awn_schedules {
 
@@ -193,6 +194,106 @@ std::optional<TimePoint> nextCalendarDate(const ValueMap& schedule, TimePoint fi
   return std::nullopt;
 }
 
+/// A crontab date: "yyyy-MM-dd HH:mm:ss" (and an ignored zone), read as UTC
+/// like 0.12.
+std::optional<TimePoint> crontabDate(const Value& value) {
+  auto text = value.asString();
+  if (!text || text->size() < 19) return std::nullopt;
+  return DateUtils::parseUtc(text->substr(0, 19));
+}
+
+std::optional<TimePoint> crontabDate(const ValueMap& schedule, const char* key) {
+  auto it = schedule.find(key);
+  return it == schedule.end() ? std::nullopt : crontabDate(it->second);
+}
+
+int64_t yearOf(TimePoint utc) {
+  int64_t year;
+  unsigned month, day;
+  DateUtils::civilFromDays(utc.time_since_epoch().count() / kDay, year, month, day);
+  return year;
+}
+
+/// The first second strictly after `after` the cron expression matches, in
+/// the schedule's zone.
+std::optional<TimePoint> nextCronDate(const CronExpression& cron, TimePoint after,
+                                      const Zone& zone, const Zones& zones) {
+  auto toUtc = [&](int64_t localSeconds) {
+    TimePoint asUtc{std::chrono::seconds(localSeconds)};
+    int64_t guessOffset = zone.offsetAt(asUtc, zones);
+    TimePoint guess{std::chrono::seconds(localSeconds - guessOffset)};
+    int64_t realOffset = zone.offsetAt(guess, zones);
+    return realOffset == guessOffset ? guess
+                                     : TimePoint{std::chrono::seconds(localSeconds - realOffset)};
+  };
+  auto lastYear = cron.lastYear();
+  if (!lastYear) return std::nullopt;
+
+  TimePoint start = after + std::chrono::seconds(1);
+  int64_t local = start.time_since_epoch().count() + zone.offsetAt(start, zones);
+  int64_t days = local >= 0 ? local / kDay : (local - kDay + 1) / kDay;
+  // A day before, for a zone change that moves the wall clock back.
+  for (--days;;) {
+    int64_t y;
+    unsigned m, d;
+    DateUtils::civilFromDays(days, y, m, d);
+    if (y > *lastYear) return std::nullopt;
+    if (!cron.matchesYear(y)) {
+      days = DateUtils::daysFromCivil(y + 1, 1, 1);
+      continue;
+    }
+    if (!cron.matchesMonth(m)) {
+      days = m == 12 ? DateUtils::daysFromCivil(y + 1, 1, 1) : DateUtils::daysFromCivil(y, m + 1, 1);
+      continue;
+    }
+    int64_t mod = ((days % 7) + 7) % 7;  // 0 = Thursday
+    int weekday = static_cast<int>((mod + 4) % 7) + 1;
+    if (cron.matchesDay(y, m, d, weekday)) {
+      for (int h : cron.hours()) {
+        if (h > 23) continue;
+        for (int mi : cron.minutes()) {
+          if (mi > 59) continue;
+          for (int s : cron.seconds()) {
+            if (s > 59) continue;
+            TimePoint candidate = toUtc(days * kDay + h * 3600 + mi * 60 + s);
+            if (candidate >= start) return candidate;
+          }
+        }
+      }
+    }
+    ++days;
+  }
+}
+
+/// 0.12 NotificationCrontabModel.getNextValidDate.
+std::optional<TimePoint> nextCrontabDate(const ValueMap& schedule, TimePoint fixed,
+                                         const Zones& zones) {
+  Zone zone = zoneFor(schedule, zones, ".notificationCrontab.timeZone");
+  TimePoint now = std::chrono::time_point_cast<std::chrono::seconds>(fixed);
+  auto initial = crontabDate(schedule, keys::INITIAL_DATE_TIME);
+  auto expiration = crontabDate(schedule, keys::EXPIRATION_DATE_TIME);
+  if (expiration && now >= *expiration) return std::nullopt;
+
+  // Counted from the initial date when it is still ahead.
+  TimePoint reference = initial && *initial > now ? *initial - std::chrono::seconds(1) : now;
+
+  std::optional<TimePoint> next;
+  for (const auto& entry : awn::getList(schedule, keys::PRECISE_SCHEDULES)) {
+    auto date = crontabDate(entry);
+    if (!date || *date <= reference) continue;
+    if (!next || *date < *next) next = date;
+  }
+  if (auto expression = awn::getString(schedule, keys::CRONTAB_EXPRESSION);
+      expression && !expression->empty()) {
+    if (auto cron = CronExpression::parse(*expression, yearOf(now))) {
+      auto date = nextCronDate(*cron, reference, zone, zones);
+      if (date && (!next || *date < *next)) next = date;
+    }
+  }
+  if (next && expiration && *next > *expiration) return std::nullopt;
+  return next;
+}
+
 }  // namespace
 
 ScheduleMath::Kind ScheduleMath::kindOf(const ValueMap& schedule) {
@@ -246,13 +347,22 @@ void ScheduleMath::validate(const ValueMap& schedule, const Zones&) {
                       ".notificationInterval.interval");
       return;
     }
-    case Kind::Crontab:
-      if (!awn::has(schedule, keys::CRONTAB_EXPRESSION) &&
+    case Kind::Crontab: {
+      auto expression = awn::getString(schedule, keys::CRONTAB_EXPRESSION);
+      if ((!expression || expression->empty()) &&
           awn::getList(schedule, keys::PRECISE_SCHEDULES).empty())
         throw AwesomeNotificationsException(code::INVALID_ARGUMENTS,
                                             "At least one schedule parameter is required",
                                             code::DETAILED_REQUIRED_ARGUMENTS);
+      auto initial = crontabDate(schedule, keys::INITIAL_DATE_TIME);
+      auto expiration = crontabDate(schedule, keys::EXPIRATION_DATE_TIME);
+      if (initial && expiration && *initial >= *expiration)
+        throw invalid("Expiration date must be greater than initial date", ".periodOrder");
+      if (expression && !expression->empty() &&
+          !CronExpression::parse(*expression, yearOf(DateUtils::now())))
+        throw invalid("Schedule cron expression is invalid", ".crontabExpression");
       return;
+    }
     case Kind::None:
       return;
   }
@@ -272,7 +382,8 @@ std::optional<TimePoint> ScheduleMath::nextDate(const ValueMap& schedule, TimePo
     }
     case Kind::Calendar:
       return nextCalendarDate(schedule, fixed, zones);
-    case Kind::Crontab:  // not supported on desktop: never fires
+    case Kind::Crontab:
+      return nextCrontabDate(schedule, fixed, zones);
     case Kind::None:
       return std::nullopt;
   }
@@ -297,9 +408,13 @@ std::vector<TimePoint> ScheduleMath::nextDates(const ValueMap& schedule, TimePoi
 }
 
 std::string ScheduleMath::describe(const ValueMap& schedule, TimePoint date, const Zones& zones) {
-  if (kindOf(schedule) != Kind::Calendar)
+  Kind kind = kindOf(schedule);
+  if (kind != Kind::Calendar && kind != Kind::Crontab)
     return DateUtils::formatUtc(date) + " " + awn::defs::UTC_TIMEZONE;
-  Zone zone = zoneFor(schedule, zones, ".notificationCalendar.timeZone");
+  // The cron expression's calendar is in the schedule's zone, as a calendar's.
+  Zone zone = zoneFor(schedule, zones,
+                      kind == Kind::Calendar ? ".notificationCalendar.timeZone"
+                                             : ".notificationCrontab.timeZone");
   return wallClock(date, zone.offsetAt(date, zones)) + " " + zone.id;
 }
 
@@ -326,6 +441,8 @@ ValueMap ScheduleMath::normalized(const ValueMap& schedule, const Zones& zones) 
   } else {
     for (const char* key : kCrontabKeys)
       if (awn::has(schedule, key)) out[key] = schedule.at(key);
+    if (awn::has(schedule, keys::INITIAL_DATE_TIME))
+      out[keys::INITIAL_DATE_TIME] = schedule.at(keys::INITIAL_DATE_TIME);
   }
   return out;
 }

@@ -35,6 +35,7 @@ inline constexpr const char* WEEK_OF_YEAR = "weekOfYear";
 inline constexpr const char* CRONTAB_EXPRESSION = "crontabExpression";
 inline constexpr const char* PRECISE_SCHEDULES = "preciseSchedules";
 inline constexpr const char* EXPIRATION_DATE_TIME = "expirationDateTime";
+inline constexpr const char* INITIAL_DATE_TIME = "initialDateTime";
 }  // namespace keys
 
 /// UTC offset (seconds east of UTC) of time zone `zone` at instant `utc`.
@@ -60,7 +61,11 @@ struct Zones {
 ///    matches one second after the reference), the day of the month is ignored
 ///    when a weekday is given, and era / millisecond / weekOfMonth /
 ///    weekOfYear are ignored. The next date is strictly after the reference;
-///  - an interval is reference + interval.
+///  - an interval is reference + interval;
+///  - a crontab (NotificationAndroidCrontab) is the earliest of its next
+///    precise date and its cron expression's next date (CronExpression),
+///    neither before `initialDateTime` nor after `expirationDateTime`; its
+///    dates are UTC, as 0.12 read them.
 class ScheduleMath {
  public:
   enum class Kind { None, Interval, Calendar, Crontab };
