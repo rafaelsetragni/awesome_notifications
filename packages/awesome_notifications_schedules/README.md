@@ -218,10 +218,10 @@ NotificationAndroidCrontab(
 
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Interval and calendar schedules | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
-| List / cancel / `getNextDate` | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
-| Crontab schedules | ✅ | ❌ | ❌ | 🧪 | 🧪 | ❌ |
-| Delivered while the app is closed | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
+| Interval and calendar schedules | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| List / cancel / `getNextDate` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Crontab schedules | ✅ | ❌ | ❌ | 🧪 | ✅ | ❌ |
+| Delivered while the app is closed | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ❌ not available on this platform
 
