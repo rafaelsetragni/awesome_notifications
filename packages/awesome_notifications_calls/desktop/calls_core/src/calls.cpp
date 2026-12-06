@@ -222,24 +222,24 @@ ValueMap withState(const ValueMap& model, CallState state, std::optional<int64_t
   return result;
 }
 
+const std::string& stateText(const CallModel& call) {
+  switch (call.state) {
+    case CallState::incoming: return call.video ? call.texts.incomingVideo : call.texts.incoming;
+    case CallState::outgoing: return call.texts.outgoing;
+    case CallState::held: return call.texts.held;
+    case CallState::missed: return call.video ? call.texts.missedVideo : call.texts.missed;
+    case CallState::ongoing:
+    case CallState::ended: break;
+  }
+  return call.texts.ongoing;
+}
+
 ValueMap callNotification(const ValueMap& model, const CallModel& call) {
   ValueMap result = model;
   ValueMap content = awn::NotificationBuilder::content(model);
   if (text(content, defs::NOTIFICATION_TITLE).empty())
     content[defs::NOTIFICATION_TITLE] = call.displayName();
-  switch (call.state) {
-    case CallState::incoming:
-      content[defs::NOTIFICATION_BODY] = call.video ? call.texts.incomingVideo : call.texts.incoming;
-      break;
-    case CallState::outgoing:
-      content[defs::NOTIFICATION_BODY] = call.texts.outgoing;
-      break;
-    case CallState::held:
-      content[defs::NOTIFICATION_BODY] = call.texts.held;
-      break;
-    default:
-      content[defs::NOTIFICATION_BODY] = call.texts.ongoing;
-  }
+  content[defs::NOTIFICATION_BODY] = stateText(call);
   if (text(content, defs::NOTIFICATION_LARGE_ICON).empty() && !call.caller.avatar.empty()) {
     content[defs::NOTIFICATION_LARGE_ICON] = call.caller.avatar;
     content[defs::NOTIFICATION_ROUNDED_LARGE_ICON] = true;
@@ -408,9 +408,11 @@ ValueList CallController::activeCalls() const {
 }
 
 void CallController::deliver(const CallModel& call, const awn::BuiltNotification& built,
-                             std::function<void(bool)> done) {
+                             std::function<void(bool)> done, const std::string& appTitle,
+                             const std::string& appBody) {
   std::weak_ptr<CallController> weak = weak_from_this();
-  host_.present(built, [weak, call, built, done](bool shown) {
+  bool window = windows_ != nullptr;
+  auto presented = [weak, call, built, done, appTitle, appBody, window](bool shown) {
     auto self = weak.lock();
     if (shown && self) {
       std::optional<int64_t> replaced;
@@ -431,14 +433,73 @@ void CallController::deliver(const CallModel& call, const awn::BuiltNotification
           });
         }
       }
-      self->calls_[call.callId] = ActiveCall{call, built.model, built.id,
-                                             call.state == CallState::incoming ? ring : 0};
+      ActiveCall& active = self->calls_[call.callId];
+      active = ActiveCall{call,   built.model, built.id, call.state == CallState::incoming ? ring : 0,
+                          window, appTitle,    appBody};
+      if (window) self->showWindow(active);
       // The call moved to another notification id: the old one goes (it no
       // longer matches the call, so its removal doesn't end it).
       if (replaced) self->host_.cancel(*replaced);
     }
     done(shown);
-  });
+  };
+  // In a window, no notification is posted: the core still reports the call
+  // created and displayed.
+  if (window)
+    presented(true);
+  else
+    host_.present(built, std::move(presented));
+}
+
+void CallController::showWindow(const ActiveCall& active) {
+  if (!windows_ || !active.window) return;
+  const CallModel& call = active.call;
+  windows_->show(call, active.model, active.appTitle.empty() ? call.displayName() : active.appTitle,
+                 active.appBody.empty() ? stateText(call) : active.appBody);
+}
+
+void CallController::answer(ActiveCall& active) {
+  CallModel& call = active.call;
+  call.state = CallState::ongoing;
+  if (!call.startedAt) call.startedAt = host_.now ? host_.now() : 0;
+  active.ring = 0;
+  active.model = callNotification(withState(active.model, CallState::ongoing, call.startedAt), call);
+  if (host_.store) host_.store(active.notificationId, active.model);
+}
+
+void CallController::windowOpened(const std::string& callId) {
+  auto it = calls_.find(callId);
+  if (it == calls_.end() || !it->second.window || !host_.action) return;
+  host_.action(it->second.model, "", std::nullopt,
+               ValueMap{{defs::NOTIFICATION_ACTION_TYPE, "Default"},
+                        {defs::NOTIFICATION_AUTO_DISMISSIBLE, false}});
+}
+
+bool CallController::windowAction(const std::string& callId, Action action) {
+  auto it = calls_.find(callId);
+  if (it == calls_.end() || !it->second.window) return false;
+  ActiveCall& active = it->second;
+  bool ringing = active.call.state == CallState::incoming;
+  switch (action) {
+    case Action::accept:
+      if (!ringing || !active.call.has(Control::accept)) return false;
+      answer(active);
+      showWindow(active);
+      send(Action::accept, active.call, active.model);
+      return true;
+    case Action::decline:
+    case Action::hangUp: {
+      if (action == Action::decline ? !ringing || !active.call.has(Control::decline)
+                                    : ringing || !active.call.has(Control::hangUp))
+        return false;
+      ActiveCall ended = active;
+      drop(callId);
+      send(action, ended.call, ended.model);
+      return true;
+    }
+    default:
+      return false;  // no other call button on the desktop
+  }
 }
 
 void CallController::finish(const CallModel& call, const ValueMap& model) {
@@ -446,7 +507,9 @@ void CallController::finish(const CallModel& call, const ValueMap& model) {
   auto it = calls_.find(call.callId);
   if (it != calls_.end()) {
     if (it->second.notificationId != ids.front()) ids.push_back(it->second.notificationId);
+    bool window = it->second.window;
     calls_.erase(it);
+    if (window && windows_) windows_->close(call.callId);
   }
   for (auto id : ids) host_.cancel(id);
   if (call.state == CallState::missed && call.missedNotification) showMissed(call, model);
@@ -456,7 +519,9 @@ void CallController::drop(const std::string& callId) {
   auto it = calls_.find(callId);
   if (it == calls_.end()) return;
   int64_t id = it->second.notificationId;
+  bool window = it->second.window;
   calls_.erase(it);
+  if (window && windows_) windows_->close(callId);
   host_.cancel(id);
 }
 
@@ -497,7 +562,7 @@ std::optional<awn::ActionType> CallController::onActivated(const ValueMap& model
       if (!call.startedAt) call.startedAt = host_.now ? host_.now() : 0;
       ValueMap updated =
           callNotification(withState(model, CallState::ongoing, call.startedAt), call);
-      calls_[call.callId] = ActiveCall{call, updated, id, 0};
+      calls_[call.callId] = ActiveCall{call, updated, id, 0, false, "", ""};
       if (host_.store) host_.store(id, updated);
       awn::BuiltNotification built;
       built.id = id;
@@ -540,10 +605,12 @@ void CallController::end(const std::string& callId, EndReason reason) {
 
 void CallController::onRemoved(const std::vector<int64_t>& ids) {
   for (auto it = calls_.begin(); it != calls_.end();) {
-    if (std::find(ids.begin(), ids.end(), it->second.notificationId) != ids.end())
+    if (std::find(ids.begin(), ids.end(), it->second.notificationId) != ids.end()) {
+      if (it->second.window && windows_) windows_->close(it->first);
       it = calls_.erase(it);
-    else
+    } else {
       ++it;
+    }
   }
 }
 
@@ -579,11 +646,15 @@ std::optional<awn::BuiltNotification> CallBuilder::build(const ValueMap& model) 
     return built;
   }
 
+  // The title and body the app gave, for a call window.
+  ValueMap content = awn::NotificationBuilder::content(model);
+  std::string appTitle = text(content, defs::NOTIFICATION_TITLE);
+  std::string appBody = text(content, defs::NOTIFICATION_BODY);
   auto built = next(callNotification(model, *call));
   if (!built) return built;
-  built->deliver = [controller, parsed](const awn::BuiltNotification& final,
-                                        std::function<void(bool)> done) {
-    controller->deliver(parsed, final, std::move(done));
+  built->deliver = [controller, parsed, appTitle, appBody](const awn::BuiltNotification& final,
+                                                           std::function<void(bool)> done) {
+    controller->deliver(parsed, final, std::move(done), appTitle, appBody);
   };
   return built;
 }

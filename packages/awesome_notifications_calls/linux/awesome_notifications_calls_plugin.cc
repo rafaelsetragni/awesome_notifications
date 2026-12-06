@@ -9,6 +9,7 @@
 #include "awn/awesome_notifications.h"
 #include "awesome_notifications/awn_fl_value_codec.h"
 #include "awn_calls/calls.h"
+#include "call_window.h"
 
 #define AWESOME_NOTIFICATIONS_CALLS_PLUGIN(obj)                                     \
   (G_TYPE_CHECK_INSTANCE_CAST((obj), awesome_notifications_calls_plugin_get_type(), \
@@ -29,9 +30,9 @@ static void awesome_notifications_calls_plugin_init(AwesomeNotificationsCallsPlu
 namespace {
 
 /// The call side of the engine: lives as long as the app (one per process).
-/// Linux has no system call UI: a call is a critical, resident freedesktop
-/// notification with Accept / Decline (Hang up once answered), drawn by the
-/// core's presenter from the hints of the call builder.
+/// Linux has no system call UI: as on macOS, a call shows in a window of the
+/// app's own (GtkCallWindows) and posts no notification; the missed call
+/// notification still is one.
 struct Calls {
   FlEventChannel* events = nullptr;
   bool listening = false;
@@ -81,8 +82,17 @@ void awesome_notifications_calls_plugin_register_with_registrar(FlPluginRegistra
     fl_event_channel_send(calls->events, value, nullptr, nullptr);
   });
 
+  // A window of the app's own for each call, over the other windows.
+  std::weak_ptr<awn_calls::CallController> weak = calls->controller;
+  calls->controller->setWindows(std::make_shared<awn_calls::GtkCallWindows>(
+      [weak](const std::string& callId) {
+        if (auto controller = weak.lock()) controller->windowOpened(callId);
+      },
+      [weak](const std::string& callId, awn_calls::Action action) {
+        if (auto controller = weak.lock()) controller->windowAction(callId, action);
+      }));
+
   // Plugins register alphabetically: the core plugin already configured the
-  // engine. The core's bridge brings the window forward for Accept (a
-  // Default action) and leaves it for Decline / Hang up (silent).
+  // engine.
   awn_calls::RegisterCalls(calls->controller, awn_calls::desktopCapabilities(), core);
 }

@@ -5,12 +5,53 @@ import IosAwnCore
 /// The call windows of macOS: a floating panel per call, over the other
 /// windows and on every Space, while the app runs (the call posts no
 /// notification). Ringing: the caller's name, the call's state, the avatar,
-/// Decline and Accept. Afterwards: the time of the call and Hang up.
+/// Decline and Accept. Afterwards: the time of the call and Hang up. The
+/// windows show while the app is in the background; in the foreground the
+/// app shows the call itself.
 final class CallWindowPanel: NSObject, CallWindowPresenter {
 
     private var panels: [String: NSPanel] = [:]
     private var models: [String: CallWindowModel] = [:]
     private var ringers: [String: CallRinger] = [:]
+
+    override init() {
+        super.init()
+        // The app goes to the foreground or the background.
+        let center = NotificationCenter.default
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification,
+                     NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification] {
+            center.addObserver(self, selector: #selector(appChanged(_:)), name: name, object: nil)
+        }
+    }
+
+    @objc private func appChanged(_ notification: Notification) {
+        for (callId, panel) in panels {
+            if let call = models[callId]?.call { setVisible(panel, shows(call)) }
+        }
+    }
+
+    /// Whether the app is in the foreground: active, with one of its own
+    /// windows on screen.
+    private static var appInForeground: Bool {
+        guard NSApp.isActive else { return false }
+        return NSApp.windows.contains {
+            !($0 is NSPanel) && $0.styleMask.contains(.titled) && $0.isVisible && !$0.isMiniaturized
+        }
+    }
+
+    /// Whether the call's window shows: not while the app is in the
+    /// foreground (the app shows the call itself).
+    private func shows(_ call: NotificationCall) -> Bool {
+        !CallWindowPanel.appInForeground
+    }
+
+    private func setVisible(_ panel: NSPanel, _ visible: Bool) {
+        if !visible {
+            panel.orderOut(nil)
+        } else if !panel.isVisible {
+            panel.orderFrontRegardless()
+        }
+    }
 
     func show(_ call: NotificationCall, model callModel: [String: Any], title: String, subtitle: String) {
         if call.state == .incoming {
@@ -21,18 +62,22 @@ final class CallWindowPanel: NSObject, CallWindowPresenter {
         } else {
             ringers.removeValue(forKey: call.callId)?.stop()
         }
+        let visible = shows(call)
         if let model = models[call.callId] {
             model.update(call, title: title, subtitle: subtitle)
+            if let panel = panels[call.callId] { setVisible(panel, visible) }
             return
         }
         let callId = call.callId
+        let video = call.video
         let model = CallWindowModel(call, title: title, subtitle: subtitle, onOpen: {
             // A tap on the body opens the app, as on a notification.
             CallWindowPanel.bringAppToFront()
             CallManager.shared.windowOpened(callId)
         }, onAction: { action in
-            // Accept opens the app, as the notification's button does.
-            if action == .accept { CallWindowPanel.bringAppToFront() }
+            // Accepting a video call brings the app to the front (the video
+            // is there); the other buttons leave it where it is.
+            if action == .accept && video { CallWindowPanel.bringAppToFront() }
             CallManager.shared.windowAction(callId, action)
         })
         loadAvatar(call.caller.avatar, into: model)
@@ -59,7 +104,7 @@ final class CallWindowPanel: NSObject, CallWindowPresenter {
         place(panel)
         panels[callId] = panel
         models[callId] = model
-        panel.orderFrontRegardless()
+        if visible { panel.orderFrontRegardless() }
     }
 
     func close(_ callId: String) {

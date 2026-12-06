@@ -655,4 +655,137 @@ TEST(DesktopMethods) {
   EXPECT_TRUE(h.call("callActiveCalls").list().empty());
 }
 
+// MARK: - Call windows (Linux)
+
+namespace {
+
+/// What the call windows were asked to show.
+struct FakeWindows : CallWindows {
+  struct Shown {
+    CallState state;
+    std::string title;
+    std::string subtitle;
+    std::optional<int64_t> startedAt;
+  };
+  std::map<std::string, Shown> open;
+  int shows = 0;
+  std::vector<std::string> closed;
+  void show(const CallModel& call, const ValueMap&, const std::string& title,
+            const std::string& subtitle) override {
+    open[call.callId] = {call.state, title, subtitle, call.startedAt};
+    ++shows;
+  }
+  void close(const std::string& callId) override {
+    open.erase(callId);
+    closed.push_back(callId);
+  }
+};
+
+struct WindowHarness : Harness {
+  std::shared_ptr<FakeWindows> windows = std::make_shared<FakeWindows>();
+  WindowHarness() { controller->setWindows(windows); }
+};
+
+}  // namespace
+
+TEST(WindowCallPostsNoNotification) {
+  WindowHarness h;
+  EXPECT_EQ(h.create(model(70, callBlock())), std::string("true"));
+  EXPECT_TRUE(h.presenter->presented.empty());
+  EXPECT_EQ(h.count("notificationCreated"), 1);  // reported as on macOS
+  EXPECT_EQ(h.windows->open.size(), size_t(1));
+  const auto& shown = h.windows->open["c-1"];
+  EXPECT_TRUE(shown.state == CallState::incoming);
+  EXPECT_EQ(shown.title, std::string("Ana"));
+  EXPECT_EQ(shown.subtitle, std::string("Incoming call"));
+  EXPECT_EQ(str(h.calls()[0], "state"), std::string("incoming"));
+}
+
+TEST(WindowShowsTheAppsTitleAndBody) {
+  WindowHarness h;
+  h.create(model(71, callBlock({{"video", true}, {"groupName", "Team"}})));
+  EXPECT_EQ(h.windows->open["c-1"].title, std::string("Team"));
+  EXPECT_EQ(h.windows->open["c-1"].subtitle, std::string("Incoming video call"));
+  h.create(model(71, callBlock(), {{"title", "Mine"}, {"body", "Says hi"}}));
+  EXPECT_EQ(h.windows->open["c-1"].title, std::string("Mine"));
+  EXPECT_EQ(h.windows->open["c-1"].subtitle, std::string("Says hi"));
+}
+
+TEST(WindowAcceptMakesTheCallOngoingThenEmits) {
+  WindowHarness h;
+  h.create(model(72, callBlock()));
+  EXPECT_TRUE(h.controller->windowAction("c-1", Action::accept));
+  const auto& shown = h.windows->open["c-1"];
+  EXPECT_TRUE(shown.state == CallState::ongoing);
+  EXPECT_EQ(shown.subtitle, std::string("Ongoing call"));
+  EXPECT_TRUE(shown.startedAt == std::optional<int64_t>(h.now));
+  EXPECT_EQ(str(h.calls()[0], "state"), std::string("ongoing"));
+  EXPECT_EQ(h.lastAction(), std::string("awn.call.accept"));
+  EXPECT_TRUE(h.presenter->presented.empty());
+  // Ringing is over: Accept / Decline no longer apply, and no timeout comes.
+  EXPECT_FALSE(h.controller->windowAction("c-1", Action::accept));
+  EXPECT_FALSE(h.controller->windowAction("c-1", Action::decline));
+  h.fireTimers();
+  EXPECT_EQ(h.count("defaultAction"), 1);
+  // Hang up ends it and closes the window.
+  EXPECT_TRUE(h.controller->windowAction("c-1", Action::hangUp));
+  EXPECT_TRUE(h.windows->open.empty());
+  EXPECT_TRUE(h.calls().empty());
+  EXPECT_EQ(h.lastAction(), std::string("awn.call.hangUp"));
+  EXPECT_EQ(str(h.last("defaultAction")->content, "actionType"), std::string("SilentAction"));
+}
+
+TEST(WindowDeclineEndsTheCallThenEmits) {
+  WindowHarness h;
+  h.create(model(73, callBlock()));
+  EXPECT_FALSE(h.controller->windowAction("c-1", Action::hangUp));  // ringing
+  EXPECT_TRUE(h.controller->windowAction("c-1", Action::decline));
+  EXPECT_TRUE(h.windows->open.empty());
+  EXPECT_TRUE(h.calls().empty());
+  EXPECT_EQ(h.lastAction(), std::string("awn.call.decline"));
+  h.fireTimers();
+  EXPECT_EQ(h.count("defaultAction"), 1);
+  EXPECT_FALSE(h.presenter->last(missedId("c-1")) != nullptr);
+}
+
+TEST(WindowTapOpensTheAppAndKeepsTheCall) {
+  WindowHarness h;
+  h.create(model(74, callBlock()));
+  h.controller->windowOpened("c-1");
+  auto action = h.last("defaultAction");
+  EXPECT_TRUE(action != nullptr);
+  EXPECT_EQ(str(action->content, "buttonKeyPressed"), std::string(""));
+  EXPECT_EQ(str(getMap(action->content, "payload"), "callId"), std::string("c-1"));
+  EXPECT_EQ(h.windows->open.size(), size_t(1));
+  EXPECT_EQ(h.calls().size(), size_t(1));
+}
+
+TEST(WindowRingTimeoutMissesTheCall) {
+  WindowHarness h;
+  h.create(model(75, callBlock()));
+  h.fireTimers();
+  EXPECT_TRUE(h.windows->open.empty());
+  EXPECT_TRUE(h.calls().empty());
+  // The missed call is still a notification.
+  EXPECT_TRUE(h.presenter->last(missedId("c-1")) != nullptr);
+  EXPECT_EQ(h.lastAction(), std::string("awn.call.timeout"));
+}
+
+TEST(WindowClosesWhenTheCallEnds) {
+  WindowHarness h;
+  h.create(model(76, callBlock()));
+  h.create(model(76, callBlock({{"state", "ended"}})));
+  EXPECT_TRUE(h.windows->open.empty());
+  h.create(model(77, callBlock({{"callId", "c-77"}, {"state", "ongoing"}})));
+  EXPECT_TRUE(h.windows->open["c-77"].state == CallState::ongoing);
+  h.call("callEnd", Value(ValueMap{{"callId", "c-77"}}));
+  EXPECT_TRUE(h.windows->open.empty());
+  h.create(model(78, callBlock({{"callId", "c-78"}})));
+  h.engine.cancel(78);
+  EXPECT_TRUE(h.windows->open.empty());
+  EXPECT_TRUE(h.calls().empty());
+  EXPECT_TRUE(h.presenter->presented.empty() ||
+              h.presenter->last(76) == nullptr);  // no call notification
+}
+
 int main() { return awn_test::runAll(); }
