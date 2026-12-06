@@ -19,7 +19,11 @@ namespace awesome_notifications {
 /// running, an activation that brings the app forward starts it with
 /// `--awn-launch=<LaunchArgs>` (and `--awn-launch-input=<typed text>`); the
 /// other activations and the dismissals are kept for the app (missed_events.h).
-/// It quits once no instance is running and no notification is left.
+/// It also shows the notifications pushed while the app is closed (`Push`, from
+/// a push receiver such as awesome_notifications_unifiedpush's), checked
+/// against the channels the app saved, and keeps their creation and display
+/// for the app. It quits once no instance is running and no notification is
+/// left.
 namespace keeper {
 
 inline constexpr const char* kObjectPath = "/me/carda/AwesomeNotifications/Keeper";

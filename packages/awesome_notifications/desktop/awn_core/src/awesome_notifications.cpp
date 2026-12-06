@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <set>
 
 #include "awn/definitions.h"
 #include "awn/exception.h"
 #include "awn/freedesktop.h"
+#include "awn/json.h"
 #include "awn/registries.h"
 
 namespace awn {
@@ -136,11 +139,47 @@ void AwesomeNotifications::initialize(const ValueList& channels) {
   store_->retainWhere([&](int64_t id) {
     return contains(delivered, id) || contains(pending, id) || contains(missed, id);
   });
+  saveChannels();
 }
 
 void AwesomeNotifications::setChannel(const ValueMap& channelModel) {
   auto key = getString(channelModel, defs::NOTIFICATION_CHANNEL_KEY);
-  if (key) channels_[*key] = channelModel;
+  if (!key) return;
+  channels_[*key] = channelModel;
+  saveChannels();
+}
+
+namespace {
+constexpr const char* kChannelsFile = "channels.json";
+}  // namespace
+
+void AwesomeNotifications::saveChannels() const {
+  auto directory = presenter_ ? presenter_->dataDirectory() : std::filesystem::path();
+  if (directory.empty()) return;
+  ValueMap channels;
+  for (const auto& [key, model] : channels_) channels[key] = Value(model);
+  std::error_code ec;
+  std::filesystem::create_directories(directory, ec);
+  auto file = directory / kChannelsFile;
+  auto written = file;
+  written += ".new";
+  {
+    std::ofstream out(written, std::ios::trunc);
+    if (!(out << Json::encode(Value(channels)))) return;
+  }
+  std::filesystem::rename(written, file, ec);
+}
+
+std::optional<ValueMap> AwesomeNotifications::savedChannel(const std::filesystem::path& directory,
+                                                           const std::string& key) {
+  std::ifstream in(directory / kChannelsFile);
+  if (!in) return std::nullopt;
+  std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  auto channels = Json::decode(text);
+  if (!channels || !channels->isMap()) return std::nullopt;
+  ValueMap channel = getMap(channels->map(), key);
+  if (channel.empty()) return std::nullopt;
+  return channel;
 }
 
 std::optional<ValueMap> AwesomeNotifications::channel(const std::string& key) const {
@@ -150,7 +189,9 @@ std::optional<ValueMap> AwesomeNotifications::channel(const std::string& key) co
 }
 
 bool AwesomeNotifications::removeChannel(const std::string& key) {
-  return channels_.erase(key) > 0;
+  bool removed = channels_.erase(key) > 0;
+  if (removed) saveChannels();
+  return removed;
 }
 
 // MARK: - Badge (0.12.1)
@@ -446,6 +487,9 @@ void AwesomeNotifications::onMissedEvents(std::vector<MissedEvent> events,
     // Built now: the tap that started the app (activated after this) may
     // forget the model before Dart sets its listeners.
     if (auto model = store_->get(event.displayedId)) {
+      if (event.created)
+        missedCreations_[event.displayedId] = NotificationBuilder::registerCreatedEvent(
+            NotificationBuilder::content(*model), LifeCycle::Terminated);
       ValueMap displayed = NotificationBuilder::registerDisplayedEvent(
           NotificationBuilder::content(*model), LifeCycle::Terminated);
       if (!event.displayedDate.empty())
@@ -483,6 +527,12 @@ void AwesomeNotifications::onListenersSet() {
 }
 
 void AwesomeNotifications::displayedWhileClosed(int64_t id) {
+  auto created = missedCreations_.find(id);
+  if (created != missedCreations_.end()) {
+    ValueMap event = std::move(created->second);
+    missedCreations_.erase(created);
+    emit(defs::EVENT_NOTIFICATION_CREATED, event);
+  }
   auto it = missedDisplays_.find(id);
   if (it == missedDisplays_.end()) return;
   ValueMap displayed = std::move(it->second);

@@ -49,6 +49,10 @@ class AWN_API AwesomeNotifications {
   void initialize(const ValueList& channels);
   void setChannel(const ValueMap& channel);
   std::optional<ValueMap> channel(const std::string& key) const;
+  /// The channel `key` as the app last saved it in `directory` (its data
+  /// folder), for a process that shows notifications while the app is closed.
+  static std::optional<ValueMap> savedChannel(const std::filesystem::path& directory,
+                                              const std::string& key);
   /// Whether a registered channel was removed (0.12.1).
   bool removeChannel(const std::string& key);
 
@@ -95,8 +99,9 @@ class AWN_API AwesomeNotifications {
 
   /// What happened to the app's notifications while the app was closed, kept
   /// by the platform until the app started again: a silent or dismiss action
-  /// (an activation), a scheduled notification shown (an id and the date), or a
-  /// dismissal (an id). As 0.12.1 Android, they are delivered with the
+  /// (an activation), a scheduled notification shown (an id and the date), a
+  /// notification created and shown (a push: `created`), or a dismissal (an
+  /// id). As 0.12.1 Android, they are delivered with the
   /// terminated lifecycle, once Dart has set its listeners (setEventHandles),
   /// before the action that started the app; `delivered` is then called.
   struct MissedEvent {
@@ -104,6 +109,8 @@ class AWN_API AwesomeNotifications {
     int64_t dismissedId = 0;
     int64_t displayedId = 0;
     std::string displayedDate;
+    /// The displayed one was also created while the app was closed.
+    bool created = false;
   };
   void onMissedEvents(std::vector<MissedEvent> events, std::function<void()> delivered);
   /// Dart set its listeners: delivers the missed events.
@@ -202,6 +209,9 @@ class AWN_API AwesomeNotifications {
   LifeCycleProvider lifeCycle_;
   DisplayedLifecycleTracker tracker_;
   std::map<std::string, ValueMap> channels_;
+  /// Keeps the channels in the data folder, for the processes that show
+  /// notifications while the app is closed (savedChannel).
+  void saveChannels() const;
   /// The content's `badge`, else one more for a channel showing badges.
   void applyBadge(const ValueMap& content);
   int64_t badge_ = 0;
@@ -217,6 +227,8 @@ class AWN_API AwesomeNotifications {
   std::vector<MissedEvent> missedEvents_;
   /// The displayed events of the missed displays, built when they arrived.
   std::map<int64_t, ValueMap> missedDisplays_;
+  /// The created events of the missed creations, built when they arrived.
+  std::map<int64_t, ValueMap> missedCreations_;
   std::optional<ValueMap> unheardLaunchAction_;
   std::function<void()> missedDelivered_;
   bool listenersSet_ = false;

@@ -38,7 +38,8 @@ class FakePresenter : public NotificationPresenter {
     return zone == "America/Sao_Paulo" ? -3 * 3600 : 0;
   }
   std::string systemLanguage() override { return "pt-br"; }
-  std::filesystem::path dataDirectory() override { return {}; }
+  std::filesystem::path directory;
+  std::filesystem::path dataDirectory() override { return directory; }
 
  private:
   static void erase(std::vector<int64_t>& from, const std::vector<int64_t>& ids) {
@@ -622,6 +623,46 @@ TEST(ScheduleShownWhileClosedArrivesBeforeTheTapThatStartedTheApp) {
   EXPECT_EQ(str(h.events[1].content, "displayedLifeCycle"), std::string("Terminated"));
   EXPECT_EQ(str(h.events[1].content, "displayedDate"), std::string("2026-12-06 19:00:00"));
   EXPECT_EQ(str(h.events[1].content, "actionLifeCycle"), std::string("Terminated"));
+}
+
+TEST(PushShownWhileClosedArrivesAsCreatedThenDisplayed) {
+  Harness h;
+  // Created and shown by the keeper while the app was closed (a push).
+  h.store->put(12, NotificationBuilder::stampCreatedLifecycle(model(12), LifeCycle::Terminated));
+  std::vector<AwesomeNotifications::MissedEvent> missed(1);
+  missed[0].displayedId = 12;
+  missed[0].displayedDate = "2026-12-06 19:00:00";
+  missed[0].created = true;
+  h.engine.onMissedEvents(missed, [] {});
+  h.engine.initialize({});
+  EXPECT_TRUE(h.store->get(12).has_value());
+  setListeners(h.engine);
+
+  EXPECT_EQ(h.events.size(), size_t(2));
+  if (h.events.size() != 2) return;
+  EXPECT_EQ(h.events[0].name, std::string("notificationCreated"));
+  EXPECT_EQ(str(h.events[0].content, "createdLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(h.events[1].name, std::string("notificationDisplayed"));
+  EXPECT_EQ(str(h.events[1].content, "displayedLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(str(h.events[1].content, "displayedDate"), std::string("2026-12-06 19:00:00"));
+}
+
+TEST(ChannelsAreSavedForTheProcessesThatShowWhileTheAppIsClosed) {
+  auto directory = std::filesystem::temp_directory_path() /
+                   ("awn_channels_" + std::to_string(DateUtils::now().time_since_epoch().count()));
+  {
+    Harness h;
+    h.presenter->directory = directory;
+    h.engine.initialize({Value(ValueMap{{"channelKey", "news"}, {"importance", "High"}})});
+    EXPECT_EQ(str(*AwesomeNotifications::savedChannel(directory, "news"), "importance"),
+              std::string("High"));
+    EXPECT_TRUE(AwesomeNotifications::savedChannel(directory, "basic").has_value());
+    h.engine.removeChannel("news");
+    EXPECT_FALSE(AwesomeNotifications::savedChannel(directory, "news").has_value());
+  }
+  EXPECT_FALSE(AwesomeNotifications::savedChannel(directory / "none", "basic").has_value());
+  std::error_code ec;
+  std::filesystem::remove_all(directory, ec);
 }
 
 // MARK: - Router

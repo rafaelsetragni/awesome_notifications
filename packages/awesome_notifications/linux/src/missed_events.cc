@@ -29,6 +29,7 @@ std::string Encode(const awn::AwesomeNotifications::MissedEvent& event) {
   } else if (event.displayedId != 0) {
     map["displayed"] = awn::Value(event.displayedId);
     map["date"] = awn::Value(event.displayedDate);
+    if (event.created) map["created"] = awn::Value(true);
   } else {
     map["dismissed"] = awn::Value(event.dismissedId);
   }
@@ -49,6 +50,7 @@ std::optional<awn::AwesomeNotifications::MissedEvent> Decode(const std::string& 
   } else if (auto id = awn::getInt(map, "displayed")) {
     event.displayedId = *id;
     event.displayedDate = awn::getString(map, "date").value_or("");
+    event.created = awn::getBool(map, "created").value_or(false);
   } else if (auto id = awn::getInt(map, "dismissed")) {
     event.dismissedId = *id;
   } else {

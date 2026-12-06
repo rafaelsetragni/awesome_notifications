@@ -8,6 +8,10 @@
 #include <set>
 #include <string>
 
+#include "awn/value.h"
+#include "push_inbox.h"
+#include "push_receiver.h"
+
 // The connector side of UnifiedPush over D-Bus (spec DBUS_0.3.0):
 //  - this app owns its application id on the session bus and exports
 //    org.unifiedpush.Connector2 at /org/unifiedpush/Connector, which the
@@ -16,8 +20,8 @@
 //    the chosen distributor (Register, Unregister).
 // Everything else (the choice of distributor, the token, the Web Push keys
 // and the decryption) is done in Dart; this side passes the calls through,
-// keeping the ones that arrive before Dart listens (the distributor may have
-// started the app for a push).
+// keeping the ones that arrive before Dart listens, then the ones the push
+// receiver (push_receiver.h) kept while the app was closed.
 
 #define AWESOME_NOTIFICATIONS_UNIFIEDPUSH_PLUGIN(obj)                                     \
   (G_TYPE_CHECK_INSTANCE_CAST((obj), awesome_notifications_unifiedpush_plugin_get_type(), \
@@ -108,6 +112,27 @@ void Forward(AwesomeNotificationsUnifiedpushPlugin* self, const gchar* method,
   fl_method_channel_invoke_method(self->channel, method, arguments, nullptr, nullptr, nullptr);
 }
 
+/// The calls the push receiver kept while the app was closed, to Dart.
+void ForwardInbox(AwesomeNotificationsUnifiedpushPlugin* self) {
+  for (const auto& call : awesome_notifications_unifiedpush::push_inbox::Take(self->app_id)) {
+    auto method = awn::getString(call, "method");
+    if (!method) continue;
+    g_autoptr(FlValue) arguments = fl_value_new_map();
+    for (const auto& [key, value] : awn::getMap(call, "arguments")) {
+      auto text = value.asString();
+      if (!text) continue;
+      if (key == "message") {
+        gsize size = 0;
+        g_autofree guchar* bytes = g_base64_decode(text->c_str(), &size);
+        fl_value_set_string_take(arguments, "message", fl_value_new_uint8_list(bytes, size));
+      } else {
+        fl_value_set_string_take(arguments, key.c_str(), fl_value_new_string(text->c_str()));
+      }
+    }
+    Forward(self, method->c_str(), arguments);
+  }
+}
+
 /// The distributor calls this app (it must not wait for the answer).
 void OnConnectorCall(GDBusConnection*, const gchar*, const gchar*, const gchar*,
                      const gchar* method, GVariant* parameters,
@@ -166,9 +191,9 @@ gboolean StartConnector(AwesomeNotificationsUnifiedpushPlugin* self, GError** er
       &kConnectorVTable, self, nullptr, error);
   if (self->object_id == 0) return FALSE;
   // A unique GApplication already owns it on this connection: owning it again
-  // is harmless.
+  // is harmless. A push receiver started for a push gives it over.
   self->name_id = g_bus_own_name_on_connection(self->bus, self->app_id,
-                                               G_BUS_NAME_OWNER_FLAGS_NONE, nullptr, nullptr,
+                                               G_BUS_NAME_OWNER_FLAGS_REPLACE, nullptr, nullptr,
                                                nullptr, nullptr);
   return TRUE;
 }
@@ -254,19 +279,50 @@ void CallDistributor(AwesomeNotificationsUnifiedpushPlugin* self, FlMethodCall* 
   fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
-/// Writes the D-Bus service file that lets the bus start this executable.
+gchar* ServiceFilePath(AwesomeNotificationsUnifiedpushPlugin* self) {
+  g_autofree gchar* name = g_strconcat(self->app_id, ".service", nullptr);
+  return g_build_filename(g_get_user_data_dir(), "dbus-1", "services", name, nullptr);
+}
+
+/// Writes the D-Bus service file that lets the bus start this executable, as
+/// the push receiver (no window), for a push while the app is closed.
 gboolean EnableActivation(AwesomeNotificationsUnifiedpushPlugin* self) {
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
   if (exe == nullptr) return FALSE;
-  g_autofree gchar* folder =
-      g_build_filename(g_get_user_data_dir(), "dbus-1", "services", nullptr);
+  g_autofree gchar* path = ServiceFilePath(self);
+  g_autofree gchar* folder = g_path_get_dirname(path);
   if (g_mkdir_with_parents(folder, 0755) != 0) return FALSE;
-  g_autofree gchar* name = g_strconcat(self->app_id, ".service", nullptr);
-  g_autofree gchar* path = g_build_filename(folder, name, nullptr);
   g_autofree gchar* quoted = g_shell_quote(exe);
   g_autofree gchar* content =
-      g_strdup_printf("[D-BUS Service]\nName=%s\nExec=%s\n", self->app_id, quoted);
-  return g_file_set_contents(path, content, -1, nullptr);
+      g_strdup_printf("[D-BUS Service]\nName=%s\nExec=%s %s %s\n", self->app_id, quoted,
+                      awesome_notifications_unifiedpush::kReceiverFlag, self->app_id);
+  g_autofree gchar* current = nullptr;
+  if (g_file_get_contents(path, &current, nullptr, nullptr) && g_strcmp0(current, content) == 0)
+    return TRUE;
+  if (!g_file_set_contents(path, content, -1, nullptr)) return FALSE;
+  // The bus reads its service files again, so the app is startable now.
+  if (self->bus == nullptr) self->bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+  if (self->bus != nullptr) {
+    g_autoptr(GVariant) reloaded = g_dbus_connection_call_sync(
+        self->bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+        "ReloadConfig", nullptr, nullptr, G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, nullptr);
+  }
+  return TRUE;
+}
+
+/// Whether the session bus can start this app for a push: it knows a D-Bus
+/// service of the app's id (the app's own file, or a package's).
+gboolean ActivationEnabled(AwesomeNotificationsUnifiedpushPlugin* self) {
+  if (self->bus == nullptr) self->bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+  if (self->bus == nullptr) return FALSE;
+  g_autoptr(GVariant) reply = g_dbus_connection_call_sync(
+      self->bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+      "ListActivatableNames", nullptr, G_VARIANT_TYPE("(as)"), G_DBUS_CALL_FLAGS_NONE, 5000,
+      nullptr, nullptr);
+  if (reply == nullptr) return FALSE;
+  g_autofree const gchar** names = nullptr;
+  g_variant_get(reply, "(^a&s)", &names);
+  return names != nullptr && g_strv_contains(names, self->app_id);
 }
 
 void HandleMethodCall(AwesomeNotificationsUnifiedpushPlugin* self, FlMethodCall* call) {
@@ -281,6 +337,7 @@ void HandleMethodCall(AwesomeNotificationsUnifiedpushPlugin* self, FlMethodCall*
     fl_method_call_respond_success(call, answer, nullptr);
     if (started && !self->dart_ready) {
       self->dart_ready = TRUE;
+      ForwardInbox(self);
       for (guint i = 0; i < self->pending_methods->len; i++) {
         Forward(self, static_cast<const gchar*>(g_ptr_array_index(self->pending_methods, i)),
                 static_cast<FlValue*>(g_ptr_array_index(self->pending_arguments, i)));
@@ -340,6 +397,11 @@ void HandleMethodCall(AwesomeNotificationsUnifiedpushPlugin* self, FlMethodCall*
     fl_method_call_respond_success(call, answer, nullptr);
     return;
   }
+  if (g_strcmp0(method, "isAppActivationEnabled") == 0) {
+    g_autoptr(FlValue) answer = fl_value_new_bool(ActivationEnabled(self));
+    fl_method_call_respond_success(call, answer, nullptr);
+    return;
+  }
   fl_method_call_respond_not_implemented(call, nullptr);
 }
 
@@ -390,6 +452,10 @@ void awesome_notifications_unifiedpush_plugin_register_with_registrar(
   // The connector starts at once: the distributor may have started the app
   // for a push, which waits for Dart in `pending`.
   g_autoptr(GError) error = nullptr;
+  // An activation enabled by an earlier version, or from another path, starts
+  // the push receiver of this executable.
+  g_autofree gchar* service = ServiceFilePath(plugin);
+  if (g_file_test(service, G_FILE_TEST_EXISTS)) EnableActivation(plugin);
   if (!StartConnector(plugin, &error) && error != nullptr) {
     g_warning("awesome_notifications_unifiedpush: %s", error->message);
   }

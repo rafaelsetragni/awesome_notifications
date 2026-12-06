@@ -160,6 +160,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _allowed = false;
+  bool _activation = false;
   List<String> _distributors = const [];
 
   @override
@@ -196,8 +197,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _refresh() async {
-    final list = await AwesomeNotificationsUnifiedPush().distributors();
-    if (mounted) setState(() => _distributors = list);
+    final push = AwesomeNotificationsUnifiedPush();
+    final list = await push.distributors();
+    final activation = await push.isAppActivationEnabled();
+    if (mounted) {
+      setState(() {
+        _distributors = list;
+        _activation = activation;
+      });
+    }
   }
 
   @override
@@ -297,10 +305,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             },
           ),
           _WideButton(
-            'Start the app for pushes',
-            onPressed: () async => log(await push.enableAppActivation()
-                ? 'D-Bus activation enabled'
-                : 'Could not write the D-Bus service file'),
+            _activation
+                ? 'The app starts for pushes'
+                : 'Start the app for pushes',
+            enabled: !_activation,
+            onPressed: () async {
+              log(await push.enableAppActivation()
+                  ? 'D-Bus activation enabled'
+                  : 'Could not write the D-Bus service file');
+              await _refresh();
+            },
           ),
           _WideButton(
             'Unregister',

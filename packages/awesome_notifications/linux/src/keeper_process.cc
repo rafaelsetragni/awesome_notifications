@@ -5,12 +5,16 @@
 
 #include <algorithm>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <memory>
 #include <thread>
 #include <vector>
 
+#include "awn/awesome_notifications.h"
 #include "awn/definitions.h"
+#include "awn/json.h"
+#include "awn/notification_store.h"
 #include "awn/notification_builder.h"
 #include "freedesktop_server.h"
 #include "image_resolver.h"
@@ -45,6 +49,10 @@ constexpr const char* kIntrospection =
     "    </method>"
     "    <method name='Close'><arg type='x' name='id' direction='in'/></method>"
     "    <method name='CloseAll'/>"
+    "    <method name='Push'>"
+    "      <arg type='s' name='notification' direction='in'/>"
+    "      <arg type='b' name='shown' direction='out'/>"
+    "    </method>"
     "    <signal name='Activated'>"
     "      <arg type='x' name='id'/><arg type='s' name='arguments'/>"
     "      <arg type='a{ss}' name='inputs'/><arg type='s' name='token'/>"
@@ -122,8 +130,20 @@ class Service {
 
   void Call(const gchar* sender, const gchar* method, GVariant* parameters,
             GDBusMethodInvocation* invocation) {
-    AddClient(sender);
     std::string name = method;
+    // A push received while the app is closed: its sender isn't an instance.
+    if (name == "Push") {
+      const gchar* json = nullptr;
+      g_variant_get(parameters, "(&s)", &json);
+      g_object_ref(invocation);
+      ShowPushed(json ? json : "", [this, invocation](bool shown) {
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", shown));
+        g_object_unref(invocation);
+        CheckExit();
+      });
+      return;
+    }
+    AddClient(sender);
     if (name == "Hello") {
       GVariantBuilder ids;
       g_variant_builder_init(&ids, G_VARIANT_TYPE("ax"));
@@ -305,36 +325,107 @@ class Service {
   void ShowScheduled(int64_t id, const schedule_file::Entry& entry) {
     if (!capabilities_) capabilities_ = freedesktop_server::Capabilities(bus_);
     if (!capabilities_) return;
+    Show(id, entry, false, nullptr);
+  }
+
+  /// Shows `entry` (with its images) and keeps its display for the app;
+  /// `created`: it was also created while the app was closed.
+  void Show(int64_t id, const schedule_file::Entry& entry, bool created,
+            std::function<void(bool)> done) {
     awn::ValueMap content = awn::NotificationBuilder::content(entry.model);
     std::string largeIcon =
         awn::getString(content, awn::defs::NOTIFICATION_LARGE_ICON).value_or("");
     std::string bigPicture =
         awn::getString(content, awn::defs::NOTIFICATION_BIG_PICTURE).value_or("");
-    struct Show {
+    struct Shown {
       Service* service;
       int64_t id;
       schedule_file::Entry entry;
+      bool created;
+      std::function<void(bool)> done;
       awn::FreedesktopImages images;
     };
-    auto* show = new Show{this, id, entry, {}};
+    auto* shown = new Shown{this, id, entry, created, std::move(done), {}};
     // Downloads the images off the main loop; the keeper waits for it.
     ++notifying_;
-    std::thread([show, largeIcon, bigPicture]() {
-      show->images.largeIcon = show->service->images_.Resolve(largeIcon);
-      show->images.bigPicture = show->service->images_.Resolve(bigPicture);
+    std::thread([shown, largeIcon, bigPicture]() {
+      shown->images.largeIcon = shown->service->images_.Resolve(largeIcon);
+      shown->images.bigPicture = shown->service->images_.Resolve(bigPicture);
       g_main_context_invoke(
           nullptr,
           [](gpointer data) {
-            std::unique_ptr<Show> show(static_cast<Show*>(data));
-            show->service->NotifyScheduled(show->id, show->entry, show->images);
+            std::unique_ptr<Shown> shown(static_cast<Shown*>(data));
+            shown->service->Notify(shown->id, shown->entry, shown->images, shown->created,
+                                   std::move(shown->done));
             return G_SOURCE_REMOVE;
           },
-          show);
+          shown);
     }).detach();
   }
 
-  void NotifyScheduled(int64_t id, const schedule_file::Entry& entry,
-                       const awn::FreedesktopImages& images) {
+  // MARK: - Pushes (while no instance runs)
+
+  /// The model of a pushed notification (the JSON of a notification, as
+  /// createNotificationFromJsonData takes it), checked as the app checks a
+  /// new one; nullopt when the app wouldn't show it.
+  std::optional<awn::ValueMap> PushedModel(const std::string& json, awn::ValueMap* channel) const {
+    auto value = awn::Json::decode(json);
+    if (!value || !value->isMap()) return std::nullopt;
+    awn::ValueMap model = value->map();
+    // Values sent as JSON text (as data messages carry them).
+    for (auto& [key, field] : model) {
+      if (!field.isString()) continue;
+      auto decoded = awn::Json::decode(*field.asString());
+      if (decoded && (decoded->isMap() || decoded->isList())) field = *decoded;
+    }
+    awn::ValueMap content = awn::NotificationBuilder::content(model);
+    if (!awn::NotificationBuilder::readId(content)) return std::nullopt;
+    auto key = awn::getString(content, awn::defs::NOTIFICATION_CHANNEL_KEY);
+    auto saved = key ? awn::AwesomeNotifications::savedChannel(dataDirectory_, *key) : std::nullopt;
+    if (!saved ||
+        awn::getString(*saved, awn::defs::NOTIFICATION_IMPORTANCE).value_or("") == "None")
+      return std::nullopt;
+    for (const auto& button : awn::NotificationBuilder::actionButtons(model)) {
+      if (!button.isMap() ||
+          awn::getString(button.map(), awn::defs::NOTIFICATION_BUTTON_KEY).value_or("").empty() ||
+          awn::getString(button.map(), awn::defs::NOTIFICATION_BUTTON_LABEL).value_or("").empty())
+        return std::nullopt;
+    }
+    *channel = *saved;
+    return awn::NotificationBuilder::stampCreatedLifecycle(model, awn::LifeCycle::Terminated);
+  }
+
+  /// Shows a notification pushed while the app is closed; the app hears of
+  /// its creation and display when it starts again.
+  void ShowPushed(const std::string& json, std::function<void(bool)> done) {
+    awn::ValueMap channel;
+    auto model = PushedModel(json, &channel);
+    if (!capabilities_) capabilities_ = freedesktop_server::Capabilities(bus_);
+    if (!model || !capabilities_) {
+      done(false);
+      return;
+    }
+    awn::ValueMap content = awn::NotificationBuilder::content(*model);
+    // 0.12.1: without a title and a body it is never shown.
+    if (awn::getString(content, awn::defs::NOTIFICATION_TITLE).value_or("").empty() &&
+        awn::getString(content, awn::defs::NOTIFICATION_BODY).value_or("").empty()) {
+      done(false);
+      return;
+    }
+    int64_t id = *awn::NotificationBuilder::readId(content);
+    schedule_file::Entry entry;
+    entry.model = *model;
+    entry.silent = !awn::getBool(channel, awn::defs::NOTIFICATION_PLAY_SOUND).value_or(true);
+    entry.importance =
+        awn::getString(channel, awn::defs::NOTIFICATION_IMPORTANCE).value_or("Default");
+    // The app reads it from its store when it starts (missed events).
+    awn::NotificationStore(dataDirectory_ / "notifications.json").put(id, entry.model);
+    Show(id, entry, true, std::move(done));
+  }
+
+  void Notify(int64_t id, const schedule_file::Entry& entry,
+              const awn::FreedesktopImages& images, bool created,
+              std::function<void(bool)> done) {
     NotificationKeeper::Extras extras;
     GVariant* notify = freedesktop_server::NotifyParameters(
         appId_,
@@ -342,10 +433,15 @@ class Service {
                                  *capabilities_),
         &extras);
     owners_.erase(id);
-    keeper_->Notify(id, notify, std::move(extras), [this, id](bool shown) {
+    keeper_->Notify(id, notify, std::move(extras), [this, id, created, done](bool shown) {
       --notifying_;
-      if (shown)
-        missed_events::Keep(dataDirectory_, {std::nullopt, 0, id, awn::DateUtils::nowUtc()});
+      if (shown) {
+        awn::AwesomeNotifications::MissedEvent event{std::nullopt, 0, id,
+                                                     awn::DateUtils::nowUtc()};
+        event.created = created;
+        missed_events::Keep(dataDirectory_, event);
+      }
+      if (done) done(shown);
       CheckExit();
     });
   }

@@ -1,3 +1,8 @@
+## 1.0.0-dev.11
+
+* Linux: with the app closed, a push no longer opens the app. The D-Bus starts its push receiver (the executable with `--awn-unifiedpush-receiver`, no window, no Flutter), which decrypts it and has the core's notification keeper show the notification; the app receives its created and displayed events (terminated) when it starts. A data push, a new endpoint and an unregistration wait for the next `initialize`. `enableAppActivation()` writes the new service file, and an existing one is updated when the app starts.
+* `isAppActivationEnabled()`: whether the distributor can start the app for a push (Linux: the D-Bus knows a service of the app's id; Android: always).
+
 ## 1.0.0-dev.10
 
 * Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.

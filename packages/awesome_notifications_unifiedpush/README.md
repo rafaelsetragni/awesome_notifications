@@ -25,7 +25,7 @@ Push** messages, and each one is shown as a regular awesome notification.
 * **A standard Web Push subscription:** any Web Push library of your server sends to it.
 * **End-to-end encryption** (RFC 8291): the distributor and the server never read the content.
 * **Server-driven notifications** from an awesome payload; anything else arrives as data.
-* **Works with the app closed:** the distributor starts it for a push.
+* **Works with the app closed:** the push is shown without opening the app; data waits for it.
 
 <br>
 
@@ -66,21 +66,27 @@ knows your app by it.
 
 ### Linux: starting the app for a push
 
-To receive pushes while the app is closed, the D-Bus must be able to start it: install a
-service file named after the application id. Packages usually ship it:
+To receive pushes while the app is closed, the D-Bus must be able to start its push
+receiver: the app's executable with `--awn-unifiedpush-receiver` and the application id,
+which runs without a window or Flutter. Install a service file named after the application
+id. Packages usually ship it:
 
 ```ini
 # /usr/share/dbus-1/services/com.example.myapp.service
 # (Flatpak: /app/share/dbus-1/services/)
 [D-BUS Service]
 Name=com.example.myapp
-Exec=/usr/bin/myapp
+Exec=/usr/bin/myapp --awn-unifiedpush-receiver com.example.myapp
 ```
 
 For an app that isn't packaged, `AwesomeNotificationsUnifiedPush().enableAppActivation()`
 writes it to the user's folder (`~/.local/share/dbus-1/services/`), pointing to the running
-executable. The app then starts as usual, and the push waits until it initializes this
-package.
+executable. `isAppActivationEnabled()` tells whether the bus can start it (with the app's
+own file or a package's).
+
+The receiver decrypts the push and shows its notification; the app receives its created and
+displayed events when it starts. A data push, a new endpoint or an unregistration waits for
+the next `initialize`. The app never opens by itself.
 
 <br>
 
@@ -221,18 +227,20 @@ other platforms; they don't interfere with each other.
 
 | Feature | Android | Linux |
 |---|:-:|:-:|
-| Distributors, registration and endpoint | 🧪 | 🧪 |
-| Displayed push (awesome payload) | 🧪 | 🧪 |
-| Data push, app running | 🧪 | 🧪 |
-| Displayed push while the app is closed | 🧪 (no Flutter engine) | 🧪 (D-Bus activation) |
-| Data push while the app is closed | 🧪 (at the next `initialize`) | 🧪 (D-Bus activation) |
+| Distributors, registration and endpoint | 🧪 | ✅ |
+| Displayed push (awesome payload) | 🧪 | ✅ |
+| Data push, app running | 🧪 | ✅ |
+| Displayed push while the app is closed | 🧪 (no Flutter engine) | ✅ (no window) |
+| Data push while the app is closed | 🧪 (at the next `initialize`) | ✅ (at the next `initialize`) |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ❌ not available on this platform
 
 - **Android:** a data push that arrives while the app is closed is kept (the last 100) and
   reaches `onMessage` when the app initializes this package again; no background isolate is
   started for it.
-- **Linux:** the app is started by D-Bus activation as a regular launch (with its window).
+- **Linux:** the decryption with the app closed uses the system's OpenSSL (`libcrypto`), loaded
+  when needed; without it, the push waits for the app, which decrypts it at the next
+  `initialize`.
 
 <br>
 
