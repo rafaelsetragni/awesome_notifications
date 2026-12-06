@@ -248,6 +248,34 @@ TEST(LaunchActivationBecomesTheInitialAction) {
   EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
 }
 
+TEST(LaunchActionReachesTheListenersOnceTheyAreSet) {
+  Harness h(/*launchedByNotification=*/true);
+  h.store->put(8, model(8));
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  EXPECT_TRUE(h.last("defaultAction") == nullptr);  // no listener yet
+
+  Value initial;
+  h.engine.getInitialAction(false, [&](const Value& v) { initial = v; });
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  AwesomeMethodRouter router(h.engine);
+  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
+  auto action = h.last("defaultAction");
+  EXPECT_TRUE(action != nullptr);
+  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Terminated"));
+}
+
+TEST(LaunchActionRemovedFromTheEventsIsNotDelivered) {
+  Harness h(/*launchedByNotification=*/true);
+  h.store->put(8, model(8));
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  Value initial;
+  h.engine.getInitialAction(true, [&](const Value& v) { initial = v; });
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  AwesomeMethodRouter router(h.engine);
+  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
+  EXPECT_TRUE(h.last("defaultAction") == nullptr);
+}
+
 TEST(NormalLaunchHasNoInitialAction) {
   Harness h;
   bool answered = false;

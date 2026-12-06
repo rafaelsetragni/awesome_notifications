@@ -102,6 +102,7 @@ void AwesomeNotifications::configure(std::shared_ptr<NotificationPresenter> pres
   launchedByNotification_ = launchedByNotification;
   didFinishLaunch_ = false;
   initialAction_ = Value();
+  unheardLaunchAction_.reset();
   pendingInitialAction_ = nullptr;
   badge_ = 0;
   auto file = badgeFile(*presenter_);
@@ -203,7 +204,10 @@ void AwesomeNotifications::finishLaunching() {
   didFinishLaunch_ = true;
   if (pendingInitialAction_) {
     Value action = initialAction_;
-    if (removeInitialActionFromEvents_) initialAction_ = Value();
+    if (removeInitialActionFromEvents_) {
+      initialAction_ = Value();
+      unheardLaunchAction_.reset();
+    }
     auto done = std::move(pendingInitialAction_);
     pendingInitialAction_ = nullptr;
     done(action);
@@ -214,7 +218,10 @@ void AwesomeNotifications::getInitialAction(bool removeFromEvents,
                                             std::function<void(const Value&)> done) {
   if (didFinishLaunch_) {
     Value action = initialAction_;
-    if (removeFromEvents) initialAction_ = Value();
+    if (removeFromEvents) {
+      initialAction_ = Value();
+      unheardLaunchAction_.reset();
+    }
     done(action);
     return;
   }
@@ -390,7 +397,7 @@ std::optional<ActionType> AwesomeNotifications::activate(const Activation& activ
     initialAction_ = actionMap;
     finishLaunching();
   }
-  emit(defs::EVENT_DEFAULT_ACTION, actionMap);
+  emitAction(actionMap, launchAction);
   forgetIfGone(args->id);
   return actionType;
 }
@@ -411,7 +418,14 @@ void AwesomeNotifications::dispatchAction(const ValueMap& model, const std::stri
     initialAction_ = actionMap;
     finishLaunching();
   }
-  emit(defs::EVENT_DEFAULT_ACTION, actionMap);
+  emitAction(actionMap, launchAction);
+}
+
+void AwesomeNotifications::emitAction(const ValueMap& actionMap, bool launchAction) {
+  if (launchAction && !listenersSet_)
+    unheardLaunchAction_ = actionMap;
+  else
+    emit(defs::EVENT_DEFAULT_ACTION, actionMap);
 }
 
 void AwesomeNotifications::onDismissed(int64_t id) { dismissed(id, currentLifeCycle()); }
@@ -434,6 +448,10 @@ void AwesomeNotifications::onMissedEvents(std::vector<MissedEvent> events,
 
 void AwesomeNotifications::onListenersSet() {
   listenersSet_ = true;
+  if (auto launchAction = std::move(unheardLaunchAction_)) {
+    unheardLaunchAction_.reset();
+    emit(defs::EVENT_DEFAULT_ACTION, *launchAction);
+  }
   auto events = std::move(missedEvents_);
   missedEvents_.clear();
   for (const auto& event : events) {

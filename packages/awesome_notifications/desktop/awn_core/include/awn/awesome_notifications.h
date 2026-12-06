@@ -156,6 +156,9 @@ class AWN_API AwesomeNotifications {
 
  private:
   void emit(const char* event, const ValueMap& content);
+  /// The action that started the app goes to Dart's listeners once they
+  /// exist (0.12.1), unless getInitialAction removed it from the events.
+  void emitAction(const ValueMap& actionMap, bool launchAction);
   /// `missed`: the activation happened while the app was closed.
   std::optional<ActionType> activate(const Activation& activation, bool missed);
   void dismissed(int64_t id, LifeCycle lifeCycle);
@@ -204,6 +207,7 @@ class AWN_API AwesomeNotifications {
   int nextRemovalToken_ = 1;
   std::vector<std::pair<int, ActivationInterceptor>> activationInterceptors_;
   std::vector<MissedEvent> missedEvents_;
+  std::optional<ValueMap> unheardLaunchAction_;
   std::function<void()> missedDelivered_;
   bool listenersSet_ = false;
   int nextInterceptorToken_ = 1;

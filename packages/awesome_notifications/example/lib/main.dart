@@ -95,11 +95,12 @@ class NotificationController {
   }
 
   /// If the app was launched by tapping a notification (killed state), the tap
-  /// is not delivered to [onActionReceivedMethod] (no listener existed yet):
-  /// it is retrieved here instead, and opens the details page.
+  /// is retrieved here, and opens the details page. It also reaches
+  /// [onActionReceivedMethod] once the listeners are set, unless
+  /// `removeFromActionEvents: true` is asked before that.
   static Future<void> handleInitialAction() async {
     final ReceivedAction? action = await AwesomeNotifications()
-        .getInitialNotificationAction(removeFromActionEvents: true);
+        .getInitialNotificationAction(removeFromActionEvents: false);
     debugPrint(
       'getInitialNotificationAction -> '
       '${action == null ? 'null (no launch action)' : 'id=${action.id} '
