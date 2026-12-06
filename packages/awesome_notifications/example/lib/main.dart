@@ -2,8 +2,9 @@
 //
 // Copy this file into your app's `lib/main.dart`, add `awesome_notifications`
 // to your pubspec.yaml and run. It covers the essentials: initialize, request
-// permission, create a notification (with a big picture + large icon), dismiss
-// it, and open a details page when the user taps it.
+// permission, create notifications (with every image source, big picture and
+// large icon combination), dismiss them, and open a details page when the user
+// taps one.
 //
 // Each add-on package (schedules, localizations, FCM, …) ships its own example
 // showing how it combines with this core.
@@ -263,44 +264,77 @@ class NotificationController {
   }
 
   ///  *********************************************
-  ///     CREATE — IMAGE SOURCES
+  ///     CREATE — IMAGES
   ///  *********************************************
-  // We demonstrate the image sources that need no bundled media here
-  // (network, file and resource); `asset://` is also supported. The resource
-  // is the app's own icon, generated with the launcher icons.
-  // The network images are pinned to a commit of the plugin repository, so
-  // they never expire.
-  static const String _imagesRoot =
+  // Every image source (network, asset, file and resource) and the big picture
+  // and large icon combinations. The picture is the "Awesome Notifications
+  // rocks" image; the large icon is the app's own icon.
+  // The network image is pinned to a commit of the plugin repository, so it
+  // never expires; the asset is the same image, bundled in assets/images.
+  static const String _networkImage =
       'https://raw.githubusercontent.com/rafaelsetragni/awesome_notifications/'
-      '2f5a5346f36cfea0b8d221062b32a54ae309339f/example/assets/images';
-  static const String _networkImage = '$_imagesRoot/awn-rocks-en.jpg';
+      '2f5a5346f36cfea0b8d221062b32a54ae309339f/example/assets/images/awn-rocks-en.jpg';
+  static const String _assetImage = 'asset://assets/images/awn-rocks.jpg';
   // resource:// (Android drawable, iOS/macOS asset catalog image).
   static const String _appIconResource = 'resource://drawable/res_app_icon';
   // Only Android, iOS and macOS have resources.
   static bool get hasResources =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
-  // The web app serves its own icon; Windows and Linux get no large icon.
-  static String? get _largeIcon => kIsWeb
+  // The app's icon: a native resource where there are resources; the web app
+  // serves its own; Windows and Linux bundle it as an asset.
+  static String get _appIcon => kIsWeb
       ? Uri.base.resolve('icons/Icon-192.png').toString()
       : hasResources
       ? _appIconResource
-      : null;
+      : 'asset://assets/images/app_icon.png';
 
-  // Network image (https://).
-  static Future<void> createImageFromNetwork() async {
+  static const String _longText =
+      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod '
+      'tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim '
+      'veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea '
+      'commodo consequat.';
+
+  static Future<void> _createBigPicture(
+    int id,
+    String title,
+    String? bigPicture, {
+    String body = '$_longText\n\n$_longText',
+    String? summary,
+    String? largeIcon,
+    bool roundedLargeIcon = false,
+    bool hideLargeIconOnExpand = false,
+    NotificationCategory? category,
+    Color? color,
+    List<NotificationActionButton>? actionButtons,
+  }) async {
     if (!await _ensureAllowed()) return;
     await AwesomeNotifications().createNotification(
       content: NotificationContent(
-        id: 11,
+        id: id,
         channelKey: channelKey,
-        title: 'Big picture (Network)',
-        body: 'Image loaded from an https:// URL.',
+        title: title,
+        body: body,
+        summary: summary,
+        category: category,
+        color: color,
         notificationLayout: NotificationLayout.BigPicture,
-        bigPicture: _networkImage,
+        bigPicture: bigPicture,
+        largeIcon: largeIcon,
+        roundedLargeIcon: roundedLargeIcon,
+        hideLargeIconOnExpand: hideLargeIconOnExpand,
         payload: {'uuid': 'uuid-test'},
       ),
+      actionButtons: actionButtons,
     );
   }
+
+  // Network image (https://).
+  static Future<void> createImageFromNetwork() =>
+      _createBigPicture(11, 'Big picture (Network)', _networkImage);
+
+  // Asset image (asset://), bundled with the app (pubspec.yaml assets).
+  static Future<void> createImageFromAsset() =>
+      _createBigPicture(12, 'Big picture (Asset)', _assetImage);
 
   // Local file (file://) — download an image to a temp file first, using only
   // dart:io (no extra dependencies), then show it from disk.
@@ -323,51 +357,84 @@ class NotificationController {
       (buffer, chunk) => buffer..addAll(chunk),
     );
     await File(filePath).writeAsBytes(bytes);
-
-    await AwesomeNotifications().createNotification(
-      content: NotificationContent(
-        id: 13,
-        channelKey: channelKey,
-        title: 'Big picture (File)',
-        body: 'Image read from a file on disk.',
-        notificationLayout: NotificationLayout.BigPicture,
-        bigPicture: 'file://$filePath',
-        payload: {'uuid': 'uuid-test'},
-      ),
-    );
+    await _createBigPicture(13, 'Big picture (File)', 'file://$filePath');
   }
 
-  // Resource image (resource://), from the app's native resources.
-  static Future<void> createImageFromResource() async {
-    if (!await _ensureAllowed()) return;
-    await AwesomeNotifications().createNotification(
-      content: NotificationContent(
-        id: 14,
-        channelKey: channelKey,
-        title: 'Big picture (Resource)',
-        body: "The app's icon, read from the native resources.",
-        notificationLayout: NotificationLayout.BigPicture,
-        bigPicture: _appIconResource,
-        payload: {'uuid': 'uuid-test'},
-      ),
-    );
-  }
+  // Resource image (resource://), from the app's native resources: the app's
+  // icon, the one image every platform with resources has.
+  static Future<void> createImageFromResource() =>
+      _createBigPicture(14, 'Big picture (Resource)', _appIconResource);
 
-  // A notification with a large icon (the app's icon) shown beside the text.
-  static Future<void> createWithLogo() async {
-    if (!await _ensureAllowed()) return;
-    await AwesomeNotifications().createNotification(
-      content: NotificationContent(
-        id: 21,
-        channelKey: channelKey,
-        title: 'Large icon',
-        body: "The app's icon is shown next to the text.",
-        largeIcon: _largeIcon,
-        roundedLargeIcon: true,
-        payload: {'uuid': 'uuid-test'},
+  // Only a large icon (the app's icon), rounded, beside the text.
+  static Future<void> createWithLogo() => _createBigPicture(
+    21,
+    'Large icon',
+    null,
+    largeIcon: _appIcon,
+    roundedLargeIcon: true,
+  );
+
+  // Big picture and large icon, with HTML in the title, summary and body.
+  static Future<void> createBigPictureAndLargeIcon() => _createBigPicture(
+    22,
+    'Big <b>BIG</b> picture title',
+    _networkImage,
+    summary: 'Summary <i>text</i>',
+    body: '$_longText<br><br>$_longText',
+    largeIcon: _appIcon,
+  );
+
+  // Big picture and large icon, colored, with action buttons.
+  static Future<void> createBigPictureWithActionButtons() => _createBigPicture(
+    23,
+    'Big <b>BIG</b> picture title',
+    _networkImage,
+    summary: 'Summary <i>text</i>',
+    body: '$_longText<br><br>$_longText',
+    largeIcon: _appIcon,
+    color: Colors.indigoAccent,
+    actionButtons: [
+      NotificationActionButton(key: 'READ', label: 'Mark as read'),
+      NotificationActionButton(
+        key: 'REMEMBER',
+        label: 'Remember-me later',
+        autoDismissible: false,
       ),
-    );
-  }
+    ],
+  );
+
+  // A promotion: big picture and large icon, with a reply and a button.
+  static Future<void> createBigPictureWithReply() => _createBigPicture(
+    24,
+    'Big <b>BIG</b> picture title',
+    _networkImage,
+    summary: 'Summary <i>text</i>',
+    body: '$_longText<br><br>$_longText',
+    largeIcon: _appIcon,
+    category: NotificationCategory.Promo,
+    color: Colors.indigoAccent,
+    actionButtons: [
+      NotificationActionButton(
+        key: 'REPLY',
+        label: 'Reply',
+        requireInputText: true,
+      ),
+      NotificationActionButton(key: 'REMEMBER', label: 'Remember-me later'),
+    ],
+  );
+
+  // The large icon leaves once the notification is expanded.
+  static Future<void> createBigPictureHidingLargeIcon() => _createBigPicture(
+    25,
+    'Big <b>BIG</b> picture title',
+    _networkImage,
+    summary: 'Summary <i>text</i>',
+    body: '$_longText<br><br>$_longText',
+    largeIcon: _appIcon,
+    hideLargeIconOnExpand: true,
+    category: NotificationCategory.Promo,
+    color: Colors.indigoAccent,
+  );
 
   ///  *********************************************
   ///     CREATE — ACTION BUTTONS
@@ -412,6 +479,7 @@ class NotificationController {
     NotificationLayout layout = NotificationLayout.Default,
     ActionType actionType = ActionType.Default,
     String? summary,
+    String? groupKey,
     double? progress,
     int? badge,
     bool locked = false,
@@ -427,6 +495,7 @@ class NotificationController {
         title: title,
         body: body,
         summary: summary,
+        groupKey: groupKey,
         notificationLayout: layout,
         actionType: actionType,
         progress: progress,
@@ -465,10 +534,31 @@ class NotificationController {
       await _create(
         43,
         progress < 100 ? 'Downloading' : 'Download complete',
-        '$progress%',
+        'awn-rocks.jpg',
         layout: NotificationLayout.ProgressBar,
         progress: progress.toDouble(),
         locked: progress < 100,
+      );
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+  }
+
+  // Messages of the same group are shown together in one notification, under
+  // the summary as the conversation's title.
+  static Future<void> createMessaging() async {
+    const messages = [
+      ('Ann', 'Did you see the new notifications?'),
+      ('Bob', 'Yes, <b>awesome</b>!'),
+      ('Ann', 'Rock &amp; roll'),
+    ];
+    for (var i = 0; i < messages.length; i++) {
+      await _create(
+        44 + i,
+        messages[i].$1,
+        messages[i].$2,
+        summary: 'Awesome chat',
+        groupKey: 'awesome_chat',
+        layout: NotificationLayout.MessagingGroup,
       );
       await Future<void>.delayed(const Duration(seconds: 1));
     }
@@ -766,10 +856,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             'Without title and body',
             onPressed: NotificationController.createWithoutTitleAndBody,
           ),
-          const _SectionDivisor('Image sources'),
+          const _SectionDivisor('Images'),
           _WideButton(
             'Big picture from network',
             onPressed: NotificationController.createImageFromNetwork,
+          ),
+          _WideButton(
+            'Big picture from asset',
+            onPressed: NotificationController.createImageFromAsset,
           ),
           _WideButton(
             'Big picture from file',
@@ -783,6 +877,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _WideButton(
             'Large icon (app icon)',
             onPressed: NotificationController.createWithLogo,
+          ),
+          _WideButton(
+            'Big picture and large icon',
+            onPressed: NotificationController.createBigPictureAndLargeIcon,
+          ),
+          _WideButton(
+            'Big picture with action buttons',
+            onPressed: NotificationController.createBigPictureWithActionButtons,
+          ),
+          _WideButton(
+            'Big picture with reply',
+            onPressed: NotificationController.createBigPictureWithReply,
+          ),
+          _WideButton(
+            'Big picture hiding the large icon on expand',
+            onPressed: NotificationController.createBigPictureHidingLargeIcon,
           ),
           const _SectionDivisor('Action buttons'),
           _WideButton(
@@ -800,6 +910,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _WideButton(
             'Progress bar',
             onPressed: NotificationController.createProgressBar,
+          ),
+          _WideButton(
+            'Messaging (group chat)',
+            onPressed: NotificationController.createMessaging,
           ),
           const _SectionDivisor('Action types'),
           _WideButton(
