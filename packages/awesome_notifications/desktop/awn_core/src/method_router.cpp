@@ -6,11 +6,48 @@
 namespace awn {
 
 namespace {
-// What a desktop notification server lets the user turn on or off: the
-// notification itself and its sound. Everything else (badge, vibration,
-// light, critical alerts, full-screen, …) has no desktop meaning.
-bool isDesktopPermission(const std::string& name) {
-  return name == "Alert" || name == "Sound";
+// The permissions a desktop channel decides, read as 0.12.1 Android 7 read
+// them from the channel the app set. The others (full-screen, precise alarms,
+// DND override, provisional, car) have no desktop meaning: not supported.
+bool isChannelPermission(const std::string& name) {
+  return name == "Alert" || name == "Sound" || name == "Vibration" || name == "Light" ||
+         name == "Badge" || name == "CriticalAlert";
+}
+
+// NotificationImportance in order; a channel without one is Default.
+int importanceRank(const ValueMap& channel) {
+  static const char* const kOrder[] = {"None", "Min", "Low", "Default", "High", "Max"};
+  std::string importance = getString(channel, defs::NOTIFICATION_IMPORTANCE).value_or("Default");
+  for (int rank = 0; rank < 6; ++rank)
+    if (importance == kOrder[rank]) return rank;
+  return 3;
+}
+
+// 0.12.1 Android 7 `isSpecifiedChannelPermissionAllowed`, with its defaults.
+bool channelAllows(const ValueMap& channel, const std::string& permission) {
+  int rank = importanceRank(channel);
+  if (rank == 0) return false;
+  auto flag = [&](const char* key, bool fallback) { return getBool(channel, key).value_or(fallback); };
+  if (permission == "Alert") return rank >= 4;
+  if (permission == "Sound") return rank >= 3 && flag(defs::NOTIFICATION_PLAY_SOUND, true);
+  if (permission == "Vibration") return rank >= 3 && flag("enableVibration", true);
+  if (permission == "Light") return flag("enableLights", true);
+  if (permission == "Badge") return flag(defs::NOTIFICATION_CHANNEL_SHOW_BADGE, false);
+  if (permission == "CriticalAlert") return flag("criticalAlerts", false);
+  return true;
+}
+
+// The channel a permission query names, if any (an unknown one already failed).
+std::optional<ValueMap> queriedChannel(AwesomeNotifications& core, const Value& arguments) {
+  if (!arguments.isMap()) return std::nullopt;
+  auto key = getString(arguments.map(), defs::NOTIFICATION_CHANNEL_KEY);
+  return key ? core.channel(*key) : std::nullopt;
+}
+
+// 0.12.1 `arePermissionsAllowed`: allowed app-wide, and on the channel if named.
+bool isGranted(bool allowed, const std::optional<ValueMap>& channel, const std::string& name) {
+  if (!allowed || !isChannelPermission(name)) return false;
+  return !channel || channelAllows(*channel, name);
 }
 
 // 0.12.1 Android: a permission query on a channel that doesn't exist fails.
@@ -60,37 +97,42 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
     if (unknownChannel(core_, arguments, error)) return true;
     // The requested permissions that are granted now.
     ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
-    core_.isNotificationAllowed([result, requested](bool allowed) {
+    auto channel = queriedChannel(core_, arguments);
+    core_.isNotificationAllowed([result, requested, channel](bool allowed) {
       ValueList granted;
-      if (allowed)
-        for (const auto& permission : requested)
-          if (isDesktopPermission(permission.asString().value_or(""))) granted.push_back(permission);
+      for (const auto& permission : requested)
+        if (isGranted(allowed, channel, permission.asString().value_or("")))
+          granted.push_back(permission);
       result(Value(granted));
     });
   } else if (method == "getPermissionStatuses") {
     if (unknownChannel(core_, arguments, error)) return true;
     // 0.12.1 contract: permission name -> granted | denied | notSupported.
     ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
-    core_.isNotificationAllowed([result, requested](bool allowed) {
+    auto channel = queriedChannel(core_, arguments);
+    core_.isNotificationAllowed([result, requested, channel](bool allowed) {
       ValueMap statuses;
       for (const auto& permission : requested) {
         std::string name = permission.asString().value_or("");
         if (name.empty()) continue;
-        statuses[name] = Value(!isDesktopPermission(name) ? "notSupported"
-                               : allowed                  ? "granted"
-                                                          : "denied");
+        statuses[name] = Value(!isChannelPermission(name)          ? "notSupported"
+                               : isGranted(allowed, channel, name) ? "granted"
+                                                                   : "denied");
       }
       result(Value(statuses));
     });
   } else if (method == "shouldShowRationale") {
     if (unknownChannel(core_, arguments, error)) return true;
-    // The requested permissions the user must allow in the system's settings.
+    // 0.12.1: the requested permissions that are not allowed now.
     ValueList requested = getList(arguments.map(), defs::NOTIFICATION_PERMISSIONS);
-    core_.isNotificationAllowed([result, requested](bool allowed) {
+    auto channel = queriedChannel(core_, arguments);
+    core_.isNotificationAllowed([result, requested, channel](bool allowed) {
       ValueList needed;
-      if (!allowed)
-        for (const auto& permission : requested)
-          if (isDesktopPermission(permission.asString().value_or(""))) needed.push_back(permission);
+      for (const auto& permission : requested) {
+        std::string name = permission.asString().value_or("");
+        if (isChannelPermission(name) && !isGranted(allowed, channel, name))
+          needed.push_back(permission);
+      }
       result(Value(needed));
     });
   } else if (method == "showNotificationPage" || method == "showAlarmPage" ||

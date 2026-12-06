@@ -18,6 +18,11 @@ each platform's own reference. 0.12.1 had no desktop code, so `app_v1` holds
 macOS to the iOS reference (same Apple code) and Windows and Linux to the
 Android one.
 
+One exception is documented in the suite: the permission statuses. Windows
+and Linux allow the same permissions as 0.12.1 Android on the suite's channel,
+but where Android reads `notDetermined` (not allowed, and still to be
+requested), they read `denied`: there is no permission to request.
+
 ## Running
 
 ```bash
@@ -38,7 +43,10 @@ comparable across machines, and grants the notification permission:
 - Linux (`app_v1` only): a notification server must be running in the session
   (any desktop has one; headless, e.g. in CI: `Xvfb`, `dbus-launch` and
   `dunst`). Linux has no notification permission to grant. Run with
-  `TZ=America/Sao_Paulo` and `linux` as the device.
+  `TZ=America/Sao_Paulo` and `linux` as the device. The app is in the
+  foreground only while its window is the active one: on a desktop, click the
+  test app's window when it opens and leave it focused (GNOME doesn't give it
+  the focus by itself); headless, run a window manager (e.g. `openbox`).
 
 Both host apps bundle the same translation strings, used by the
 `titleLocKey` / `bodyLocKey` tests:

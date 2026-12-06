@@ -411,13 +411,16 @@ TEST(RouterReportsPermissionStatuses) {
   Harness h;
   AwesomeMethodRouter router(h.engine);
   Value answer;
-  ValueMap args{{"permissions", ValueList{Value("Alert"), Value("Sound"), Value("CriticalAlert")}}};
+  ValueMap args{{"permissions", ValueList{Value("Alert"), Value("Sound"), Value("CriticalAlert"),
+                                         Value("FullScreenIntent")}}};
   h.presenter->allowed = true;
   router.handle("checkPermissions", Value(args), [&](const Value& v) { answer = v; });
-  EXPECT_EQ(answer.list().size(), size_t(2));
+  EXPECT_EQ(answer.list().size(), size_t(3));
   router.handle("getPermissionStatuses", Value(args), [&](const Value& v) { answer = v; });
   EXPECT_EQ(answer.map().at("Alert").asString().value_or(""), std::string("granted"));
-  EXPECT_EQ(answer.map().at("CriticalAlert").asString().value_or(""), std::string("notSupported"));
+  EXPECT_EQ(answer.map().at("CriticalAlert").asString().value_or(""), std::string("granted"));
+  EXPECT_EQ(answer.map().at("FullScreenIntent").asString().value_or(""),
+            std::string("notSupported"));
   h.presenter->allowed = false;
   router.handle("checkPermissions", Value(args), [&](const Value& v) { answer = v; });
   EXPECT_TRUE(answer.list().empty());
@@ -691,7 +694,41 @@ TEST(RationaleIsForTheMissingPermissions) {
   ValueMap args{{"permissions", ValueList{Value("Alert"), Value("Light")}}};
   EXPECT_TRUE(ask(h, "shouldShowRationale", Value(args)).list().empty());
   h.presenter->allowed = false;
-  EXPECT_EQ(ask(h, "shouldShowRationale", Value(args)).list().size(), size_t(1));
+  EXPECT_EQ(ask(h, "shouldShowRationale", Value(args)).list().size(), size_t(2));
+}
+
+TEST(PermissionsFollowTheChannelAsOn0121Android) {
+  Harness h;
+  ValueList all{Value("Alert"), Value("Sound"), Value("Vibration"), Value("Light"),
+                Value("Badge"), Value("CriticalAlert")};
+  auto granted = [&](const char* channelKey) {
+    std::string names;
+    ValueMap args{{"channelKey", channelKey}, {"permissions", all}};
+    Value answer = ask(h, "checkPermissions", Value(args));
+    for (const auto& p : answer.list())
+      names += (names.empty() ? "" : " ") + p.asString().value_or("");
+    return names;
+  };
+  // A channel without settings: Default importance, sound, vibration and
+  // lights on, no badge, no critical alerts.
+  EXPECT_EQ(granted("basic"), std::string("Sound Vibration Light"));
+  h.engine.setChannel({{"channelKey", "loud"}, {"importance", "High"}, {"channelShowBadge", true},
+                       {"criticalAlerts", true}});
+  EXPECT_EQ(granted("loud"), std::string("Alert Sound Vibration Light Badge CriticalAlert"));
+  h.engine.setChannel({{"channelKey", "quiet"}, {"importance", "Low"}, {"enableLights", false},
+                       {"playSound", false}});
+  EXPECT_EQ(granted("quiet"), std::string());
+  h.engine.setChannel({{"channelKey", "off"}, {"importance", "None"}});
+  EXPECT_EQ(granted("off"), std::string());
+
+  ValueMap args{{"channelKey", "basic"}, {"permissions", all}};
+  auto statuses = ask(h, "getPermissionStatuses", Value(args)).map();
+  EXPECT_EQ(statuses.at("Alert").asString().value_or(""), std::string("denied"));
+  EXPECT_EQ(statuses.at("Light").asString().value_or(""), std::string("granted"));
+  EXPECT_EQ(ask(h, "shouldShowRationale", Value(args)).list().size(), size_t(3));
+  // Without a channel, every one is granted while notifications are allowed.
+  ValueMap anyChannel{{"permissions", all}};
+  EXPECT_EQ(ask(h, "checkPermissions", Value(anyChannel)).list().size(), all.size());
 }
 
 TEST(SettingsPagesAndDrawablesAnswer) {

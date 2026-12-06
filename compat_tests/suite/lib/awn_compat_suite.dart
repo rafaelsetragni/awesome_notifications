@@ -752,11 +752,19 @@ void defineCompatTests(CompatApi api) {
           // Android 0.12.1, with the permission granted by `pm grant` (never
           // requested in the app): the requested-once permissions read as
           // not determined.
-          p(
-              android: 'Alert=notDetermined Badge=notDetermined CriticalAlert=notDetermined '
-                  'Light=granted Sound=granted Vibration=granted',
-              ios: 'Alert=granted Badge=granted CriticalAlert=notDetermined '
-                  'Light=granted Sound=granted Vibration=granted'));
+          //
+          // The one documented exception to the Android reference: Windows
+          // and Linux allow the same permissions on this channel, but have no
+          // permission to request, so the ones the channel doesn't allow
+          // read as denied, never as not determined.
+          Platform.isWindows || Platform.isLinux
+              ? 'Alert=denied Badge=denied CriticalAlert=denied '
+                  'Light=granted Sound=granted Vibration=granted'
+              : p(
+                  android: 'Alert=notDetermined Badge=notDetermined CriticalAlert=notDetermined '
+                      'Light=granted Sound=granted Vibration=granted',
+                  ios: 'Alert=granted Badge=granted CriticalAlert=notDetermined '
+                      'Light=granted Sound=granted Vibration=granted'));
     });
   });
 
