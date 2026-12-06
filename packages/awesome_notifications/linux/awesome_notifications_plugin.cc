@@ -17,6 +17,7 @@
 #include "src/freedesktop_presenter.h"
 #include "src/glib_dispatcher.h"
 #include "src/keeper_process.h"
+#include "src/missed_events.h"
 #include "src/linux_platform.h"
 
 #define AWESOME_NOTIFICATIONS_PLUGIN(obj)                                     \
@@ -229,6 +230,14 @@ void awesome_notifications_plugin_register_with_registrar(FlPluginRegistrar* reg
     awn::Activation activation = *launchActivation;
     bridge->dispatcher->post(
         [activation] { awn::AwesomeNotifications::shared().onActivated(activation); });
+  }
+  // What the user did to the notifications while the app was closed: given to
+  // Dart once it sets its listeners.
+  auto missed = awesome_notifications::missed_events::Take(dataDirectory);
+  if (!missed.empty()) {
+    core.onMissedEvents(std::move(missed), [dataDirectory] {
+      awesome_notifications::missed_events::Delivered(dataDirectory);
+    });
   }
   // The dock dropped the count when the app last quit: show the stored one.
   bridge->presenter->setBadge(core.badge());

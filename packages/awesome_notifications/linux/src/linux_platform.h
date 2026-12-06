@@ -14,6 +14,7 @@ namespace linux_platform {
 std::string AppId();
 /// Per-app folder of the plugin: $XDG_DATA_HOME/<app id>/awesome_notifications.
 std::filesystem::path DataDirectory();
+std::filesystem::path DataDirectory(const std::string& appId);
 /// Folder of the running executable (the Flutter bundle root).
 std::filesystem::path ExecutableDirectory();
 

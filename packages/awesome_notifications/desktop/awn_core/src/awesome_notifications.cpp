@@ -315,12 +315,17 @@ void AwesomeNotifications::onDisplayed(int64_t id) {
 }
 
 std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& activation) {
+  return activate(activation, false);
+}
+
+std::optional<ActionType> AwesomeNotifications::activate(const Activation& activation,
+                                                          bool missed) {
   auto args = LaunchArgs::decode(activation.arguments);
   if (!args) return std::nullopt;
   auto model = store_->get(args->id);
   if (!model) {
     // Not ours anymore (store pruned) — still settle a pending launch.
-    finishLaunching();
+    if (!missed) finishLaunching();
     return std::nullopt;
   }
 
@@ -328,7 +333,7 @@ std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& ac
   auto interceptors = activationInterceptors_;
   for (auto& entry : interceptors) {
     if (auto handled = entry.second(*model, args->buttonKey, activation)) {
-      finishLaunching();
+      if (!missed) finishLaunching();
       return handled;
     }
   }
@@ -353,9 +358,10 @@ std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& ac
   if (isDismiss) {
     presenter_->removeDelivered({args->id});
     emit(defs::EVENT_NOTIFICATION_DISMISSED,
-         NotificationBuilder::registerDismissedEvent(content, LifeCycle::Foreground));
+         NotificationBuilder::registerDismissedEvent(
+             content, missed ? LifeCycle::Terminated : LifeCycle::Foreground));
     forgetIfGone(args->id);
-    finishLaunching();
+    if (!missed) finishLaunching();
     return ActionType::DismissAction;
   }
 
@@ -366,9 +372,9 @@ std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& ac
   }
 
   // Before the launch settles, this activation is the one that started the app.
-  bool launchAction = !didFinishLaunch_;
+  bool launchAction = !missed && !didFinishLaunch_;
   ValueMap actionMap = NotificationBuilder::registerActionEvent(
-      content, launchAction ? LifeCycle::Terminated : currentLifeCycle(), actionType);
+      content, missed || launchAction ? LifeCycle::Terminated : currentLifeCycle(), actionType);
   if (launchAction) {
     initialAction_ = actionMap;
     finishLaunching();
@@ -397,13 +403,38 @@ void AwesomeNotifications::dispatchAction(const ValueMap& model, const std::stri
   emit(defs::EVENT_DEFAULT_ACTION, actionMap);
 }
 
-void AwesomeNotifications::onDismissed(int64_t id) {
+void AwesomeNotifications::onDismissed(int64_t id) { dismissed(id, currentLifeCycle()); }
+
+void AwesomeNotifications::dismissed(int64_t id, LifeCycle lifeCycle) {
   auto model = store_->get(id);
   if (!model) return;
   ValueMap content = tracker_.resolve(NotificationBuilder::content(*model), id);
   emit(defs::EVENT_NOTIFICATION_DISMISSED,
-       NotificationBuilder::registerDismissedEvent(content, currentLifeCycle()));
+       NotificationBuilder::registerDismissedEvent(content, lifeCycle));
   forgetIfGone(id);
+}
+
+void AwesomeNotifications::onMissedEvents(std::vector<MissedEvent> events,
+                                          std::function<void()> delivered) {
+  missedEvents_.insert(missedEvents_.end(), events.begin(), events.end());
+  missedDelivered_ = std::move(delivered);
+  if (listenersSet_) onListenersSet();
+}
+
+void AwesomeNotifications::onListenersSet() {
+  listenersSet_ = true;
+  auto events = std::move(missedEvents_);
+  missedEvents_.clear();
+  for (const auto& event : events) {
+    if (event.activation)
+      activate(*event.activation, true);
+    else
+      dismissed(event.dismissedId, LifeCycle::Terminated);
+  }
+  if (auto delivered = std::move(missedDelivered_)) {
+    missedDelivered_ = nullptr;
+    delivered();
+  }
 }
 
 // MARK: - Dismiss / cancel

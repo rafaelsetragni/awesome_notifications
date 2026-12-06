@@ -80,8 +80,10 @@ bool AwesomeMethodRouter::handle(const std::string& method, const Value& argumen
     result(Value("GMT"));  // 0.12.1's name for it
   } else if (method == "setEventHandles") {
     // Background isolate handles; events are delivered live through the
-    // channel, so just acknowledge.
+    // channel. The listeners now exist: the events missed while the app was
+    // closed can go.
     result(Value(true));
+    core_.onListenersSet();
   } else if (method == "getInitialAction") {
     bool removeFromEvents = arguments.asBool().value_or(false);
     core_.getInitialAction(removeFromEvents, [result](const Value& action) { result(action); });

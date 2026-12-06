@@ -17,7 +17,8 @@ namespace awesome_notifications {
 /// Shell destroys the ones whose sender left the bus). It passes their
 /// activations and closes to the instance that showed them; with no instance
 /// running, an activation that brings the app forward starts it with
-/// `--awn-launch=<LaunchArgs>` (and `--awn-launch-input=<typed text>`).
+/// `--awn-launch=<LaunchArgs>` (and `--awn-launch-input=<typed text>`); the
+/// other activations and the dismissals are kept for the app (missed_events.h).
 /// It quits once no instance is running and no notification is left.
 namespace keeper {
 

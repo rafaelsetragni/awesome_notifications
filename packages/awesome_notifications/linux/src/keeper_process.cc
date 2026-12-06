@@ -8,6 +8,8 @@
 #include <memory>
 #include <vector>
 
+#include "linux_platform.h"
+#include "missed_events.h"
 #include "notification_keeper.h"
 
 namespace awesome_notifications {
@@ -66,7 +68,8 @@ void DetachChild(gpointer) { setsid(); }
 /// The keeper process's D-Bus service.
 class Service {
  public:
-  Service(GDBusConnection* bus, GMainLoop* loop) : bus_(bus), loop_(loop) {
+  Service(GDBusConnection* bus, GMainLoop* loop, std::filesystem::path dataDirectory)
+      : bus_(bus), loop_(loop), dataDirectory_(std::move(dataDirectory)) {
     NotificationKeeper::Listener listener;
     listener.onActivated = [this](int64_t id, const awn::Activation& activation, bool silent,
                                   const std::string& token) {
@@ -168,7 +171,11 @@ class Service {
                    const std::string& token) {
     std::string recipient = Recipient(id);
     if (recipient.empty()) {
-      if (!silent) Launch(activation, token);
+      // The app takes what doesn't bring it forward when it starts again.
+      if (silent)
+        missed_events::Keep(dataDirectory_, {activation, 0});
+      else
+        Launch(activation, token);
       return;
     }
     GVariantBuilder inputs;
@@ -189,6 +196,8 @@ class Service {
       g_dbus_connection_emit_signal(bus_, recipient.c_str(), kObjectPath, kInterface, "Closed",
                                     g_variant_new("(xb)", static_cast<gint64>(id), byUser),
                                     nullptr);
+    } else if (byUser) {
+      missed_events::Keep(dataDirectory_, {std::nullopt, id});
     }
     CheckExit();
   }
@@ -230,6 +239,7 @@ class Service {
 
   GDBusConnection* bus_;
   GMainLoop* loop_;
+  std::filesystem::path dataDirectory_;
   std::unique_ptr<NotificationKeeper> keeper_;
   /// The running instances (unique bus names) and their name watches.
   std::map<std::string, guint> clients_;
@@ -246,7 +256,7 @@ int Run(const std::string& appId) {
   if (bus == nullptr) return 1;
   GMainLoop* loop = g_main_loop_new(nullptr, FALSE);
   {
-    Service service(bus, loop);
+    Service service(bus, loop, linux_platform::DataDirectory(appId));
     service.Register();
     // Another keeper already runs for this app: leave it the work.
     guint owner = g_bus_own_name_on_connection(

@@ -305,7 +305,7 @@ dunst, mako...), which decides how they look:
 - Line breaks are sent as `\n`; GNOME shows them as spaces.
 - GNOME removes an app's notifications when it quits, so a small background process (the
   app's own executable) keeps them on screen. With the app closed, a tap starts the app;
-  silent actions and dismissals are lost.
+  silent actions and dismissals arrive the next time it opens.
 
 <br>
 

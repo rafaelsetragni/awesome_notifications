@@ -40,8 +40,10 @@ std::string AppId() {
   return name && *name ? name : "flutter_app";
 }
 
-std::filesystem::path DataDirectory() {
-  return std::filesystem::path(g_get_user_data_dir()) / AppId() / "awesome_notifications";
+std::filesystem::path DataDirectory() { return DataDirectory(AppId()); }
+
+std::filesystem::path DataDirectory(const std::string& appId) {
+  return std::filesystem::path(g_get_user_data_dir()) / appId / "awesome_notifications";
 }
 
 std::filesystem::path ExecutableDirectory() {

@@ -333,6 +333,37 @@ TEST(SystemDismissEmitsDismissed) {
   EXPECT_FALSE(h.store->get(9).has_value());
 }
 
+TEST(EventsMissedWhileClosedArriveTerminatedOnceListenersAreSet) {
+  Harness h;
+  // Created by a previous process, acted on while the app was closed.
+  h.store->put(10, model(10, {}, ValueList{ValueMap{{"key", "READ"}, {"label", "Read"},
+                                                    {"actionType", "SilentAction"}}}));
+  h.store->put(11, model(11));
+  bool delivered = false;
+  std::vector<AwesomeNotifications::MissedEvent> missed(2);
+  missed[0].activation = Activation{LaunchArgs::encode(10, "READ"), {}};
+  missed[1].dismissedId = 11;
+  h.engine.onMissedEvents(missed, [&] { delivered = true; });
+  EXPECT_TRUE(h.events.empty());  // Dart has no listeners yet
+  EXPECT_FALSE(delivered);
+
+  AwesomeMethodRouter router(h.engine);
+  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
+  EXPECT_TRUE(delivered);
+  auto action = h.last("defaultAction");
+  EXPECT_TRUE(action != nullptr);
+  EXPECT_EQ(str(action->content, "buttonKeyPressed"), std::string("READ"));
+  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Terminated"));
+  auto dismissed = h.last("notificationDismissed");
+  EXPECT_TRUE(dismissed != nullptr);
+  EXPECT_EQ(str(dismissed->content, "dismissedLifeCycle"), std::string("Terminated"));
+
+  // Not the action that started the app.
+  Value initial = ValueMap{};
+  h.engine.getInitialAction(false, [&](const Value& v) { initial = v; });
+  EXPECT_TRUE(initial.isNull());
+}
+
 // MARK: - Router
 
 namespace {

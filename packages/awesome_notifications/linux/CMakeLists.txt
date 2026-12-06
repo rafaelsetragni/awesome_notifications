@@ -22,6 +22,7 @@ list(APPEND PLUGIN_SOURCES
   "src/image_resolver.cc"
   "src/keeper_process.cc"
   "src/linux_platform.cc"
+  "src/missed_events.cc"
   "src/notification_keeper.cc"
   ${AWN_CORE_SOURCES}
 )
