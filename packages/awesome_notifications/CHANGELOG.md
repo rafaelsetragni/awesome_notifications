@@ -1,3 +1,13 @@
+## 1.0.0-dev.12
+
+* Linux: supported. Layouts, button icons, the badge on the dock and the notification settings page work. Notifications stay on screen after the app quits. With the app closed, a tap starts the app, and silent actions and dismissals arrive the next time it opens.
+* Linux: an add-on's invalid request (a schedule with an invalid interval, for example) answers its error instead of closing the app.
+* Linux: the notification keeper shows a notification pushed while the app is closed (UnifiedPush), checked against the app's channels, which the app now keeps in its data folder; the app receives its created and displayed events (terminated) when it starts.
+* Windows and Linux: the permissions follow the channel, as on Android (importance, sound, vibration, lights, badge, critical alerts).
+* Windows and Linux: messaging, media, empty texts, drawables and unknown channels behave as on Android.
+* Windows and Linux: the action that started the app reaches `onActionReceivedMethod`. With `removeFromActionEvents: true` it doesn't, even when `setListeners` was called first. The same applies on the Web.
+* Windows and Linux: a notification shown while the app is in the background reports `displayedLifeCycle` as background.
+
 ## 1.0.0-dev.11
 
 * **Breaking:** `requestPermissionToSendNotifications` takes `openSettingsWhenDenied` (default `false`). When the user has denied the permission, the method answers at once instead of opening the app's settings; pass `true` to open them, as 0.12.1 did (Android, iOS, macOS and Windows).

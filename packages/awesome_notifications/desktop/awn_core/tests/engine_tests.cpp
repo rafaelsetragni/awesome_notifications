@@ -43,7 +43,8 @@ class FakePresenter : public NotificationPresenter {
     return zone == "America/Sao_Paulo" ? -3 * 3600 : 0;
   }
   std::string systemLanguage() override { return "pt-br"; }
-  std::filesystem::path dataDirectory() override { return {}; }
+  std::filesystem::path directory;
+  std::filesystem::path dataDirectory() override { return directory; }
 
  private:
   static void erase(std::vector<int64_t>& from, const std::vector<int64_t>& ids) {
@@ -113,6 +114,11 @@ ValueMap model(int id, ValueMap extra = {}, ValueList buttons = {}) {
 }
 
 std::string str(const ValueMap& map, const char* key) { return getString(map, key).value_or(""); }
+/// Whether an action event is marked as the action that started the app.
+bool markedLaunch(const ValueMap& map) {
+  auto it = map.find("isLaunchAction");
+  return it != map.end() && it->second.asBool().value_or(false);
+}
 
 /// A decorator that schedules every notification one hour ahead.
 class ScheduleEverything : public NotificationBuilder {
@@ -274,6 +280,216 @@ TEST(LaunchTimeoutSettlesWithNull) {
   EXPECT_TRUE(answered);
 }
 
+// MARK: - getInitialNotificationAction (0.12.1)
+//
+// The action that started the app (a tap or a button, with the app closed) is
+// the initial action, with the terminated lifecycle. Dart's action listener
+// also receives it once, when the listeners are set, unless
+// getInitialNotificationAction(removeFromActionEvents: true) came first; it
+// stays the initial action either way.
+
+namespace {
+
+/// What Dart's setListeners sends.
+void setListeners(AwesomeNotifications& engine) {
+  AwesomeMethodRouter router(engine);
+  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
+}
+
+/// getInitialNotificationAction through the method channel; "unanswered"
+/// until the engine answers.
+Value initialAction(AwesomeNotifications& engine, bool removeFromActionEvents, Value* into) {
+  *into = Value("unanswered");
+  AwesomeMethodRouter router(engine);
+  router.handle("getInitialAction", Value(removeFromActionEvents),
+                [into](const Value& action) { *into = action; });
+  return *into;
+}
+
+/// A harness for an app started by notification 8 (stored by the process
+/// that showed it), with a button "ACCEPT" and a reply "REPLY".
+struct LaunchHarness : Harness {
+  LaunchHarness() : Harness(/*launchedByNotification=*/true) {
+    store->put(8, model(8, {{"payload", ValueMap{{"k", "v"}}}},
+                        ValueList{ValueMap{{"key", "ACCEPT"}, {"label", "Accept"}},
+                                  ValueMap{{"key", "REPLY"},
+                                           {"label", "Reply"},
+                                           {"requireInputText", true}}}));
+  }
+  size_t actionsHeard() const {
+    return static_cast<size_t>(std::count_if(events.begin(), events.end(), [](const Event& e) {
+      return e.name == "defaultAction";
+    }));
+  }
+};
+
+}  // namespace
+
+TEST(InitialActionIsNullWhenTheAppWasNotStartedByANotification) {
+  Harness h;
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_TRUE(initial.isNull());
+  initialAction(h.engine, true, &initial);
+  EXPECT_TRUE(initial.isNull());
+}
+
+TEST(InitialActionIsTheTapThatStartedTheApp) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  EXPECT_EQ(initial["actionLifeCycle"].asString().value_or(""), std::string("Terminated"));
+  EXPECT_EQ(initial["actionType"].asString().value_or(""), std::string("Default"));
+  EXPECT_EQ(initial["buttonKeyPressed"].asString().value_or(""), std::string(""));
+  EXPECT_EQ(getString(initial["payload"].map(), "k").value_or(""), std::string("v"));
+}
+
+TEST(InitialActionCarriesTheButtonAndTheTypedText) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8, "REPLY"), {{"REPLY", "hello"}}});
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_EQ(initial["buttonKeyPressed"].asString().value_or(""), std::string("REPLY"));
+  EXPECT_EQ(initial["buttonKeyInput"].asString().value_or(""), std::string("hello"));
+  EXPECT_EQ(initial["actionLifeCycle"].asString().value_or(""), std::string("Terminated"));
+}
+
+TEST(InitialActionAskedBeforeTheActivationWaitsForIt) {
+  LaunchHarness h;
+  Value first, second;
+  initialAction(h.engine, false, &first);
+  initialAction(h.engine, false, &second);
+  EXPECT_TRUE(first == Value("unanswered"));
+  EXPECT_TRUE(second == Value("unanswered"));
+  h.engine.onActivated({LaunchArgs::encode(8, "ACCEPT"), {}});
+  // Every call waiting is answered.
+  EXPECT_EQ(first["buttonKeyPressed"].asString().value_or(""), std::string("ACCEPT"));
+  EXPECT_EQ(second["buttonKeyPressed"].asString().value_or(""), std::string("ACCEPT"));
+}
+
+TEST(InitialActionIsNullWhenTheActivationNeverComes) {
+  LaunchHarness h;
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  h.engine.finishLaunching();  // the bridge's timeout
+  EXPECT_TRUE(initial.isNull());
+}
+
+TEST(InitialActionIsNullForANotificationNoLongerKnown) {
+  Harness h(/*launchedByNotification=*/true);
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  h.engine.onActivated({LaunchArgs::encode(77), {}});
+  EXPECT_TRUE(initial.isNull());
+  setListeners(h.engine);
+  EXPECT_TRUE(h.events.empty());
+}
+
+TEST(InitialActionStaysTheSameOnEveryCall) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  Value initial;
+  for (bool remove : {false, true, false}) {
+    initialAction(h.engine, remove, &initial);
+    EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  }
+}
+
+TEST(LaunchActionReachesTheListenerOnceTheListenersAreSet) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8, "ACCEPT"), {}});
+  EXPECT_EQ(h.actionsHeard(), size_t(0));  // no listener yet
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_EQ(h.actionsHeard(), size_t(0));
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+  auto action = h.last("defaultAction");
+  EXPECT_EQ(str(action->content, "buttonKeyPressed"), std::string("ACCEPT"));
+  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Terminated"));
+  // Dart keeps it from the listener if removeFromActionEvents was asked meanwhile.
+  EXPECT_TRUE(markedLaunch(action->content));
+  setListeners(h.engine);  // set again (e.g. another screen)
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+}
+
+TEST(LaunchActionReachesTheListenerWhenItIsNeverAskedFor) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+}
+
+TEST(LaunchActionRemovedBeforeTheListenersDoesNotReachThem) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  Value initial;
+  initialAction(h.engine, true, &initial);
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(0));
+}
+
+TEST(LaunchActionRemovedBeforeItArrivesDoesNotReachTheListeners) {
+  LaunchHarness h;
+  Value initial;
+  initialAction(h.engine, true, &initial);  // waiting for the activation
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(0));
+}
+
+TEST(LaunchActionRemovedAfterTheListenersWasAlreadyHeard) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+  Value initial;
+  initialAction(h.engine, true, &initial);  // too late: already delivered
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+}
+
+TEST(ActionsAfterTheLaunchAreNotTheInitialAction) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  setListeners(h.engine);
+  h.store->put(9, model(9));
+  h.engine.onActivated({LaunchArgs::encode(9), {}});  // app running
+  EXPECT_EQ(h.actionsHeard(), size_t(2));
+  EXPECT_EQ(str(h.last("defaultAction")->content, "actionLifeCycle"), std::string("Foreground"));
+  EXPECT_FALSE(markedLaunch(h.last("defaultAction")->content));
+  Value initial;
+  initialAction(h.engine, true, &initial);
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  EXPECT_FALSE(initial["isLaunchAction"].asBool().value_or(false));
+}
+
+TEST(ActionsOfAnAppNotStartedByANotificationAreNotTheInitialAction) {
+  Harness h;
+  setListeners(h.engine);
+  h.create(model(3));
+  h.engine.onActivated({LaunchArgs::encode(3), {}});
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_TRUE(initial.isNull());
+  EXPECT_EQ(str(h.last("defaultAction")->content, "actionLifeCycle"), std::string("Foreground"));
+}
+
+TEST(DismissActionThatStartedTheAppIsNoInitialAction) {
+  Harness h(/*launchedByNotification=*/true);
+  h.store->put(5, model(5, {}, ValueList{ValueMap{{"key", "X"}, {"label", "X"},
+                                                   {"actionType", "DismissAction"}}}));
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  h.engine.onActivated({LaunchArgs::encode(5, "X"), {}});
+  EXPECT_TRUE(initial.isNull());
+  EXPECT_TRUE(h.last("notificationDismissed") != nullptr);
+}
+
 TEST(ScheduledNotificationIsPendingAndPredictedTerminated) {
   Harness h;
   NotificationBuilderRegistry::shared().registerDecorator(
@@ -291,6 +507,23 @@ TEST(ScheduledNotificationIsPendingAndPredictedTerminated) {
             std::string("Foreground"));
   // Still pending (a repeating schedule re-arms with the same id): model kept.
   EXPECT_TRUE(h.store->get(6).has_value());
+}
+
+TEST(ScheduledNotificationDisplayedInTheBackgroundReportsBackground) {
+  Harness h;
+  NotificationBuilderRegistry::shared().registerDecorator(
+      10, [](auto inner) { return std::make_shared<ScheduleEverything>(inner); });
+  h.create(model(6));
+  h.lifeCycle = LifeCycle::Background;  // minimized when it fires
+  h.engine.onDisplayed(6);
+  EXPECT_EQ(str(h.last("notificationDisplayed")->content, "displayedLifeCycle"),
+            std::string("Background"));
+  h.engine.onActivated({LaunchArgs::encode(6), {}});
+  auto action = h.last("defaultAction");
+  EXPECT_EQ(str(action->content, "displayedLifeCycle"), std::string("Background"));
+  EXPECT_EQ(str(action->content, "displayedDate"),
+            str(h.last("notificationDisplayed")->content, "displayedDate"));
+  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Background"));
 }
 
 TEST(DismissKeepsScheduleCancelRemovesAll) {
@@ -336,6 +569,105 @@ TEST(SystemDismissEmitsDismissed) {
   EXPECT_TRUE(dismissed != nullptr);
   EXPECT_EQ(str(dismissed->content, "dismissedLifeCycle"), std::string("Background"));
   EXPECT_FALSE(h.store->get(9).has_value());
+}
+
+TEST(EventsMissedWhileClosedArriveTerminatedOnceListenersAreSet) {
+  Harness h;
+  // Created by a previous process, acted on while the app was closed.
+  h.store->put(10, model(10, {}, ValueList{ValueMap{{"key", "READ"}, {"label", "Read"},
+                                                    {"actionType", "SilentAction"}}}));
+  h.store->put(11, model(11));
+  bool delivered = false;
+  std::vector<AwesomeNotifications::MissedEvent> missed(2);
+  missed[0].activation = Activation{LaunchArgs::encode(10, "READ"), {}};
+  missed[1].dismissedId = 11;
+  h.engine.onMissedEvents(missed, [&] { delivered = true; });
+  EXPECT_TRUE(h.events.empty());  // Dart has no listeners yet
+  EXPECT_FALSE(delivered);
+  // Dart initializes before it sets its listeners: the models stay.
+  h.engine.initialize({});
+  EXPECT_TRUE(h.store->get(10).has_value());
+  EXPECT_TRUE(h.store->get(11).has_value());
+
+  AwesomeMethodRouter router(h.engine);
+  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
+  EXPECT_TRUE(delivered);
+  auto action = h.last("defaultAction");
+  EXPECT_TRUE(action != nullptr);
+  EXPECT_EQ(str(action->content, "buttonKeyPressed"), std::string("READ"));
+  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Terminated"));
+  auto dismissed = h.last("notificationDismissed");
+  EXPECT_TRUE(dismissed != nullptr);
+  EXPECT_EQ(str(dismissed->content, "dismissedLifeCycle"), std::string("Terminated"));
+  EXPECT_FALSE(h.store->get(10).has_value());
+  EXPECT_FALSE(h.store->get(11).has_value());
+
+  // Not the action that started the app.
+  Value initial = ValueMap{};
+  h.engine.getInitialAction(false, [&](const Value& v) { initial = v; });
+  EXPECT_TRUE(initial.isNull());
+}
+
+TEST(ScheduleShownWhileClosedArrivesBeforeTheTapThatStartedTheApp) {
+  LaunchHarness h;  // notification 8, scheduled, shown by the keeper while closed
+  std::vector<AwesomeNotifications::MissedEvent> missed(1);
+  missed[0].displayedId = 8;
+  missed[0].displayedDate = "2026-12-06 19:00:00";
+  h.engine.onMissedEvents(missed, [] {});
+  h.engine.initialize({});
+  EXPECT_TRUE(h.store->get(8).has_value());
+  h.engine.onActivated({LaunchArgs::encode(8), {}});  // the tap that started it
+  setListeners(h.engine);
+
+  EXPECT_EQ(h.events.size(), size_t(2));
+  if (h.events.size() != 2) return;
+  EXPECT_EQ(h.events[0].name, std::string("notificationDisplayed"));
+  EXPECT_EQ(str(h.events[0].content, "displayedLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(str(h.events[0].content, "displayedDate"), std::string("2026-12-06 19:00:00"));
+  EXPECT_EQ(h.events[1].name, std::string("defaultAction"));
+  EXPECT_EQ(str(h.events[1].content, "displayedLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(str(h.events[1].content, "displayedDate"), std::string("2026-12-06 19:00:00"));
+  EXPECT_EQ(str(h.events[1].content, "actionLifeCycle"), std::string("Terminated"));
+}
+
+TEST(PushShownWhileClosedArrivesAsCreatedThenDisplayed) {
+  Harness h;
+  // Created and shown by the keeper while the app was closed (a push).
+  h.store->put(12, NotificationBuilder::stampCreatedLifecycle(model(12), LifeCycle::Terminated));
+  std::vector<AwesomeNotifications::MissedEvent> missed(1);
+  missed[0].displayedId = 12;
+  missed[0].displayedDate = "2026-12-06 19:00:00";
+  missed[0].created = true;
+  h.engine.onMissedEvents(missed, [] {});
+  h.engine.initialize({});
+  EXPECT_TRUE(h.store->get(12).has_value());
+  setListeners(h.engine);
+
+  EXPECT_EQ(h.events.size(), size_t(2));
+  if (h.events.size() != 2) return;
+  EXPECT_EQ(h.events[0].name, std::string("notificationCreated"));
+  EXPECT_EQ(str(h.events[0].content, "createdLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(h.events[1].name, std::string("notificationDisplayed"));
+  EXPECT_EQ(str(h.events[1].content, "displayedLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(str(h.events[1].content, "displayedDate"), std::string("2026-12-06 19:00:00"));
+}
+
+TEST(ChannelsAreSavedForTheProcessesThatShowWhileTheAppIsClosed) {
+  auto directory = std::filesystem::temp_directory_path() /
+                   ("awn_channels_" + std::to_string(DateUtils::now().time_since_epoch().count()));
+  {
+    Harness h;
+    h.presenter->directory = directory;
+    h.engine.initialize({Value(ValueMap{{"channelKey", "news"}, {"importance", "High"}})});
+    EXPECT_EQ(str(*AwesomeNotifications::savedChannel(directory, "news"), "importance"),
+              std::string("High"));
+    EXPECT_TRUE(AwesomeNotifications::savedChannel(directory, "basic").has_value());
+    h.engine.removeChannel("news");
+    EXPECT_FALSE(AwesomeNotifications::savedChannel(directory, "news").has_value());
+  }
+  EXPECT_FALSE(AwesomeNotifications::savedChannel(directory / "none", "basic").has_value());
+  std::error_code ec;
+  std::filesystem::remove_all(directory, ec);
 }
 
 // MARK: - Router
@@ -423,13 +755,16 @@ TEST(RouterReportsPermissionStatuses) {
   Harness h;
   AwesomeMethodRouter router(h.engine);
   Value answer;
-  ValueMap args{{"permissions", ValueList{Value("Alert"), Value("Sound"), Value("CriticalAlert")}}};
+  ValueMap args{{"permissions", ValueList{Value("Alert"), Value("Sound"), Value("CriticalAlert"),
+                                         Value("FullScreenIntent")}}};
   h.presenter->allowed = true;
   router.handle("checkPermissions", Value(args), [&](const Value& v) { answer = v; });
-  EXPECT_EQ(answer.list().size(), size_t(2));
+  EXPECT_EQ(answer.list().size(), size_t(3));
   router.handle("getPermissionStatuses", Value(args), [&](const Value& v) { answer = v; });
   EXPECT_EQ(answer.map().at("Alert").asString().value_or(""), std::string("granted"));
-  EXPECT_EQ(answer.map().at("CriticalAlert").asString().value_or(""), std::string("notSupported"));
+  EXPECT_EQ(answer.map().at("CriticalAlert").asString().value_or(""), std::string("granted"));
+  EXPECT_EQ(answer.map().at("FullScreenIntent").asString().value_or(""),
+            std::string("notSupported"));
   h.presenter->allowed = false;
   router.handle("checkPermissions", Value(args), [&](const Value& v) { answer = v; });
   EXPECT_TRUE(answer.list().empty());
@@ -703,14 +1038,67 @@ TEST(RationaleIsForTheMissingPermissions) {
   ValueMap args{{"permissions", ValueList{Value("Alert"), Value("Light")}}};
   EXPECT_TRUE(ask(h, "shouldShowRationale", Value(args)).list().empty());
   h.presenter->allowed = false;
-  EXPECT_EQ(ask(h, "shouldShowRationale", Value(args)).list().size(), size_t(1));
+  EXPECT_EQ(ask(h, "shouldShowRationale", Value(args)).list().size(), size_t(2));
+}
+
+TEST(PermissionsFollowTheChannelAsOn0121Android) {
+  Harness h;
+  ValueList all{Value("Alert"), Value("Sound"), Value("Vibration"), Value("Light"),
+                Value("Badge"), Value("CriticalAlert")};
+  auto granted = [&](const char* channelKey) {
+    std::string names;
+    ValueMap args{{"channelKey", channelKey}, {"permissions", all}};
+    Value answer = ask(h, "checkPermissions", Value(args));
+    for (const auto& p : answer.list())
+      names += (names.empty() ? "" : " ") + p.asString().value_or("");
+    return names;
+  };
+  // A channel without settings: Default importance, sound, vibration and
+  // lights on, no badge, no critical alerts.
+  EXPECT_EQ(granted("basic"), std::string("Sound Vibration Light"));
+  h.engine.setChannel({{"channelKey", "loud"}, {"importance", "High"}, {"channelShowBadge", true},
+                       {"criticalAlerts", true}});
+  EXPECT_EQ(granted("loud"), std::string("Alert Sound Vibration Light Badge CriticalAlert"));
+  h.engine.setChannel({{"channelKey", "quiet"}, {"importance", "Low"}, {"enableLights", false},
+                       {"playSound", false}});
+  EXPECT_EQ(granted("quiet"), std::string());
+  h.engine.setChannel({{"channelKey", "off"}, {"importance", "None"}});
+  EXPECT_EQ(granted("off"), std::string());
+
+  ValueMap args{{"channelKey", "basic"}, {"permissions", all}};
+  auto statuses = ask(h, "getPermissionStatuses", Value(args)).map();
+  EXPECT_EQ(statuses.at("Alert").asString().value_or(""), std::string("denied"));
+  EXPECT_EQ(statuses.at("Light").asString().value_or(""), std::string("granted"));
+  EXPECT_EQ(ask(h, "shouldShowRationale", Value(args)).list().size(), size_t(3));
+  // Without a channel, every one is granted while notifications are allowed.
+  ValueMap anyChannel{{"permissions", all}};
+  EXPECT_EQ(ask(h, "checkPermissions", Value(anyChannel)).list().size(), all.size());
 }
 
 TEST(SettingsPagesAndDrawablesAnswer) {
   Harness h;
   for (auto page : {"showNotificationPage", "showAlarmPage", "showGlobalDndPage"})
     EXPECT_TRUE(ask(h, page).isList());
-  EXPECT_FALSE(ask(h, "getDrawableData", Value("resource://drawable/x")).isList());
+  // 0.12.1 Android: a resource it can't find is an error.
+  std::string detail;
+  EXPECT_TRUE(ask(h, "getDrawableData", Value("resource://drawable/x"), &detail).isNull());
+  EXPECT_EQ(detail, std::string("arguments.invalid.bitmap.reference"));
+  ask(h, "getDrawableData", Value(), &detail);
+  EXPECT_EQ(detail, std::string("arguments.invalid.bitmapReference"));
+}
+
+TEST(PermissionQueriesOnAnUnknownChannelFail) {
+  Harness h;
+  for (auto method : {"checkPermissions", "getPermissionStatuses", "shouldShowRationale"}) {
+    std::string detail;
+    ValueMap unknown{{"channelKey", "none"}, {"permissions", ValueList{Value("Alert")}}};
+    EXPECT_TRUE(ask(h, method, Value(unknown), &detail).isNull());
+    EXPECT_EQ(detail, std::string("arguments.invalid.channel.key"));
+    detail.clear();
+    ValueMap known{{"channelKey", "basic"}, {"permissions", ValueList{Value("Alert")}}};
+    EXPECT_FALSE(ask(h, method, Value(known), &detail).isNull());
+    EXPECT_TRUE(detail.empty());
+  }
 }
 
 TEST(DisplayOnForegroundFalseIsNotShownButEmitsItsEvents) {
@@ -765,4 +1153,82 @@ TEST(CreateIsRejectedAsIn0121) {
   EXPECT_EQ(detail(scheduled), std::string());
   h.presenter->allowed = false;
   EXPECT_EQ(detail(model(1)), std::string("insufficientPermissions.global"));
+}
+
+TEST(WithoutTitleAndBodyIsCreatedButNotShown) {
+  Harness h;
+  ValueMap empty{{"content", ValueMap{{"id", 1}, {"channelKey", "basic"}}}};
+  EXPECT_TRUE(h.create(empty));
+  EXPECT_TRUE(h.presenter->presented.empty());
+  EXPECT_TRUE(h.last("notificationCreated") != nullptr);
+  EXPECT_TRUE(h.last("notificationDisplayed") == nullptr);
+  // A body alone is enough.
+  EXPECT_TRUE(h.create(model(2, {{"title", ""}, {"body", "B"}})));
+  EXPECT_EQ(h.presenter->presented.size(), size_t(1));
+}
+
+TEST(MessagesAndMediaJoinTheFirstOfTheirGroupOnScreen) {
+  Harness h;
+  auto shownId = [&] { return h.presenter->presented.back().id; };
+  ValueMap message{{"notificationLayout", "Messaging"}, {"groupKey", "chat"}};
+  h.create(model(1, message));
+  h.create(model(2, message));
+  EXPECT_EQ(shownId(), int64_t(1));
+  auto displayed = h.last("notificationDisplayed");
+  EXPECT_EQ(getInt(displayed->content, "id").value_or(0), int64_t(1));
+  // MessagingGroup joins the same group; a message without a title doesn't.
+  h.create(model(3, {{"notificationLayout", "MessagingGroup"}, {"groupKey", "chat"}}));
+  EXPECT_EQ(shownId(), int64_t(1));
+  h.create(model(4, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", ""},
+                     {"body", "B"}}));
+  EXPECT_EQ(shownId(), int64_t(4));
+  // Other layouts keep their id, but count as the group's first.
+  h.presenter->delivered.clear();
+  h.create(model(5, {{"groupKey", "player"}}));
+  h.create(model(6, {{"notificationLayout", "MediaPlayer"}, {"groupKey", "player"}}));
+  EXPECT_EQ(shownId(), int64_t(5));
+  // Without a groupKey, or once the group left the screen, each keeps its id.
+  h.create(model(7, {{"notificationLayout", "Messaging"}}));
+  EXPECT_EQ(shownId(), int64_t(7));
+  h.presenter->delivered.clear();
+  h.create(model(8, message));
+  EXPECT_EQ(shownId(), int64_t(8));
+  // A conversation rendered by awesome_notifications_chat is left to it.
+  ValueMap withConversation = model(9, message);
+  withConversation["conversation"] = ValueMap{{"key", "c"}};
+  h.create(withConversation);
+  EXPECT_EQ(shownId(), int64_t(9));
+}
+
+TEST(MessagesOfAGroupAreStackedOnItsNotification) {
+  Harness h;
+  auto shownMessages = [&] {
+    std::vector<std::string> out;
+    ValueMap content = getMap(h.presenter->presented.back().model, "content");
+    for (const auto& m : getList(content, "messages"))
+      out.push_back(str(m.map(), "title") + ":" + str(m.map(), "message"));
+    return out;
+  };
+  using Lines = std::vector<std::string>;
+  h.create(model(1, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", "Ann"},
+                     {"body", "hi"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Ann:hi"}));
+  h.create(model(2, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", "Bob"},
+                     {"body", "yo"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Ann:hi", "Bob:yo"}));
+  // A MessagingGroup of the same group keeps its own messages.
+  h.create(model(3, {{"notificationLayout", "MessagingGroup"}, {"groupKey", "chat"},
+                     {"title", "Cy"}, {"body", "hey"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Cy:hey"}));
+  // Once the group left the screen, its messages start over.
+  h.presenter->delivered.clear();
+  h.create(model(4, {{"notificationLayout", "Messaging"}, {"groupKey", "chat"}, {"title", "Di"},
+                     {"body", "new"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Di:new"}));
+  // Without a groupKey, only the message itself.
+  h.create(model(5, {{"notificationLayout", "Messaging"}, {"title", "Ed"}, {"body", "solo"}}));
+  EXPECT_EQ(shownMessages(), (Lines{"Ed:solo"}));
+  // Other layouts carry no messages.
+  h.create(model(6, {{"groupKey", "chat"}, {"body", "plain"}}));
+  EXPECT_TRUE(getList(getMap(h.presenter->presented.back().model, "content"), "messages").empty());
 }

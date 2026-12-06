@@ -264,6 +264,53 @@ void main() {
     expect(calls.last.arguments, true);
   });
 
+  group('the action that started the app (desktop marks it)', () {
+    const launchAction = {
+      NOTIFICATION_ID: 7,
+      NOTIFICATION_CHANNEL_KEY: 'ch',
+      EVENT_LAUNCH_ACTION: true,
+    };
+    late MethodChannelAwesomeNotifications fresh;
+    late List<int?> heard;
+
+    setUp(() async {
+      fresh = MethodChannelAwesomeNotifications();
+      heard = [];
+      await fresh.setListeners(
+          onActionReceivedMethod: (a) async => heard.add(a.id));
+    });
+
+    test('does not reach the listener after removeFromActionEvents: true',
+        () async {
+      // As an app's initState: listeners, then the initial action, before
+      // the event arrives.
+      final initial =
+          fresh.getInitialNotificationAction(removeFromActionEvents: true);
+      await fresh.handleMethod(
+          const MethodCall(EVENT_DEFAULT_ACTION, launchAction));
+      expect((await initial)!.id, 7);
+      expect(heard, isEmpty);
+      // Other actions still arrive.
+      await fresh.handleMethod(const MethodCall(
+          EVENT_DEFAULT_ACTION, {NOTIFICATION_ID: 8, NOTIFICATION_CHANNEL_KEY: 'ch'}));
+      expect(heard, [8]);
+    });
+
+    test('reaches the listener with removeFromActionEvents: false', () async {
+      await fresh.getInitialNotificationAction();
+      await fresh.handleMethod(
+          const MethodCall(EVENT_DEFAULT_ACTION, launchAction));
+      expect(heard, [7]);
+    });
+
+    test('reaches the listener when the initial action is never asked for',
+        () async {
+      await fresh.handleMethod(
+          const MethodCall(EVENT_DEFAULT_ACTION, launchAction));
+      expect(heard, [7]);
+    });
+  });
+
   test('an unrecognized inbound method throws', () async {
     expect(() => mc.handleMethod(const MethodCall('bogus', <String, dynamic>{})),
         throwsA(isA<UnsupportedError>()));

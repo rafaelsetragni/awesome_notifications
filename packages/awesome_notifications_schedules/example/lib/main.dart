@@ -121,17 +121,28 @@ class NotificationController {
   @pragma('vm:entry-point')
   static Future<void> onNotificationCreatedMethod(
       ReceivedNotification received) async {
+    debugPrint('onNotificationCreatedMethod -> id=${received.id} '
+        'created=${received.createdLifeCycle?.name} '
+        'displayed=${received.displayedLifeCycle?.name}');
     _showEventSnackBar('Created #${received.id}', Colors.green);
   }
 
   @pragma('vm:entry-point')
   static Future<void> onNotificationDisplayedMethod(
       ReceivedNotification received) async {
+    debugPrint('onNotificationDisplayedMethod -> id=${received.id} '
+        'created=${received.createdLifeCycle?.name} '
+        'displayed=${received.displayedLifeCycle?.name}');
     _showEventSnackBar('Displayed #${received.id}', Colors.blue);
   }
 
   @pragma('vm:entry-point')
   static Future<void> onActionReceivedMethod(ReceivedAction action) async {
+    debugPrint('onActionReceivedMethod -> id=${action.id} '
+        'created=${action.createdLifeCycle?.name} '
+        'displayed=${action.displayedLifeCycle?.name} '
+        'button=${action.buttonKeyPressed} '
+        'action=${action.actionLifeCycle?.name}');
     _showEventSnackBar('Action #${action.id}', Colors.orange);
     // Open the details page when the user taps the notification.
     _openNotificationPage(action);
@@ -140,6 +151,10 @@ class NotificationController {
   @pragma('vm:entry-point')
   static Future<void> onDismissActionReceivedMethod(
       ReceivedAction action) async {
+    debugPrint('onDismissActionReceivedMethod -> id=${action.id} '
+        'created=${action.createdLifeCycle?.name} '
+        'displayed=${action.displayedLifeCycle?.name} '
+        'dismissed=${action.dismissedLifeCycle?.name}');
     _showEventSnackBar('Dismissed #${action.id}', Colors.red);
   }
 
@@ -308,6 +323,56 @@ class NotificationController {
           hour: 9,
           minute: 0,
           second: 0,
+          repeats: true,
+          allowWhileIdle: true,
+        ),
+      ],
+    );
+  }
+
+  ///  *********************************************
+  ///     SCHEDULE — CRONTAB
+  ///  *********************************************
+  // Repeats every minute, at second 0 (a crontab expression).
+  static Future<void> scheduleCrontabEveryMinute() async {
+    if (!await _ensureAllowed()) return;
+    await AwesomeNotifications().createNotification(
+      content: NotificationContent(
+        id: 121,
+        channelKey: channelKey,
+        title: 'Crontab schedule',
+        body: 'Repeats every minute, at second 0.',
+        payload: {'uuid': 'crontab-minutely'},
+      ),
+      extensions: [
+        NotificationAndroidCrontab(
+          crontabExpression: CronHelper().minutely(initialSecond: 0),
+          repeats: true,
+          allowWhileIdle: true,
+        ),
+      ],
+    );
+  }
+
+  // Fires at two precise dates: 10 and 20 seconds from now (crontab dates
+  // are UTC).
+  static Future<void> scheduleCrontabPreciseDates() async {
+    if (!await _ensureAllowed()) return;
+    final DateTime now = DateTime.now().toUtc();
+    await AwesomeNotifications().createNotification(
+      content: NotificationContent(
+        id: 122,
+        channelKey: channelKey,
+        title: 'Precise dates',
+        body: 'Delivered ~10 and ~20 seconds after scheduling.',
+        payload: {'uuid': 'crontab-precise'},
+      ),
+      extensions: [
+        NotificationAndroidCrontab(
+          preciseSchedules: [
+            now.add(const Duration(seconds: 10)),
+            now.add(const Duration(seconds: 20)),
+          ],
           repeats: true,
           allowWhileIdle: true,
         ),
@@ -576,6 +641,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _WideButton(
             'Daily at 09:00',
             onPressed: _run(NotificationController.scheduleCalendarDaily),
+          ),
+          const _SectionDivisor('Crontab'),
+          _WideButton(
+            'Every minute (crontab)',
+            onPressed: _run(NotificationController.scheduleCrontabEveryMinute),
+          ),
+          _WideButton(
+            'Precise dates (10s and 20s)',
+            onPressed: _run(NotificationController.scheduleCrontabPreciseDates),
           ),
           const _SectionDivisor('With big picture'),
           _WideButton(

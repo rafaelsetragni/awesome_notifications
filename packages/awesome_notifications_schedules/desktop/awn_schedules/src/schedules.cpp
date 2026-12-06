@@ -86,8 +86,14 @@ std::optional<awn::BuiltNotification> ScheduleBuilder::build(const ValueMap& mod
         std::string(code::DETAILED_INSUFFICIENT_PERMISSIONS) + ".channel." + channelKey);
 
   auto now = DateUtils::now();
-  auto dates = ScheduleMath::nextDates(schedule, now, kMaxArmedOccurrences,
-                                       now + std::chrono::hours(24 * kArmHorizonDays), zones);
+  bool presenterRepeats = core_.presenter() && core_.presenter()->repeatsSchedules();
+  std::vector<awn::TimePoint> dates;
+  if (presenterRepeats) {
+    if (auto date = ScheduleMath::nextDate(schedule, now, zones)) dates.push_back(*date);
+  } else {
+    dates = ScheduleMath::nextDates(schedule, now, kMaxArmedOccurrences,
+                                    now + std::chrono::hours(24 * kArmHorizonDays), zones);
+  }
   // No future date: 0.12 dropped any stored schedule with this id and answered
   // false without storing it.
   if (dates.empty()) {
@@ -180,7 +186,8 @@ bool ScheduleMethodHandler::handle(const std::string& name, const Value& argumen
 // MARK: - Registration / top-up
 
 size_t TopUpRepeatingSchedules(AwesomeNotifications& core) {
-  if (!core.presenter()) return 0;
+  // A presenter that repeats schedules itself has nothing to top up.
+  if (!core.presenter() || core.presenter()->repeatsSchedules()) return 0;
   std::map<int64_t, size_t> armed;
   for (auto id : core.presenter()->pendingIds()) ++armed[id];
 

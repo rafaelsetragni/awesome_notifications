@@ -1,3 +1,7 @@
+## 1.0.0-dev.12
+
+* Linux: GNOME shows the media controls while the media plays. The player reported it couldn't play while it offered pause, and GNOME hides those players.
+
 ## 1.0.0-dev.11
 
 * Windows: the media overlay shows the texts without their HTML, and work from other threads reaches the platform thread.

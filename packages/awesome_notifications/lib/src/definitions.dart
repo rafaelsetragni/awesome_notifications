@@ -77,6 +77,9 @@ const EVENT_NOTIFICATION_CREATED = 'notificationCreated';
 const EVENT_NOTIFICATION_DISPLAYED = 'notificationDisplayed';
 const EVENT_NOTIFICATION_DISMISSED = 'notificationDismissed';
 const EVENT_DEFAULT_ACTION = 'defaultAction';
+
+/// Marks the action event of the action that started the app (desktop).
+const EVENT_LAUNCH_ACTION = 'isLaunchAction';
 const EVENT_SILENT_ACTION = 'silentAction';
 
 const CHANNEL_METHOD_NOTIFICATION_AT_LAUNCH = 'notificationAtLaunch';

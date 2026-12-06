@@ -1,11 +1,16 @@
 #include "awn/awesome_notifications.h"
 
 #include <algorithm>
+#include <chrono>
+#include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <set>
 
 #include "awn/definitions.h"
 #include "awn/exception.h"
+#include "awn/freedesktop.h"
+#include "awn/json.h"
 #include "awn/registries.h"
 
 namespace awn {
@@ -13,6 +18,24 @@ namespace awn {
 namespace {
 bool contains(const std::vector<int64_t>& ids, int64_t id) {
   return std::find(ids.begin(), ids.end(), id) != ids.end();
+}
+
+/// 0.12.1 `NotificationSender`: a notification needs a title or a body to be shown.
+bool hasText(const ValueMap& content) {
+  return !getString(content, defs::NOTIFICATION_TITLE).value_or("").empty() ||
+         !getString(content, defs::NOTIFICATION_BODY).value_or("").empty();
+}
+
+/// The 0.12.1 layouts that join their group's notification: Messaging and
+/// MessagingGroup (only with a title), and MediaPlayer. Not when an add-on
+/// renders the conversation itself (awesome_notifications_chat's block).
+bool joinsItsGroup(const ValueMap& model, const ValueMap& content) {
+  auto conversation = model.find("conversation");
+  if (conversation != model.end() && !conversation->second.isNull()) return false;
+  std::string layout = getString(content, defs::NOTIFICATION_LAYOUT).value_or("");
+  if (layout == "MediaPlayer") return true;
+  return (layout == "Messaging" || layout == "MessagingGroup") &&
+         !getString(content, defs::NOTIFICATION_TITLE).value_or("").empty();
 }
 /// What 0.12.1 checked before creating a notification; throws its errors.
 // The failure of creating [model], returned instead of thrown: on Linux, the
@@ -82,7 +105,9 @@ void AwesomeNotifications::configure(std::shared_ptr<NotificationPresenter> pres
   launchedByNotification_ = launchedByNotification;
   didFinishLaunch_ = false;
   initialAction_ = Value();
-  pendingInitialAction_ = nullptr;
+  unheardLaunchAction_.reset();
+  pendingInitialActions_.clear();
+  launchActionRemoved_ = false;
   badge_ = 0;
   auto file = badgeFile(*presenter_);
   if (!file.empty()) {
@@ -99,15 +124,62 @@ void AwesomeNotifications::initialize(const ValueList& channels) {
   for (const auto& entry : channels) setChannel(entry.map());
 
   // Drop models of notifications the OS no longer has (cleared from the
-  // notification center while the app was closed).
+  // notification center while the app was closed), but those of the missed
+  // events, which their delivery needs.
   auto delivered = presenter_->deliveredIds();
   auto pending = presenter_->pendingIds();
-  store_->retainWhere([&](int64_t id) { return contains(delivered, id) || contains(pending, id); });
+  std::vector<int64_t> missed;
+  for (const auto& event : missedEvents_) {
+    if (event.activation) {
+      if (auto args = LaunchArgs::decode(event.activation->arguments)) missed.push_back(args->id);
+    } else {
+      missed.push_back(event.displayedId != 0 ? event.displayedId : event.dismissedId);
+    }
+  }
+  store_->retainWhere([&](int64_t id) {
+    return contains(delivered, id) || contains(pending, id) || contains(missed, id);
+  });
+  saveChannels();
 }
 
 void AwesomeNotifications::setChannel(const ValueMap& channelModel) {
   auto key = getString(channelModel, defs::NOTIFICATION_CHANNEL_KEY);
-  if (key) channels_[*key] = channelModel;
+  if (!key) return;
+  channels_[*key] = channelModel;
+  saveChannels();
+}
+
+namespace {
+constexpr const char* kChannelsFile = "channels.json";
+}  // namespace
+
+void AwesomeNotifications::saveChannels() const {
+  auto directory = presenter_ ? presenter_->dataDirectory() : std::filesystem::path();
+  if (directory.empty()) return;
+  ValueMap channels;
+  for (const auto& [key, model] : channels_) channels[key] = Value(model);
+  std::error_code ec;
+  std::filesystem::create_directories(directory, ec);
+  auto file = directory / kChannelsFile;
+  auto written = file;
+  written += ".new";
+  {
+    std::ofstream out(written, std::ios::trunc);
+    if (!(out << Json::encode(Value(channels)))) return;
+  }
+  std::filesystem::rename(written, file, ec);
+}
+
+std::optional<ValueMap> AwesomeNotifications::savedChannel(const std::filesystem::path& directory,
+                                                           const std::string& key) {
+  std::ifstream in(directory / kChannelsFile);
+  if (!in) return std::nullopt;
+  std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  auto channels = Json::decode(text);
+  if (!channels || !channels->isMap()) return std::nullopt;
+  ValueMap channel = getMap(channels->map(), key);
+  if (channel.empty()) return std::nullopt;
+  return channel;
 }
 
 std::optional<ValueMap> AwesomeNotifications::channel(const std::string& key) const {
@@ -117,7 +189,9 @@ std::optional<ValueMap> AwesomeNotifications::channel(const std::string& key) co
 }
 
 bool AwesomeNotifications::removeChannel(const std::string& key) {
-  return channels_.erase(key) > 0;
+  bool removed = channels_.erase(key) > 0;
+  if (removed) saveChannels();
+  return removed;
 }
 
 // MARK: - Badge (0.12.1)
@@ -170,25 +244,22 @@ std::string AwesomeNotifications::localTimeZone() { return presenter_->localTime
 void AwesomeNotifications::finishLaunching() {
   if (didFinishLaunch_) return;
   didFinishLaunch_ = true;
-  if (pendingInitialAction_) {
-    Value action = initialAction_;
-    if (removeInitialActionFromEvents_) initialAction_ = Value();
-    auto done = std::move(pendingInitialAction_);
-    pendingInitialAction_ = nullptr;
-    done(action);
-  }
+  auto waiting = std::move(pendingInitialActions_);
+  pendingInitialActions_.clear();
+  for (auto& done : waiting) done(initialAction_);
 }
 
 void AwesomeNotifications::getInitialAction(bool removeFromEvents,
                                             std::function<void(const Value&)> done) {
+  if (removeFromEvents) {
+    launchActionRemoved_ = true;
+    unheardLaunchAction_.reset();
+  }
   if (didFinishLaunch_) {
-    Value action = initialAction_;
-    if (removeFromEvents) initialAction_ = Value();
-    done(action);
+    done(initialAction_);
     return;
   }
-  removeInitialActionFromEvents_ = removeFromEvents;
-  pendingInitialAction_ = std::move(done);
+  pendingInitialActions_.push_back(std::move(done));
 }
 
 // MARK: - Create
@@ -220,10 +291,34 @@ void AwesomeNotifications::createNotification(
     return;
   }
   BuiltNotification built = NotificationBuilder::stampDisplayed(*chained);
+  bool immediate = !built.fireDate && !built.deliver;
+
+  // 0.12.1: without a title and a body the notification is created but never
+  // shown, so only its created event is emitted.
+  ValueMap shownContent = NotificationBuilder::content(built.model);
+  if (immediate && !hasText(shownContent)) {
+    emit(defs::EVENT_NOTIFICATION_CREATED,
+         NotificationBuilder::registerCreatedEvent(shownContent, currentLifeCycle()));
+    done(true);
+    return;
+  }
+
+  // 0.12.1 Android: a message or a media player joins its group's notification,
+  // which shows the group's messages.
+  if (immediate) {
+    bool groupOnScreen = false;
+    int64_t shownId = groupedId(built.model, built.id, &groupOnScreen);
+    if (joinsItsGroup(built.model, shownContent))
+      shownContent = stackMessage(shownContent, groupOnScreen);
+    if (shownId != built.id) {
+      built.id = shownId;
+      shownContent[defs::NOTIFICATION_ID] = Value(shownId);
+    }
+    built.model[defs::NOTIFICATION_CONTENT] = Value(shownContent);
+  }
 
   // 0.12.1: the content may ask not to be shown in this lifecycle; its created
   // and displayed events are emitted all the same.
-  ValueMap shownContent = NotificationBuilder::content(built.model);
   if (!built.fireDate && !built.deliver && !shouldDisplay(shownContent)) {
     emit(defs::EVENT_NOTIFICATION_CREATED,
          NotificationBuilder::registerCreatedEvent(shownContent, currentLifeCycle()));
@@ -263,20 +358,23 @@ void AwesomeNotifications::onDisplayed(int64_t id) {
   LifeCycle lifeCycle = currentLifeCycle();
   ValueMap displayed =
       NotificationBuilder::registerDisplayedEvent(NotificationBuilder::content(*model), lifeCycle);
-  if (lifeCycle == LifeCycle::Foreground) {
-    tracker_.recordForegroundDisplay(
-        id, getString(displayed, defs::NOTIFICATION_DISPLAYED_DATE).value_or(""));
-  }
+  tracker_.recordDisplay(id, getString(displayed, defs::NOTIFICATION_DISPLAYED_DATE).value_or(""),
+                         lifeCycle);
   emit(defs::EVENT_NOTIFICATION_DISPLAYED, displayed);
 }
 
 std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& activation) {
+  return activate(activation, false);
+}
+
+std::optional<ActionType> AwesomeNotifications::activate(const Activation& activation,
+                                                          bool missed) {
   auto args = LaunchArgs::decode(activation.arguments);
   if (!args) return std::nullopt;
   auto model = store_->get(args->id);
   if (!model) {
     // Not ours anymore (store pruned) — still settle a pending launch.
-    finishLaunching();
+    if (!missed) finishLaunching();
     return std::nullopt;
   }
 
@@ -284,7 +382,7 @@ std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& ac
   auto interceptors = activationInterceptors_;
   for (auto& entry : interceptors) {
     if (auto handled = entry.second(*model, args->buttonKey, activation)) {
-      finishLaunching();
+      if (!missed) finishLaunching();
       return handled;
     }
   }
@@ -309,9 +407,10 @@ std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& ac
   if (isDismiss) {
     presenter_->removeDelivered({args->id});
     emit(defs::EVENT_NOTIFICATION_DISMISSED,
-         NotificationBuilder::registerDismissedEvent(content, LifeCycle::Foreground));
+         NotificationBuilder::registerDismissedEvent(
+             content, missed ? LifeCycle::Terminated : LifeCycle::Foreground));
     forgetIfGone(args->id);
-    finishLaunching();
+    if (!missed) finishLaunching();
     return ActionType::DismissAction;
   }
 
@@ -322,14 +421,14 @@ std::optional<ActionType> AwesomeNotifications::onActivated(const Activation& ac
   }
 
   // Before the launch settles, this activation is the one that started the app.
-  bool launchAction = !didFinishLaunch_;
+  bool launchAction = !missed && !didFinishLaunch_;
   ValueMap actionMap = NotificationBuilder::registerActionEvent(
-      content, launchAction ? LifeCycle::Terminated : currentLifeCycle(), actionType);
+      content, missed || launchAction ? LifeCycle::Terminated : currentLifeCycle(), actionType);
   if (launchAction) {
     initialAction_ = actionMap;
     finishLaunching();
   }
-  emit(defs::EVENT_DEFAULT_ACTION, actionMap);
+  emitAction(actionMap, launchAction);
   forgetIfGone(args->id);
   return actionType;
 }
@@ -350,16 +449,95 @@ void AwesomeNotifications::dispatchAction(const ValueMap& model, const std::stri
     initialAction_ = actionMap;
     finishLaunching();
   }
-  emit(defs::EVENT_DEFAULT_ACTION, actionMap);
+  emitAction(actionMap, launchAction);
 }
 
-void AwesomeNotifications::onDismissed(int64_t id) {
+void AwesomeNotifications::emitAction(const ValueMap& actionMap, bool launchAction) {
+  if (!launchAction)
+    emit(defs::EVENT_DEFAULT_ACTION, actionMap);
+  else if (!launchActionRemoved_)
+    unheardLaunchAction_ = actionMap;
+  if (launchAction && listenersSet_) emitLaunchAction();
+}
+
+void AwesomeNotifications::emitLaunchAction() {
+  auto launchAction = std::move(unheardLaunchAction_);
+  unheardLaunchAction_.reset();
+  if (!launchAction) return;
+  // Dart keeps it from the listener if getInitialNotificationAction removed it meanwhile.
+  (*launchAction)[defs::EVENT_LAUNCH_ACTION] = true;
+  emit(defs::EVENT_DEFAULT_ACTION, *launchAction);
+}
+
+void AwesomeNotifications::onDismissed(int64_t id) { dismissed(id, currentLifeCycle()); }
+
+void AwesomeNotifications::dismissed(int64_t id, LifeCycle lifeCycle) {
   auto model = store_->get(id);
   if (!model) return;
   ValueMap content = tracker_.resolve(NotificationBuilder::content(*model), id);
   emit(defs::EVENT_NOTIFICATION_DISMISSED,
-       NotificationBuilder::registerDismissedEvent(content, currentLifeCycle()));
+       NotificationBuilder::registerDismissedEvent(content, lifeCycle));
   forgetIfGone(id);
+}
+
+void AwesomeNotifications::onMissedEvents(std::vector<MissedEvent> events,
+                                          std::function<void()> delivered) {
+  for (const auto& event : events) {
+    if (event.displayedId == 0) continue;
+    // Built now: the tap that started the app (activated after this) may
+    // forget the model before Dart sets its listeners.
+    if (auto model = store_->get(event.displayedId)) {
+      if (event.created)
+        missedCreations_[event.displayedId] = NotificationBuilder::registerCreatedEvent(
+            NotificationBuilder::content(*model), LifeCycle::Terminated);
+      ValueMap displayed = NotificationBuilder::registerDisplayedEvent(
+          NotificationBuilder::content(*model), LifeCycle::Terminated);
+      if (!event.displayedDate.empty())
+        displayed[defs::NOTIFICATION_DISPLAYED_DATE] = event.displayedDate;
+      missedDisplays_[event.displayedId] = displayed;
+      // That tap reports this display.
+      tracker_.recordDisplay(event.displayedId,
+                             getString(displayed, defs::NOTIFICATION_DISPLAYED_DATE).value_or(""),
+                             LifeCycle::Terminated);
+    }
+  }
+  missedEvents_.insert(missedEvents_.end(), events.begin(), events.end());
+  missedDelivered_ = std::move(delivered);
+  if (listenersSet_) onListenersSet();
+}
+
+void AwesomeNotifications::onListenersSet() {
+  listenersSet_ = true;
+  auto events = std::move(missedEvents_);
+  missedEvents_.clear();
+  for (const auto& event : events) {
+    if (event.activation)
+      activate(*event.activation, true);
+    else if (event.displayedId != 0)
+      displayedWhileClosed(event.displayedId);
+    else
+      dismissed(event.dismissedId, LifeCycle::Terminated);
+  }
+  if (auto delivered = std::move(missedDelivered_)) {
+    missedDelivered_ = nullptr;
+    delivered();
+  }
+  // It came after them: it started the app.
+  emitLaunchAction();
+}
+
+void AwesomeNotifications::displayedWhileClosed(int64_t id) {
+  auto created = missedCreations_.find(id);
+  if (created != missedCreations_.end()) {
+    ValueMap event = std::move(created->second);
+    missedCreations_.erase(created);
+    emit(defs::EVENT_NOTIFICATION_CREATED, event);
+  }
+  auto it = missedDisplays_.find(id);
+  if (it == missedDisplays_.end()) return;
+  ValueMap displayed = std::move(it->second);
+  missedDisplays_.erase(it);
+  emit(defs::EVENT_NOTIFICATION_DISPLAYED, displayed);
 }
 
 // MARK: - Dismiss / cancel
@@ -529,6 +707,71 @@ LifeCycle AwesomeNotifications::currentLifeCycle() const {
 
 void AwesomeNotifications::forgetIfGone(int64_t id) {
   if (!contains(presenter_->pendingIds(), id)) store_->remove(id);
+}
+
+int64_t AwesomeNotifications::groupedId(const ValueMap& model, int64_t id, bool* groupOnScreen) {
+  ValueMap content = NotificationBuilder::content(model);
+  std::string groupKey = getString(content, defs::NOTIFICATION_GROUP_KEY).value_or("");
+  if (groupKey.empty()) {
+    groups_.erase(id);
+    return id;
+  }
+
+  // The group's notifications on screen, first registered first. A group that
+  // left the screen is forgotten.
+  auto delivered = presenter_->deliveredIds();
+  std::vector<std::pair<uint64_t, int64_t>> onScreen;
+  for (auto it = groups_.begin(); it != groups_.end();) {
+    if (!contains(delivered, it->first)) {
+      it = groups_.erase(it);
+      continue;
+    }
+    if (it->second.first == groupKey) onScreen.emplace_back(it->second.second, it->first);
+    ++it;
+  }
+  std::sort(onScreen.begin(), onScreen.end());
+  if (groupOnScreen) *groupOnScreen = !onScreen.empty();
+
+  int64_t shownId = id;
+  if (!onScreen.empty() && joinsItsGroup(model, content)) shownId = onScreen.front().second;
+
+  auto existing = groups_.find(shownId);
+  if (existing == groups_.end() || existing->second.first != groupKey)
+    groups_[shownId] = {groupKey, nextGroupOrder_++};
+  return shownId;
+}
+
+ValueMap AwesomeNotifications::stackMessage(const ValueMap& content, bool groupOnScreen) {
+  std::string layout = getString(content, defs::NOTIFICATION_LAYOUT).value_or("");
+  if (layout == "MediaPlayer") return content;
+  std::string groupKey = getString(content, defs::NOTIFICATION_GROUP_KEY).value_or("");
+
+  ValueMap message{
+      {defs::NOTIFICATION_MESSAGE_TITLE, Value(getString(content, defs::NOTIFICATION_TITLE).value_or(""))},
+      {defs::NOTIFICATION_MESSAGE_TEXT, Value(getString(content, defs::NOTIFICATION_BODY).value_or(""))},
+      {defs::NOTIFICATION_MESSAGE_TIMESTAMP,
+       Value(static_cast<int64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                      std::chrono::system_clock::now().time_since_epoch())
+                                      .count()))}};
+  if (auto icon = getString(content, defs::NOTIFICATION_LARGE_ICON))
+    message[defs::NOTIFICATION_MESSAGE_LARGE_ICON] = Value(*icon);
+
+  ValueList messages;
+  if (!groupKey.empty()) {
+    std::string queue = groupKey + (layout == "MessagingGroup" ? ".Gr" : "");
+    if (!groupOnScreen) messages_.erase(queue);
+    // Messages the content brings replace the group's.
+    ValueList given = getList(content, defs::NOTIFICATION_MESSAGES);
+    messages = given.empty() ? messages_[queue] : given;
+    messages.push_back(Value(message));
+    while (messages.size() > Freedesktop::kMaxMessages) messages.erase(messages.begin());
+    messages_[queue] = messages;
+  } else {
+    messages.push_back(Value(message));
+  }
+  ValueMap stacked = content;
+  stacked[defs::NOTIFICATION_MESSAGES] = Value(std::move(messages));
+  return stacked;
 }
 
 }  // namespace awn

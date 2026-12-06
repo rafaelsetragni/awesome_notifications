@@ -27,6 +27,7 @@ void main() {
   late List<UnifiedPushEndpoint> endpoints;
   late List<UnifiedPushMessage> messages;
   late int unregistered;
+  late bool activation;
   late AwesomeNotificationsUnifiedPush push;
 
   setUp(() {
@@ -41,6 +42,7 @@ void main() {
     endpoints = [];
     messages = [];
     unregistered = 0;
+    activation = false;
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       switch (call.method) {
@@ -58,7 +60,10 @@ void main() {
         case 'register':
           return registerAnswer;
         case 'enableAppActivation':
+          activation = true;
           return true;
+        case 'isAppActivationEnabled':
+          return activation;
       }
       return null;
     });
@@ -278,6 +283,22 @@ void main() {
       expect([created, messages], everyElement(isEmpty));
     });
 
+    test('a push shown while the app was closed is not shown again',
+        () async {
+      await fromDistributor('shown', {'token': token, 'key': 'order-9'});
+      await fromDistributor('shown', {'token': 'other', 'key': 'order-10'});
+      expect(state()['recentKeys'], ['order-9']);
+      final keys = WebPushKeys.fromMap(state()['keys'])!;
+      await fromDistributor('message', {
+        'token': token,
+        'message': encryptFor(
+            keys,
+            utf8.encode('{"idempotencyKey":"order-9",'
+                '"content":{"id":9,"channelKey":"basic","title":"Late"}}'))
+      });
+      expect([created, messages], everyElement(isEmpty));
+    });
+
     test("errors of the core or the app's handler don't escape", () async {
       final failing = AwesomeNotificationsUnifiedPush.private(channel,
           create: (_) async =>
@@ -363,7 +384,9 @@ void main() {
     });
 
     test('the app activation file', () async {
+      expect(await push.isAppActivationEnabled(), isFalse);
       expect(await push.enableAppActivation(), isTrue);
+      expect(await push.isAppActivationEnabled(), isTrue);
     });
   });
 
@@ -420,6 +443,7 @@ void main() {
         'keys': {'p256dh': 'BKey', 'auth': 'secret'},
       });
       expect(await push.enableAppActivation(), isTrue);
+      expect(await push.isAppActivationEnabled(), isTrue);
     });
 
     test('initialize without options, and without an endpoint yet', () async {
@@ -551,6 +575,7 @@ void main() {
             (await push.register()).failure, UnifiedPushFailure.internalError);
         await push.unregister();
         expect(await push.enableAppActivation(), isFalse);
+        expect(await push.isAppActivationEnabled(), isFalse);
         expect(calls, isEmpty);
       });
     }

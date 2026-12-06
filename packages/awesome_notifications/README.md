@@ -168,15 +168,15 @@ left out.
 
 | Package | Adds | Android | iOS | macOS | Windows | Linux | Web |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| `awesome_notifications` | The core (this package) | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
-| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | Scheduled notifications | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
-| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | Translated notifications | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
-| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | Conversations with people | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
-| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | The system's media controls | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
-| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | Incoming calls | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
-| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | Live Activities, Live Updates | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
+| `awesome_notifications` | The core (this package) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | Scheduled notifications | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | Translated notifications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | Conversations with people | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [`awesome_notifications_media`](https://pub.dev/packages/awesome_notifications_media) | The system's media controls | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [`awesome_notifications_calls`](https://pub.dev/packages/awesome_notifications_calls) | Incoming calls | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [`awesome_notifications_live_activities`](https://pub.dev/packages/awesome_notifications_live_activities) | Live Activities, Live Updates | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [`awesome_notifications_fcm`](https://pub.dev/packages/awesome_notifications_fcm) | Push: Firebase Cloud Messaging | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ |
-| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push: UnifiedPush | 🧪 | ❌ | ❌ | ❌ | 🧪 | ❌ |
+| [`awesome_notifications_unifiedpush`](https://pub.dev/packages/awesome_notifications_unifiedpush) | Push: UnifiedPush | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
 | [`awesome_notifications_wns`](https://pub.dev/packages/awesome_notifications_wns) | Push: Windows Push Notification Services | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | [`awesome_notifications_onesignal`](https://pub.dev/packages/awesome_notifications_onesignal) | Push: OneSignal | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | [`awesome_notifications_braze`](https://pub.dev/packages/awesome_notifications_braze) | Push: Braze | 🧪 | 🧪 | ❌ | ❌ | ❌ | ❌ |
@@ -298,10 +298,14 @@ identity by itself. The settings pages (`showNotificationConfigPage`, `showAlarm
 
 ## 🐧 Linux
 
-Nothing to set up. Notifications go to the desktop's notification server (GNOME, KDE, XFCE,
-dunst, mako...), which decides what is shown: images, buttons and typed replies appear where
-the server supports them. Taps, buttons and dismissals reach the app only while it runs, and
-the settings pages do nothing yet.
+Nothing to set up. Notifications go to the desktop's notification server (GNOME, KDE, Xfce,
+dunst, mako...), which decides how they look:
+
+- Images, buttons, typed replies and progress bars appear where the server supports them.
+- Line breaks are sent as `\n`; GNOME shows them as spaces.
+- GNOME removes an app's notifications when it quits, so a small background process (the
+  app's own executable) keeps them on screen. With the app closed, a tap starts the app;
+  silent actions and dismissals arrive the next time it opens.
 
 <br>
 
@@ -479,10 +483,10 @@ app to the foreground when tapped.
 1. Initialize every Awesome Notifications package at each start, even if the app has no
    permission to show notifications.
 
-2. To know, before `setListeners`, whether a notification tap started the app, call
-   `getInitialNotificationAction`. It answers the action that started the app, or `null`. It
-   doesn't remove the action from `onActionReceivedMethod`, unless `removeFromActionEvents` is
-   `true`.
+2. To know whether a notification tap started the app, call `getInitialNotificationAction`.
+   It answers the action that started the app, or `null`. With `removeFromActionEvents: true`,
+   that action never reaches `onActionReceivedMethod`, even when `setListeners` was called
+   first.
 
 ```dart
 Future<void> main() async {
@@ -600,7 +604,7 @@ When they are delivered:
 | **Android** | Immediately | Immediately | Kept, and delivered when the app starts |
 | **iOS**, **macOS** | Immediately | Kept, and delivered when the app comes back | Kept, and delivered when the app starts |
 
-Windows and the Web follow Android ([Web](#-web) and [Linux](#-linux) have a few limits).
+Windows, Linux and the Web follow Android ([Web](#-web) and [Linux](#-linux) have a few limits).
 
 Exception: `onActionReceivedMethod` is called as soon as the action happens, in any app
 state, where the platform can start the app for it.
@@ -884,8 +888,8 @@ a group only when it is created.
 # 🔴 App Badge
 
 The app badge counter works on every platform, as on iOS: Android, macOS and the Web show it
-on the app icon (where the launcher or browser supports it); Linux keeps the counter, but
-doesn't show it yet.
+on the app icon (where the launcher or browser supports it); Linux shows it in the docks
+that support it.
 
 On Windows, a packaged (MSIX) app shows the system badge on its tile and taskbar button. An
 unpackaged app (a plain `.exe`, Flutter's default) shows the number as an overlay on its
@@ -1227,6 +1231,5 @@ be refused. The `payload` values must be strings.
 # ✅ Next steps
 
 - Huawei Push Kit (HMS), where Firebase Cloud Messaging doesn't reach.
-- Linux: taps and buttons with the app closed.
 
 We are constantly working to improve Awesome Notifications and provide support for new platforms and services. Stay tuned for more updates!

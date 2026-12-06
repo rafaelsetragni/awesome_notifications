@@ -26,7 +26,7 @@ jobs:
       - name: Linux build and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libgtk-3-dev xvfb dbus-x11 dunst libnotify-bin
+          sudo apt-get install -y ninja-build libgtk-3-dev xvfb dbus-x11 dunst libnotify-bin openbox
 
       # The portable desktop core, shared with Windows.
       - name: Desktop core unit tests
@@ -60,13 +60,16 @@ jobs:
           done
 
       # The same black-box suite as on Android / iOS / macOS / Windows, held to
-      # the 0.12 Android reference.
+      # the 0.12 Android reference. The app is in the foreground only while its
+      # window is the active one: a window manager (openbox) gives the test
+      # app's window the focus, which a bare X server never does.
       - name: Compat suite (Linux)
         run: |
           Xvfb :99 -screen 0 1280x800x24 &
           export DISPLAY=:99
           eval "$(dbus-launch --sh-syntax)"
           dunst &
+          openbox &
           sleep 1
           cd compat_tests/app_v1
           flutter pub get

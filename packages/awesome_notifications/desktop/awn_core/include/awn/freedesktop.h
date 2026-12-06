@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -40,6 +41,15 @@ struct FreedesktopNotification {
   /// The button whose text is typed in place (servers with "inline-reply").
   std::string inlineReplyAction;
   std::string inlineReplyPlaceholder;
+  /// "value" hint: the ProgressBar layout's progress (0-100), or -1.
+  int progress = -1;
+  /// "action-icons" hint: every button's action key is the name of its icon,
+  /// and `actionTargets` maps it back to the button's LaunchArgs.
+  bool actionIcons = false;
+  std::map<std::string, std::string> actionTargets;
+  /// The LaunchArgs of the actions that don't bring the app forward (silent
+  /// and dismiss actions): with the app closed, they don't start it.
+  std::set<std::string> silentActions;
 };
 
 /// Renders a notification model into a freedesktop notification. Pure, so it
@@ -50,9 +60,21 @@ class AWN_API Freedesktop {
   static constexpr const char* kDefaultAction = "default";
   /// The action key KDE reports typed text for (NotificationReplied).
   static constexpr const char* kInlineReplyAction = "inline-reply";
+  /// Most messages a Messaging notification shows (Android's MessagingStyle
+  /// keeps 25).
+  static constexpr size_t kMaxMessages = 25;
 
   /// `capabilities` are the server's (GetCapabilities): "actions",
-  /// "body-markup", "inline-reply", … Unsupported features are left out.
+  /// "action-icons", "body-markup", "inline-reply", …
+  /// The body's lines are broken with '\n', as the spec says; how they are
+  /// shown is the server's choice (GNOME Shell shows a space).
+  /// Unsupported features are left out.
+  ///
+  /// Layouts, as 0.12.1 Android built them: BigText shows the whole body;
+  /// Inbox one line per body line, over the summary (else "+ N more");
+  /// ProgressBar the content's progress; Messaging / MessagingGroup the
+  /// content's `messages` (the engine stacks a group's messages there), each
+  /// "sender: text", under the summary as the conversation title.
   /// `importance` is the channel's (None/Min/Low/Default/High/Max).
   static FreedesktopNotification render(const ValueMap& model, const FreedesktopImages& images,
                                         bool silent, const std::string& importance,

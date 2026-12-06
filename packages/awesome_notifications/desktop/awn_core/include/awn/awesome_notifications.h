@@ -49,6 +49,10 @@ class AWN_API AwesomeNotifications {
   void initialize(const ValueList& channels);
   void setChannel(const ValueMap& channel);
   std::optional<ValueMap> channel(const std::string& key) const;
+  /// The channel `key` as the app last saved it in `directory` (its data
+  /// folder), for a process that shows notifications while the app is closed.
+  static std::optional<ValueMap> savedChannel(const std::filesystem::path& directory,
+                                              const std::string& key);
   /// Whether a registered channel was removed (0.12.1).
   bool removeChannel(const std::string& key);
 
@@ -66,6 +70,9 @@ class AWN_API AwesomeNotifications {
 
   // Launch / initial action
   void finishLaunching();
+  /// The action that started the app, or null; answered once the launch is
+  /// settled. As 0.12.1, `removeFromEvents` keeps it from Dart's action
+  /// listener if it hasn't reached it yet; it stays the initial action.
   void getInitialAction(bool removeFromEvents, std::function<void(const Value&)> done);
 
   // Create
@@ -89,6 +96,25 @@ class AWN_API AwesomeNotifications {
                       const std::optional<std::string>& input, const ValueMap& button);
   /// A scheduled notification fired while the app was running.
   void onDisplayed(int64_t id);
+
+  /// What happened to the app's notifications while the app was closed, kept
+  /// by the platform until the app started again: a silent or dismiss action
+  /// (an activation), a scheduled notification shown (an id and the date), a
+  /// notification created and shown (a push: `created`), or a dismissal (an
+  /// id). As 0.12.1 Android, they are delivered with the
+  /// terminated lifecycle, once Dart has set its listeners (setEventHandles),
+  /// before the action that started the app; `delivered` is then called.
+  struct MissedEvent {
+    std::optional<Activation> activation;
+    int64_t dismissedId = 0;
+    int64_t displayedId = 0;
+    std::string displayedDate;
+    /// The displayed one was also created while the app was closed.
+    bool created = false;
+  };
+  void onMissedEvents(std::vector<MissedEvent> events, std::function<void()> delivered);
+  /// Dart set its listeners: delivers the missed events.
+  void onListenersSet();
 
   // Dismiss (remove from screen, keep schedule) / cancel (both)
   void dismiss(int64_t id);
@@ -143,6 +169,14 @@ class AWN_API AwesomeNotifications {
 
  private:
   void emit(const char* event, const ValueMap& content);
+  /// The action that started the app goes to Dart's listeners once they
+  /// exist (0.12.1), unless getInitialAction removed it from the events.
+  void emitLaunchAction();
+  void emitAction(const ValueMap& actionMap, bool launchAction);
+  /// `missed`: the activation happened while the app was closed.
+  std::optional<ActionType> activate(const Activation& activation, bool missed);
+  void dismissed(int64_t id, LifeCycle lifeCycle);
+  void displayedWhileClosed(int64_t id);
   /// Drops the stored model of a notification that left the screen, unless it is
   /// still scheduled (a repeating schedule re-arms with the same id).
   void forgetIfGone(int64_t id);
@@ -151,6 +185,23 @@ class AWN_API AwesomeNotifications {
   void notifyRemoved(const std::vector<int64_t>& ids);
   /// Through the decorator's own delivery when it set one, else the presenter.
   void deliver(const BuiltNotification& built, std::function<void(bool)> done);
+  /// 0.12.1 Android: a Messaging / MessagingGroup message (with a title) or a
+  /// MediaPlayer notification is shown under the id of the first notification
+  /// of its group still on screen. Also records [model]'s group for the next.
+  /// `groupOnScreen`: whether the group had a notification on screen before.
+  int64_t groupedId(const ValueMap& model, int64_t id, bool* groupOnScreen = nullptr);
+  /// 0.12.1 Android: a Messaging / MessagingGroup message (with a title) is
+  /// added to its group's messages, which its notification shows; they start
+  /// over once the group left the screen. Returns the content with them.
+  ValueMap stackMessage(const ValueMap& content, bool groupOnScreen);
+
+  /// The group key and first-registration order of each notification shown
+  /// with a `groupKey`, as 0.12 Android kept them in the notification's
+  /// extras: a repost of the same id in the same group keeps its order.
+  std::map<int64_t, std::pair<std::string, uint64_t>> groups_;
+  uint64_t nextGroupOrder_ = 1;
+  /// The messages of each Messaging group (groupKey, ".Gr" for MessagingGroup).
+  std::map<std::string, ValueList> messages_;
 
   std::shared_ptr<NotificationPresenter> presenter_;
   std::shared_ptr<Dispatcher> dispatcher_;
@@ -158,6 +209,9 @@ class AWN_API AwesomeNotifications {
   LifeCycleProvider lifeCycle_;
   DisplayedLifecycleTracker tracker_;
   std::map<std::string, ValueMap> channels_;
+  /// Keeps the channels in the data folder, for the processes that show
+  /// notifications while the app is closed (savedChannel).
+  void saveChannels() const;
   /// The content's `badge`, else one more for a channel showing badges.
   void applyBadge(const ValueMap& content);
   int64_t badge_ = 0;
@@ -165,11 +219,19 @@ class AWN_API AwesomeNotifications {
   bool launchedByNotification_ = false;
   bool didFinishLaunch_ = false;
   Value initialAction_;
-  bool removeInitialActionFromEvents_ = false;
-  std::function<void(const Value&)> pendingInitialAction_;
+  bool launchActionRemoved_ = false;
+  std::vector<std::function<void(const Value&)>> pendingInitialActions_;
   std::vector<std::pair<int, RemovalObserver>> removalObservers_;
   int nextRemovalToken_ = 1;
   std::vector<std::pair<int, ActivationInterceptor>> activationInterceptors_;
+  std::vector<MissedEvent> missedEvents_;
+  /// The displayed events of the missed displays, built when they arrived.
+  std::map<int64_t, ValueMap> missedDisplays_;
+  /// The created events of the missed creations, built when they arrived.
+  std::map<int64_t, ValueMap> missedCreations_;
+  std::optional<ValueMap> unheardLaunchAction_;
+  std::function<void()> missedDelivered_;
+  bool listenersSet_ = false;
   int nextInterceptorToken_ = 1;
 };
 

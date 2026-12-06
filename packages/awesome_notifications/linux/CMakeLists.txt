@@ -18,9 +18,15 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../desktop/awn_core/awn_core.cmake")
 list(APPEND PLUGIN_SOURCES
   "awesome_notifications_plugin.cc"
   "src/freedesktop_presenter.cc"
+  "src/freedesktop_server.cc"
   "src/glib_dispatcher.cc"
   "src/image_resolver.cc"
+  "src/keeper_process.cc"
   "src/linux_platform.cc"
+  "src/missed_events.cc"
+  "src/notification_keeper.cc"
+  "src/schedule_file.cc"
+  "src/schedule_rules.cc"
   ${AWN_CORE_SOURCES}
 )
 
@@ -54,6 +60,18 @@ target_include_directories(${PLUGIN_NAME}
   PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter)
 target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GTK ${CMAKE_DL_LIBS})
+
+# Flutter 3.50 exports part of its own unwinder (_Unwind_*) from
+# libflutter_linux_gtk.so, which loads before libgcc_s: every C++ throw then
+# aborts the app, even one caught right away (flutter/flutter#196402). The
+# app is linked to libgcc_s ahead of the engine, so the system unwinder wins
+# the lookup again. Link options come before every library on the link line,
+# and the app's executable (BINARY_NAME) exists before its plugins are added.
+# Harmless on engines that hide those symbols.
+if(DEFINED BINARY_NAME AND TARGET ${BINARY_NAME})
+  target_link_options(${BINARY_NAME} BEFORE PRIVATE
+    "LINKER:--push-state,--no-as-needed,-lgcc_s,--pop-state")
+endif()
 
 # List of absolute paths to libraries that should be bundled with the plugin.
 # This list could contain prebuilt libraries, or libraries created by an

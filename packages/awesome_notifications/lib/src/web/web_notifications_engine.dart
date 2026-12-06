@@ -92,6 +92,8 @@ class WebNotificationsEngine {
   /// Gives the launch action to the action listener once, as the native
   /// platforms do after `setListeners`.
   Future<void> deliverLaunchAction() async {
+    // Lets the code that set the listeners ask for it first.
+    await Future<void>.delayed(Duration.zero);
     final action = _launchAction;
     final handler = actionHandler;
     if (action == null || handler == null) return;

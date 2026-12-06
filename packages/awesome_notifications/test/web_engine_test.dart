@@ -724,6 +724,18 @@ void main() {
         expect(engine.takeLaunchAction(remove: true), same(action));
       });
 
+      test('removed from the action events right after setting the listener',
+          () async {
+        api.launch = WebNotificationEvent(
+            isClick: true, tag: 'awn.3', model: model({NOTIFICATION_ID: 3}));
+        await engine.start('sw.js');
+        // As an app's initState: listeners, then the initial action.
+        final delivered = engine.deliverLaunchAction();
+        expect(engine.takeLaunchAction(remove: true)!.id, 3);
+        await delivered;
+        expect(actions, isEmpty);
+      });
+
       test('removed from the action events before the listener', () async {
         api.launch = WebNotificationEvent(
             isClick: true, tag: 'awn.3', model: model({NOTIFICATION_ID: 3}));

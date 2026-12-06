@@ -1,3 +1,10 @@
+## 1.0.0-dev.12
+
+* Android: the images of a push (big picture, large icon) are shown. The package didn't declare the `INTERNET` permission, so an app without it (a release build that doesn't declare it itself) showed the push without its images.
+* Android validated (with ntfy as the distributor): registration, displayed and data pushes, with the app running, in the background and closed.
+* Linux: with the app closed, a push no longer opens the app. The D-Bus starts its push receiver (the executable with `--awn-unifiedpush-receiver`, no window, no Flutter), which decrypts it and has the core's notification keeper show the notification; the app receives its created and displayed events (terminated) when it starts. A data push, a new endpoint and an unregistration wait for the next `initialize`. `enableAppActivation()` writes the new service file, and an existing one is updated when the app starts.
+* `isAppActivationEnabled()`: whether the distributor can start the app for a push (Linux: the D-Bus knows a service of the app's id; Android: always).
+
 ## 1.0.0-dev.11
 
 * README: shorter and clearer.

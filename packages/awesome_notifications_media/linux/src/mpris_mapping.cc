@@ -18,8 +18,12 @@ const char* mprisPlaybackStatus(PlaybackState state) {
 
 PlayerCapabilities capabilitiesOf(const MediaModel& media) {
   PlayerCapabilities can;
-  can.canPlay = media.has(Control::play);
-  can.canPause = media.has(Control::pause);
+  // MPRIS: whether playback can be started / paused at all, not which of the
+  // two the player offers now (a playing session offers pause, a paused one
+  // play). GNOME shows only the players that can play.
+  bool toggles = media.has(Control::play) || media.has(Control::pause);
+  can.canPlay = toggles;
+  can.canPause = toggles;
   can.canGoNext = media.has(Control::skipNext);
   can.canGoPrevious = media.has(Control::skipPrevious);
   can.canSeek = media.has(Control::seekTo) || media.has(Control::skipForward) ||

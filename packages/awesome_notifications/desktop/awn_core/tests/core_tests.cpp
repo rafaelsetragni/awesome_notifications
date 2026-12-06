@@ -200,7 +200,7 @@ TEST(StoreStartsEmptyOnCorruptFile) {
 TEST(TrackerOverridesPredictionOnce) {
   DisplayedLifecycleTracker tracker;
   ValueMap predicted{{"id", 7}, {"displayedLifeCycle", "Terminated"}};
-  tracker.recordForegroundDisplay(7, "2026-01-01 10:00:05");
+  tracker.recordDisplay(7, "2026-01-01 10:00:05", LifeCycle::Foreground);
   auto resolved = tracker.resolve(predicted, 7);
   EXPECT_EQ(getString(resolved, "displayedLifeCycle").value_or(""), std::string("Foreground"));
   EXPECT_EQ(getString(resolved, "displayedDate").value_or(""),
@@ -209,4 +209,7 @@ TEST(TrackerOverridesPredictionOnce) {
             std::string("Terminated"));
   EXPECT_EQ(getString(tracker.resolve(predicted, std::nullopt), "displayedLifeCycle").value_or(""),
             std::string("Terminated"));
+  tracker.recordDisplay(7, "2026-01-01 10:00:06", LifeCycle::Background);
+  EXPECT_EQ(getString(tracker.resolve(predicted, 7), "displayedLifeCycle").value_or(""),
+            std::string("Background"));
 }

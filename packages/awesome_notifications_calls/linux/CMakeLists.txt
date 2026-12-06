@@ -17,6 +17,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../desktop/calls_core/awn_calls.cmake")
 
 list(APPEND PLUGIN_SOURCES
   "awesome_notifications_calls_plugin.cc"
+  "call_window.cc"
   ${AWN_CALLS_SOURCES}
 )
 
@@ -40,12 +41,13 @@ target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 
 # Linking the core plugin target brings the core headers and its registries
 # (AWN_USING_CORE); the core library is found next to this one when bundled.
-# The call is a freedesktop notification drawn by the core's presenter.
+# A call shows in a window of the app's own (call_window.cc); the ring plays
+# through libcanberra, loaded at run time.
 target_include_directories(${PLUGIN_NAME}
   INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include"
   PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${AWN_CALLS_INCLUDE_DIR}")
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter awesome_notifications_plugin)
-target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GTK)
+target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GTK ${CMAKE_DL_LIBS})
 set_target_properties(${PLUGIN_NAME} PROPERTIES INSTALL_RPATH "$ORIGIN")
 
 # List of absolute paths to libraries that should be bundled with the plugin.

@@ -425,7 +425,8 @@ TEST(PushModelsAreRejected) {
   EXPECT_EQ(h.create(model(4, songBlock(), "MediaPlayer", {{"createdSource", "Local"}})),
             std::string("true"));
   // A push that is not a media model: untouched.
-  EXPECT_EQ(h.create(model(5, std::nullopt, "Default", {{"createdSource", "Firebase"}})),
+  EXPECT_EQ(h.create(model(5, std::nullopt, "Default",
+                          {{"createdSource", "Firebase"}, {"title", "Plain"}})),
             std::string("true"));
   EXPECT_EQ(h.surface->shown.size(), size_t(1));
   EXPECT_EQ(h.presenter->presented.size(), size_t(1));
@@ -461,7 +462,7 @@ TEST(OtherModelsAreUntouched) {
   Harness h;
   EXPECT_EQ(h.create(model(4, std::nullopt, "Default", {{"title", "Plain"}})),
             std::string("true"));
-  EXPECT_EQ(h.create(model(5, std::nullopt, "BigText")), std::string("true"));
+  EXPECT_EQ(h.create(model(5, std::nullopt, "BigText", {{"body", "Long"}})), std::string("true"));
   EXPECT_EQ(h.presenter->delivered, (std::vector<int64_t>{4, 5}));
   EXPECT_TRUE(h.surface->shown.empty());
   auto content = NotificationBuilder::content(h.presenter->presented[0].model);
@@ -672,6 +673,16 @@ TEST(MprisCapabilitiesFollowTheControls) {
   EXPECT_FALSE(can.canGoPrevious);
   EXPECT_TRUE(can.canSeek);
   EXPECT_FALSE(capabilitiesOf(parsedMedia({{"controls", names({"play"})}})).canSeek);
+  // Playing, the session offers pause alone: it can still play (a toggle).
+  auto playing = capabilitiesOf(parsedMedia({{"controls", names({"pause"})}}));
+  EXPECT_TRUE(playing.canPlay);
+  EXPECT_TRUE(playing.canPause);
+  auto paused = capabilitiesOf(parsedMedia({{"controls", names({"play"})}}));
+  EXPECT_TRUE(paused.canPlay);
+  EXPECT_TRUE(paused.canPause);
+  auto none = capabilitiesOf(parsedMedia({{"controls", names({"skipNext"})}}));
+  EXPECT_FALSE(none.canPlay);
+  EXPECT_FALSE(none.canPause);
 }
 
 TEST(MprisPlaybackStatusOfEveryState) {

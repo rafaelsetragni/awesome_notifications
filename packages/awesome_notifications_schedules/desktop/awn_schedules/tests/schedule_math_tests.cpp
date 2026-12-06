@@ -198,3 +198,106 @@ TEST(NormalizedIsThe012StoredShape) {
 }
 
 int main() { return awn_test::runAll(); }
+
+// MARK: - Crontab (0.12 NotificationAndroidCrontab, Quartz CronExpression)
+
+namespace {
+ValueMap cron(const std::string& expression, ValueMap extra = {}) {
+  ValueMap schedule = utc({{"crontabExpression", expression}});
+  for (auto& [key, value] : extra) schedule[key] = value;
+  return schedule;
+}
+}  // namespace
+
+TEST(CrontabFactoriesOf012) {
+  // kFixed is Sunday 2026-07-05 08:30:00 UTC.
+  EXPECT_EQ(next(cron("0 30 15 * * ? *")), std::string("2026-07-05 15:30:00 UTC"));      // daily
+  EXPECT_EQ(next(cron("0 30 15 ? * TUE *")), std::string("2026-07-07 15:30:00 UTC"));    // weekly
+  EXPECT_EQ(next(cron("0 0 9 ? * MON-FRI *")), std::string("2026-07-06 09:00:00 UTC"));  // workweek
+  EXPECT_EQ(next(cron("0 0 9 ? * SAT,SUN *")), std::string("2026-07-05 09:00:00 UTC"));  // weekend
+  EXPECT_EQ(next(cron("10 * * * * ? *")), std::string("2026-07-05 08:30:10 UTC"));       // minutely
+  EXPECT_EQ(next(cron("0 45 * * * ? *")), std::string("2026-07-05 08:45:00 UTC"));       // hourly
+  EXPECT_EQ(next(cron("0 0 10 15 * ? *")), std::string("2026-07-15 10:00:00 UTC"));      // monthly
+  EXPECT_EQ(next(cron("0 0 7 25 12 ? *")), std::string("2026-12-25 07:00:00 UTC"));      // yearly
+  EXPECT_EQ(next(cron("0 0 9 1 1 ? 2027")), std::string("2027-01-01 09:00:00 UTC"));     // atDate
+  EXPECT_EQ(next(cron("0 0 9 1 1 ? 2020")), std::string("null"));
+}
+
+TEST(CrontabSpecialCharacters) {
+  EXPECT_EQ(next(cron("0 */15 * * * ?")), std::string("2026-07-05 08:45:00 UTC"));
+  EXPECT_EQ(next(cron("0 5/20 * * * ?")), std::string("2026-07-05 08:45:00 UTC"));
+  EXPECT_EQ(next(cron("0 0 22-2 * * ?")), std::string("2026-07-05 22:00:00 UTC"));  // wraps
+  EXPECT_EQ(next(cron("0 0 12 ? jul,aug sun")), std::string("2026-07-05 12:00:00 UTC"));
+  EXPECT_EQ(next(cron("0 0 12 L * ?")), std::string("2026-07-31 12:00:00 UTC"));
+  EXPECT_EQ(next(cron("0 0 12 L-2 * ?")), std::string("2026-07-29 12:00:00 UTC"));
+  // 2026-10-31 is a Saturday: the last weekday is Friday the 30th.
+  EXPECT_EQ(next(cron("0 0 12 LW * ?"), *DateUtils::parseUtc("2026-10-01 00:00:00")),
+            std::string("2026-10-30 12:00:00 UTC"));
+  // 2026-08-01 is a Saturday: the nearest weekday in August is Monday the 3rd.
+  EXPECT_EQ(next(cron("0 0 12 1W * ?")), std::string("2026-08-03 12:00:00 UTC"));
+  EXPECT_EQ(next(cron("0 0 12 ? * 6L")), std::string("2026-07-31 12:00:00 UTC"));   // last Friday
+  EXPECT_EQ(next(cron("0 0 12 ? * 2#1")), std::string("2026-07-06 12:00:00 UTC"));   // 1st Monday
+  EXPECT_EQ(next(cron("0 0 12 ? * MON#2")), std::string("2026-07-13 12:00:00 UTC"));
+  EXPECT_EQ(next(cron("0 0 12 ? * L")), std::string("2026-07-11 12:00:00 UTC"));     // Saturday
+}
+
+TEST(CrontabInvalidExpressionsAre012ParseErrors) {
+  const std::string invalid =
+      "INVALID_ARGUMENTS: Schedule cron expression is invalid "
+      "(arguments.invalid.crontabExpression)";
+  for (const char* expression :
+       {"0 0 12 * * MON", "0 0 12 ? * ?", "0 0 12 * *", "60 * * * * ?", "0 0 24 * * ?",
+        "0 0 12 ? * 8", "0 0 12 ? * MON#6", "0 0 12 L,5 * ?", "0 0 12 32 * ?", "0 0 12 ? FOO *",
+        "a b c d e f", "0 0 12 ? * MON#1,TUE#2"}) {
+    EXPECT_EQ(validation(cron(expression)), invalid);
+  }
+  EXPECT_EQ(validation(cron("0 30 15 * * ? *")), std::string("ok"));
+  EXPECT_EQ(validation(cron("0 0 12 ? * MON-FRI")), std::string("ok"));
+}
+
+TEST(CrontabValidationOf012) {
+  EXPECT_EQ(validation(utc({{"crontabExpression", Value()}, {"preciseSchedules", Value()}})),
+            std::string("INVALID_ARGUMENTS: At least one schedule parameter is required "
+                        "(arguments.required)"));
+  EXPECT_EQ(validation(cron("0 0 9 * * ?", {{"initialDateTime", "2026-07-10 00:00:00"},
+                                            {"expirationDateTime", "2026-07-01 00:00:00"}})),
+            std::string("INVALID_ARGUMENTS: Expiration date must be greater than initial date "
+                        "(arguments.invalid.periodOrder)"));
+}
+
+TEST(CrontabFollowsItsTimeZone) {
+  ValueMap saoPaulo = cron("0 0 9 * * ? *", {{"timeZone", "America/Sao_Paulo"}});
+  EXPECT_EQ(next(saoPaulo), std::string("2026-07-05 09:00:00 America/Sao_Paulo"));
+  auto date = ScheduleMath::nextDate(saoPaulo, kFixed, zones());
+  EXPECT_EQ(DateUtils::formatUtc(*date), std::string("2026-07-05 12:00:00"));
+}
+
+TEST(CrontabPreciseSchedulesInitialAndExpiration) {
+  ValueList precise{"2026-07-05 10:00:00", "2026-07-05 09:00:00", "2026-07-05 08:00:00"};
+  EXPECT_EQ(next(utc({{"preciseSchedules", precise}})), std::string("2026-07-05 09:00:00 UTC"));
+  // The earliest of the precise dates and the expression.
+  EXPECT_EQ(next(cron("0 30 15 * * ? *", {{"preciseSchedules", precise}})),
+            std::string("2026-07-05 09:00:00 UTC"));
+  EXPECT_EQ(next(cron("0 45 8 * * ? *", {{"preciseSchedules", precise}})),
+            std::string("2026-07-05 08:45:00 UTC"));
+  // Not before the initial date (which itself counts).
+  EXPECT_EQ(next(cron("0 30 15 * * ? *", {{"initialDateTime", "2026-07-10 00:00:00"}})),
+            std::string("2026-07-10 15:30:00 UTC"));
+  EXPECT_EQ(next(cron("0 30 15 * * ? *", {{"initialDateTime", "2026-07-10 15:30:00"}})),
+            std::string("2026-07-10 15:30:00 UTC"));
+  EXPECT_EQ(next(utc({{"preciseSchedules", precise}, {"initialDateTime", "2026-07-05 09:30:00"}})),
+            std::string("2026-07-05 10:00:00 UTC"));
+  // Nothing after the expiration date.
+  EXPECT_EQ(next(cron("0 30 15 * * ? *", {{"expirationDateTime", "2026-07-05 12:00:00"}})),
+            std::string("null"));
+  EXPECT_EQ(next(cron("0 30 15 * * ? *", {{"expirationDateTime", "2026-07-05 08:00:00"}})),
+            std::string("null"));
+}
+
+TEST(RepeatingCrontabGoesOn) {
+  ValueMap daily = cron("0 0 9 * * ? *", {{"repeats", true}});
+  auto dates = ScheduleMath::nextDates(daily, kFixed, 3, kFixed + std::chrono::hours(24 * 30),
+                                       zones());
+  EXPECT_EQ(dates.size(), size_t(3));
+  EXPECT_EQ(DateUtils::formatUtc(dates[2]), std::string("2026-07-07 09:00:00"));
+}

@@ -230,6 +230,16 @@ class AwesomeNotificationsUnifiedPush {
     return await _channel.invokeMethod<bool>('enableAppActivation') ?? false;
   }
 
+  /// Whether the distributor can start the app for a push when it isn't
+  /// running: on Linux, the D-Bus knows a service of the app's id (written by
+  /// [enableAppActivation] or shipped by a package). On Android: always true.
+  Future<bool> isAppActivationEnabled() async {
+    if (!isPlatformSupported) return false;
+    if (_isAndroid) return true;
+    return await _channel.invokeMethod<bool>('isAppActivationEnabled') ??
+        false;
+  }
+
   Future<UnifiedPushRegistration> _registerOnAndroid(
       String? distributor) async {
     final answer = await _channel.invokeMapMethod<String, dynamic>(
@@ -268,6 +278,12 @@ class AwesomeNotificationsUnifiedPush {
         final bytes = arguments['message'];
         if (bytes is! Uint8List || bytes.isEmpty) return null;
         await _onEncryptedMessage(bytes, arguments['id'] as String?);
+      case 'shown':
+        // The push receiver showed it while the app was closed.
+        final key = arguments['key'];
+        if (key is! String || _received.isDuplicate(key)) return null;
+        _state['recentKeys'] = _received.toList();
+        await _writeState();
       case 'unregistered':
         await _forgetRegistration();
         final handler = _onUnregistered;

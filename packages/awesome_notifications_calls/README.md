@@ -30,8 +30,8 @@ the Android CallStyle notification over the app's ringing screen (right).*
 * **The native call screen:** Android CallStyle and iOS CallKit.
 * **Calls that ring with the app killed**, by FCM on Android and VoIP push on iOS.
 * **Headsets, cars and watches** answer and hang up.
-* **A call window on macOS**, over the other windows, with the iPhone's ringtone.
-* **A ringing call notification on Windows, Linux and the Web.**
+* **A call window on macOS and Linux**, over the other windows, with a ringtone.
+* **A ringing call notification on Windows and the Web.**
 * **Ring timeout and missed calls** handled for you.
 
 <br>
@@ -69,9 +69,9 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | System call UI | ✅ CallStyle | ✅ CallKit | ❌ | ❌ | ❌ | ❌ |
-| Incoming call notification | ✅ | ✅ (`systemCallUI: false`) | ✅ call window (see [macOS](#-configuring-macos)) | ✅ `incomingCall` toast | ✅ | ✅ (no buttons, see [Web](#-windows--linux-and--web)) |
+| Incoming call notification | ✅ | ✅ (`systemCallUI: false`) | ✅ call window (see [macOS](#-configuring-macos)) | ✅ `incomingCall` toast | ✅ call window (see [Linux](#-windows--linux-and--web)) | ✅ (no buttons, see [Web](#-windows--linux-and--web)) |
 | Rings over the lock screen | ✅ full-screen intent | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Ongoing call with timer | ✅ | ✅ | ✅ call window | ❌ (Hang up only) | ❌ (Hang up only) | ❌ |
+| Ongoing call with timer | ✅ | ✅ | ✅ call window | ❌ (Hang up only) | ✅ call window | ❌ |
 | Mute / hold from the system | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Bluetooth / car / watch | ✅ Telecom | ✅ CallKit | ❌ | ❌ | ❌ | ❌ |
 | Rings with the app killed | ✅ FCM | ✅ VoIP push | ❌ | ❌ | ❌ | ❌ |
@@ -191,11 +191,13 @@ arrives (see [Receiving the answers](#receiving-the-answers)).
 
 ## 🖥 Configuring macOS
 
-Nothing required. macOS has no CallKit for apps: while the app runs, a call shows in a
-window of its own, over the other windows and on every Space, as the desktop calling
-apps do. It shows the name, the call's state, the avatar, Decline and Accept, then the
+Nothing required. macOS has no CallKit for apps: while the app runs in the background, a
+call shows in a window of its own, over the other windows and on every Space, as the
+desktop calling apps do; in the foreground the window steps aside and the app shows the
+call itself. It shows the name, the call's state, the avatar, Decline and Accept, then the
 call's time and Hang up. A tap outside the buttons brings the app to the front, as a tap
-on a notification does, and the call goes on. No notification is posted for the call;
+on a notification does, and the call goes on. Accept brings it too for a video call (the
+video is in the app); the other buttons leave the app where it is. No notification is posted for the call;
 the missed call notification still is.
 
 While it rings, the window plays the notification's `customSound` or the channel's
@@ -210,9 +212,16 @@ Nothing to configure. The call exists only while the app (or page) runs.
 
 - **Windows:** an `incomingCall` toast with Accept / Decline that stays on screen and
   rings in a loop until answered; then a quiet toast with Hang up.
-- **Linux:** a critical, resident notification with Accept / Decline and the
-  `phone-incoming-call` sound (GNOME and KDE honor both; other notification servers
-  vary); then a quiet resident notification with Hang up.
+- **Linux:** as on macOS, while the app is in the background, a window of its own at the
+  top right of the screen, over the other windows and on every workspace; in the
+  foreground the window steps aside and the app shows the call itself. It shows the
+  name, the call's state, the avatar, Decline and Accept, then the call's time and Hang
+  up. A tap outside the buttons, or Accept on a video call, brings the app to the front;
+  the other buttons leave it where it is. No notification is posted for the call; the
+  missed call notification still is. While it rings, the window plays the
+  notification's `customSound` or the channel's `soundSource` (an asset or a file) on a
+  loop, else the desktop's incoming call sound; none with `playSound: false`. On
+  Wayland the window opens through XWayland, where its place is honored.
 - **Web:** a notification that stays on screen (`requireInteraction`, Chrome and Edge),
   without buttons: a click brings your page to the front, and you answer from the page.
 

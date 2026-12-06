@@ -31,10 +31,13 @@ import 'package:flutter/services.dart';
 import 'src/notification_schedule.dart';
 import 'src/scheduled_notification_model.dart';
 
+export 'src/cron_helper.dart';
+export 'src/notification_android_crontab.dart';
 export 'src/notification_calendar.dart';
 export 'src/notification_interval.dart';
 export 'src/notification_schedule.dart';
 export 'src/scheduled_notification_model.dart';
+export 'src/time_and_date.dart';
 
 /// Entry point of the scheduling decorator's schedule-management API.
 ///

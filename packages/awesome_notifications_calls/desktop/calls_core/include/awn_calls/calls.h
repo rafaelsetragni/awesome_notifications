@@ -3,11 +3,12 @@
 // The portable (Flutter- and OS-free, plain C++17) call logic of the desktop
 // platforms, Linux and Windows: the `call` model, its notification, the state
 // machine, the ring timer, the missed call notification and the command
-// routing, on the desktop core. Neither platform has a system call UI: the call
-// is the strongest notification each one has (a critical, resident freedesktop
-// notification; an incomingCall toast), drawn by the core presenters from the
-// presentation hints this builder adds. The platform plugins (linux/, windows/)
-// only supply the timer and the event channel. Unit-tested in tests/.
+// routing, on the desktop core. Neither platform has a system call UI. On
+// Windows the call is an incomingCall toast, drawn by the core presenter from
+// the presentation hints this builder adds; on Linux it is a window of the
+// app's own (CallWindows, as on macOS) and posts no notification. The platform
+// plugins (linux/, windows/) supply the timer, the event channel and, on
+// Linux, the windows. Unit-tested in tests/.
 
 #include <cstdint>
 #include <functional>
@@ -192,6 +193,9 @@ struct CallModel {
 ValueMap withState(const ValueMap& model, CallState state,
                    std::optional<int64_t> startedAt = std::nullopt);
 
+/// The words under the caller's name for the call's state.
+const std::string& stateText(const CallModel& call);
+
 /// The notification of a live call: the title (when the app left it empty)
 /// from the group / caller, the body from the state's text, the caller's
 /// avatar as the (round) large icon when the app set none, `callId` in the
@@ -239,7 +243,23 @@ struct CallHost {
 CallHost engineHost(awn::AwesomeNotifications& core,
                     std::function<void(int64_t ms, std::function<void()> work)> after);
 
-/// A call the system (its notification) shows now.
+/// The app's own window for each call (Linux, as on macOS), over the other
+/// windows while the app runs. The call then posts no notification; the
+/// window rings while the call rings. Its body and buttons come back through
+/// CallController::windowOpened / windowAction.
+class CallWindows {
+ public:
+  virtual ~CallWindows() = default;
+  /// Shows the call's window, or updates it to the call's state. `title` is
+  /// the app's title, else the group's / caller's name; `subtitle` the app's
+  /// body, else the state's words.
+  virtual void show(const CallModel& call, const ValueMap& model, const std::string& title,
+                    const std::string& subtitle) = 0;
+  /// The call is over: its window goes.
+  virtual void close(const std::string& callId) = 0;
+};
+
+/// A call the system (its notification or its window) shows now.
 struct ActiveCall {
   CallModel call;
   /// The stored model of its notification.
@@ -247,6 +267,11 @@ struct ActiveCall {
   int64_t notificationId = 0;
   /// The ring timer's generation (0: not ringing).
   uint64_t ring = 0;
+  /// Shown in a window (CallWindows) instead of a notification.
+  bool window = false;
+  /// The title and body the app gave (empty: the call's own).
+  std::string appTitle;
+  std::string appBody;
 };
 
 /// The app's calls, between the channel, the builder, the notifications and
@@ -259,12 +284,15 @@ class CallController : public std::enable_shared_from_this<CallController> {
 
   /// The events stream while Dart listens; null otherwise.
   void setStreamSink(StreamSink sink) { stream_ = std::move(sink); }
+  /// The call windows: set, every call shows in one instead of a notification.
+  void setWindows(std::shared_ptr<CallWindows> windows) { windows_ = std::move(windows); }
 
   /// Shows a live call (`built` comes from the builder chain): the same
   /// callId updates its call; ringing starts the ring timer, any other state
-  /// stops it.
+  /// stops it. `appTitle` / `appBody`: the title and body the app gave.
   void deliver(const CallModel& call, const awn::BuiltNotification& built,
-               std::function<void(bool)> done);
+               std::function<void(bool)> done, const std::string& appTitle = "",
+               const std::string& appBody = "");
   /// ended / missed: the call's notification goes (and the missed one comes,
   /// for missed). No command.
   void finish(const CallModel& call, const ValueMap& model);
@@ -273,6 +301,14 @@ class CallController : public std::enable_shared_from_this<CallController> {
   /// notification itself). Applies the command to the call first, then
   /// delivers it to its target(s). nullopt when it isn't a call's.
   std::optional<awn::ActionType> onActivated(const ValueMap& model, const std::string& buttonKey);
+
+  /// A tap on the body of a call window: as a tap on a call notification
+  /// (the action event without a button, which opens the app); the call goes
+  /// on.
+  void windowOpened(const std::string& callId);
+  /// A button of a call window (accept, decline, hangUp): as the same button
+  /// of a call notification. Returns whether the call took it.
+  bool windowAction(const std::string& callId, Action action);
 
   /// callEnd.
   void end(const std::string& callId, EndReason reason);
@@ -289,9 +325,14 @@ class CallController : public std::enable_shared_from_this<CallController> {
   void drop(const std::string& callId);
   void showMissed(const CallModel& call, const ValueMap& model);
   void send(Action action, const CallModel& call, const ValueMap& model);
+  /// Shows the window of a call shown in one.
+  void showWindow(const ActiveCall& active);
+  /// Accept: the call is in progress from now on (ongoing, Hang up).
+  void answer(ActiveCall& active);
 
   CallHost host_;
   StreamSink stream_;
+  std::shared_ptr<CallWindows> windows_;
   std::map<std::string, ActiveCall> calls_;
   uint64_t nextRing_ = 1;
 };
