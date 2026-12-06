@@ -234,14 +234,27 @@ TEST(FreedesktopButtonIconsWhereTheServerShowsThem) {
       Freedesktop::render(modelWith({{"id", 5}}, file), {}, false, "Default", icons).actionIcons);
 }
 
-TEST(FreedesktopBreaksLinesWhereTheServerFlattensThem) {
+TEST(FreedesktopBreaksTheBodysLinesWithNewlines) {
   ValueList messages{ValueMap{{"title", "Ann"}, {"message", "hi"}},
                      ValueMap{{"title", "Bob"}, {"message", "yo<br>there"}}};
   ValueMap content{{"id", 1}, {"notificationLayout", "Messaging"}, {"messages", messages}};
-  std::set<std::string> gnome = kFull;
-  gnome.insert(Freedesktop::kFlattensNewlines);
-  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", gnome).body,
-            std::string("<b>Ann</b>: hi\u2028<b>Bob</b>: yo\u2028there"));
   EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", kFull).body,
             std::string("<b>Ann</b>: hi\n<b>Bob</b>: yo\nthere"));
+}
+
+TEST(FreedesktopMarksTheActionsThatDontOpenTheApp) {
+  ValueList buttons{ValueMap{{"key", "OPEN"}, {"label", "Open"}},
+                    ValueMap{{"key", "MUTE"}, {"label", "Mute"}, {"actionType", "SilentAction"}},
+                    ValueMap{{"key", "BG"}, {"label", "Bg"}, {"actionType", "SilentBackgroundAction"}},
+                    ValueMap{{"key", "NO"}, {"label", "No"}, {"actionType", "DismissAction"}}};
+  auto n = Freedesktop::render(modelWith({{"id", 4}}, buttons), {}, false, "Default", kFull);
+  EXPECT_TRUE(n.silentActions == (std::set<std::string>{LaunchArgs::encode(4, "MUTE"),
+                                                        LaunchArgs::encode(4, "BG"),
+                                                        LaunchArgs::encode(4, "NO")}));
+  // The notification's own tap, by the content's action type.
+  auto silent = Freedesktop::render(modelWith({{"id", 4}, {"actionType", "SilentAction"}}), {},
+                                    false, "Default", kFull);
+  EXPECT_TRUE(silent.silentActions == (std::set<std::string>{LaunchArgs::encode(4)}));
+  EXPECT_TRUE(Freedesktop::render(modelWith({{"id", 4}}), {}, false, "Default", kFull)
+                  .silentActions.empty());
 }

@@ -47,6 +47,9 @@ struct FreedesktopNotification {
   /// and `actionTargets` maps it back to the button's LaunchArgs.
   bool actionIcons = false;
   std::map<std::string, std::string> actionTargets;
+  /// The LaunchArgs of the actions that don't bring the app forward (silent
+  /// and dismiss actions): with the app closed, they don't start it.
+  std::set<std::string> silentActions;
 };
 
 /// Renders a notification model into a freedesktop notification. Pure, so it
@@ -61,17 +64,14 @@ class AWN_API Freedesktop {
   /// draw the "value" hint as a progress bar; elsewhere the bar is written in
   /// the body.
   static constexpr const char* kDrawsProgress = "x-awn-draws-progress";
-  /// Not a server capability: the presenter adds it for the servers that turn
-  /// the body's line breaks into spaces (GNOME Shell); the body's lines are
-  /// then broken with U+2028 (LINE SEPARATOR), which Pango breaks on.
-  static constexpr const char* kFlattensNewlines = "x-awn-flattens-newlines";
   /// Most messages a Messaging notification shows (Android's MessagingStyle
   /// keeps 25).
   static constexpr size_t kMaxMessages = 25;
 
   /// `capabilities` are the server's (GetCapabilities): "actions",
-  /// "action-icons", "body-markup", "inline-reply", … plus kDrawsProgress and
-  /// kFlattensNewlines.
+  /// "action-icons", "body-markup", "inline-reply", … plus kDrawsProgress.
+  /// The body's lines are broken with '\n', as the spec says; how they are
+  /// shown is the server's choice (GNOME Shell shows a space).
   /// Unsupported features are left out.
   ///
   /// Layouts, as 0.12.1 Android built them: BigText shows the whole body;

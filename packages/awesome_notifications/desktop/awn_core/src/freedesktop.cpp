@@ -136,10 +136,6 @@ FreedesktopNotification Freedesktop::render(const ValueMap& model, const Freedes
 
   out.summary = HtmlText::plain(title);
   out.body = markup ? HtmlText::basicMarkup(body) : HtmlText::plain(body);
-  if (capabilities.count(kFlattensNewlines)) {
-    for (size_t at = out.body.find('\n'); at != std::string::npos; at = out.body.find('\n', at))
-      out.body.replace(at, 1, "\u2028");
-  }
 
   // One image slot is shown by every server: the big picture wins; the large
   // icon then becomes the app icon.
@@ -164,6 +160,13 @@ FreedesktopNotification Freedesktop::render(const ValueMap& model, const Freedes
   if (getBool(hints, presentation::SILENT).value_or(false)) out.suppressSound = true;
   if (!out.suppressSound) out.soundName = getString(hints, presentation::SOUND_NAME).value_or("");
 
+  auto isSilent = [](ActionType type) {
+    return type == ActionType::SilentAction || type == ActionType::SilentBackgroundAction ||
+           type == ActionType::DismissAction;
+  };
+  if (isSilent(NotificationBuilder::buttonActionType(content)))
+    out.silentActions.insert(LaunchArgs::encode(id));
+
   if (capabilities.count("actions") == 0) return out;
 
   out.actions.emplace_back(kDefaultAction, "");
@@ -186,6 +189,7 @@ FreedesktopNotification Freedesktop::render(const ValueMap& model, const Freedes
                         type == ActionType::InputField;
 
     std::string action = LaunchArgs::encode(id, key);
+    if (isSilent(type)) out.silentActions.insert(action);
     if (requiresText) {
       // A reply is typed in place, where the server can (one per
       // notification); where it can't, the button is not shown.

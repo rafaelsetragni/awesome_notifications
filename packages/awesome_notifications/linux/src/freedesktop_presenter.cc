@@ -12,6 +12,7 @@
 #include "awn/definitions.h"
 #include "awn/json.h"
 #include "awn/notification_builder.h"
+#include "keeper_process.h"
 #include "linux_platform.h"
 
 namespace awesome_notifications {
@@ -22,20 +23,19 @@ constexpr const char* kBusName = "org.freedesktop.Notifications";
 constexpr const char* kObjectPath = "/org/freedesktop/Notifications";
 constexpr const char* kInterface = "org.freedesktop.Notifications";
 
-/// The spec's close reasons.
-constexpr guint32 kClosedByUser = 2;
-
 /// The timer never sleeps longer than this, so a suspend or a clock change
 /// can't delay a schedule by more than it.
 constexpr auto kMaxTimerSleep = std::chrono::seconds(30);
+
+/// How long the app waits for the keeper process it started.
+constexpr int kKeeperStartAttempts = 60;
+constexpr gulong kKeeperStartInterval = 50000;  // µs
 
 /// Keeps the presenter alive-check and the completion of an async D-Bus call.
 struct CallContext {
   std::weak_ptr<FreedesktopPresenter> presenter;
   int64_t id = 0;
   std::function<void(bool)> done;
-  std::string inlineReply;
-  std::map<std::string, std::string> actionTargets;
 };
 
 }  // namespace
@@ -55,8 +55,10 @@ FreedesktopPresenter::FreedesktopPresenter(std::filesystem::path dataDirectory, 
 
 FreedesktopPresenter::~FreedesktopPresenter() {
   if (timer_ != 0) dispatcher_->CancelDelayed(timer_);
+  local_.reset();
+  if (keeperWatch_ != 0) g_bus_unwatch_name(keeperWatch_);
   if (bus_ != nullptr) {
-    if (signalSubscription_ != 0) g_dbus_connection_signal_unsubscribe(bus_, signalSubscription_);
+    if (keeperSubscription_ != 0) g_dbus_connection_signal_unsubscribe(bus_, keeperSubscription_);
     g_object_unref(bus_);
   }
 }
@@ -132,11 +134,11 @@ bool FreedesktopPresenter::Connect() {
       g_clear_error(&error);
       return false;
     }
-    signalSubscription_ = g_dbus_connection_signal_subscribe(
-        bus_, kBusName, kInterface, nullptr, kObjectPath, nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
-        &FreedesktopPresenter::SignalThunk, this, nullptr);
   }
-  if (serverReachable_) return true;
+  if (serverReachable_) {
+    ConnectKeeper();
+    return true;
+  }
 
   // Also starts a D-Bus-activated server that is not running yet.
   GError* error = nullptr;
@@ -156,7 +158,7 @@ bool FreedesktopPresenter::Connect() {
 
   // What the server name tells: the spec has no capability for the "value"
   // hint (these servers draw it as a progress bar; elsewhere the body shows
-  // it), nor for line breaks the server drops.
+  // it).
   GVariant* info = g_dbus_connection_call_sync(
       bus_, kBusName, kObjectPath, kInterface, "GetServerInformation", nullptr,
       G_VARIANT_TYPE("(ssss)"), G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, nullptr);
@@ -166,13 +168,117 @@ bool FreedesktopPresenter::Connect() {
     static const std::set<std::string> kDrawProgress = {
         "Plasma", "dunst", "Xfce Notify Daemon", "mako", "SwayNotificationCenter"};
     if (name && kDrawProgress.count(name)) capabilities_.insert(awn::Freedesktop::kDrawsProgress);
-    // GNOME Shell turns the body's line breaks into spaces.
-    if (g_strcmp0(name, "gnome-shell") == 0)
-      capabilities_.insert(awn::Freedesktop::kFlattensNewlines);
     g_variant_unref(info);
   }
   serverReachable_ = true;
+  ConnectKeeper();
   return true;
+}
+
+// MARK: - Keeper
+
+bool FreedesktopPresenter::CallKeeper(const char* method, GVariant* parameters, GVariant** reply) {
+  GVariant* answer = g_dbus_connection_call_sync(
+      bus_, keeper_.c_str(), keeper::kObjectPath, keeper::kInterface, method, parameters, nullptr,
+      G_DBUS_CALL_FLAGS_NO_AUTO_START, 1000, nullptr, nullptr);
+  if (answer == nullptr) return false;
+  if (reply)
+    *reply = answer;
+  else
+    g_variant_unref(answer);
+  return true;
+}
+
+void FreedesktopPresenter::ConnectKeeper() {
+  if (!keeper_.empty() || local_) return;
+  GVariant* hello = nullptr;
+  keeper_ = keeper::BusName(appId_);
+  if (!keeper_.empty()) {
+    bool reached = CallKeeper("Hello", nullptr, &hello);
+    if (!reached && keeper::Spawn(appId_)) {
+      for (int attempt = 0; attempt < kKeeperStartAttempts && !reached; ++attempt) {
+        g_usleep(kKeeperStartInterval);
+        reached = CallKeeper("Hello", nullptr, &hello);
+      }
+    }
+    if (!reached) keeper_.clear();
+  }
+
+  if (keeper_.empty()) {
+    // No keeper process (no valid application id, or it can't start): the
+    // notifications leave the screen with the app on GNOME.
+    NotificationKeeper::Listener listener;
+    listener.onActivated = [this](int64_t, const awn::Activation& activation, bool,
+                                  const std::string& token) { OnActivated(activation, token); };
+    listener.onClosed = [this](int64_t id, bool byUser) { OnClosed(id, byUser); };
+    local_ = std::make_unique<NotificationKeeper>(bus_, std::move(listener));
+    return;
+  }
+
+  // What is on screen already (shown before this instance started).
+  GVariantIter* ids = nullptr;
+  gint64 id = 0;
+  g_variant_get(hello, "(ax)", &ids);
+  while (g_variant_iter_loop(ids, "x", &id)) delivered_.insert(id);
+  g_variant_iter_free(ids);
+  g_variant_unref(hello);
+
+  // The keeper sends its signals to this instance alone.
+  keeperSubscription_ = g_dbus_connection_signal_subscribe(
+      bus_, nullptr, keeper::kInterface, nullptr, keeper::kObjectPath, nullptr,
+      G_DBUS_SIGNAL_FLAGS_NONE,
+      [](GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar* signal,
+         GVariant* parameters, gpointer self) {
+        static_cast<FreedesktopPresenter*>(self)->OnKeeperSignal(signal, parameters);
+      },
+      this, nullptr);
+  // Should it end (it never quits while this instance runs), the next
+  // notification starts it again.
+  keeperWatch_ = g_bus_watch_name_on_connection(
+      bus_, keeper_.c_str(), G_BUS_NAME_WATCHER_FLAGS_NONE, nullptr,
+      [](GDBusConnection*, const gchar*, gpointer data) {
+        auto* self = static_cast<FreedesktopPresenter*>(data);
+        if (self->keeper_.empty()) return;
+        self->keeper_.clear();
+        g_dbus_connection_signal_unsubscribe(self->bus_, self->keeperSubscription_);
+        self->keeperSubscription_ = 0;
+        g_bus_unwatch_name(self->keeperWatch_);
+        self->keeperWatch_ = 0;
+        self->delivered_.clear();
+      },
+      this, nullptr);
+}
+
+void FreedesktopPresenter::OnKeeperSignal(const gchar* signal, GVariant* parameters) {
+  std::string name = signal;
+  if (name == "Activated" && g_variant_is_of_type(parameters, G_VARIANT_TYPE("(xsa{ss}s)"))) {
+    gint64 id = 0;
+    const gchar* arguments = nullptr;
+    GVariantIter* inputs = nullptr;
+    const gchar* token = nullptr;
+    g_variant_get(parameters, "(x&sa{ss}&s)", &id, &arguments, &inputs, &token);
+    awn::Activation activation;
+    activation.arguments = arguments;
+    const gchar *key = nullptr, *text = nullptr;
+    while (g_variant_iter_loop(inputs, "{&s&s}", &key, &text)) activation.userInputs[key] = text;
+    g_variant_iter_free(inputs);
+    OnActivated(activation, token);
+  } else if (name == "Closed" && g_variant_is_of_type(parameters, G_VARIANT_TYPE("(xb)"))) {
+    gint64 id = 0;
+    gboolean byUser = FALSE;
+    g_variant_get(parameters, "(xb)", &id, &byUser);
+    OnClosed(id, byUser);
+  }
+}
+
+void FreedesktopPresenter::OnActivated(const awn::Activation& activation,
+                                       const std::string& token) {
+  if (callbacks_.onActivated) callbacks_.onActivated(activation, token);
+}
+
+void FreedesktopPresenter::OnClosed(int64_t id, bool byUser) {
+  delivered_.erase(id);
+  if (byUser && callbacks_.onDismissed) callbacks_.onDismissed(id);
 }
 
 // MARK: - Present
@@ -269,138 +375,68 @@ void FreedesktopPresenter::Notify(int64_t id, const awn::FreedesktopNotification
   if (n.actionIcons)
     g_variant_builder_add(&hints, "{sv}", "action-icons", g_variant_new_boolean(TRUE));
 
-  auto replaces = serverIds_.find(id);
-  guint32 replacesId = replaces == serverIds_.end() ? 0 : replaces->second;
+  // The keeper sets replaces_id.
+  GVariant* notify =
+      g_variant_new("(susssasa{sv}i)", appId_.c_str(), 0u, n.appIcon.c_str(), n.summary.c_str(),
+                    n.body.c_str(), &actions, &hints, -1);
+  NotificationKeeper::Extras extras{n.inlineReplyAction, n.actionTargets, n.silentActions};
 
-  auto* context =
-      new CallContext{weak_from_this(), id, std::move(done), n.inlineReplyAction, n.actionTargets};
+  std::weak_ptr<FreedesktopPresenter> weak = weak_from_this();
+  if (local_) {
+    local_->Notify(id, notify, std::move(extras), [weak, id, done](bool shown) {
+      if (auto self = weak.lock(); self && shown) self->delivered_.insert(id);
+      if (done) done(shown);
+    });
+    return;
+  }
+  auto* context = new CallContext{weak, id, std::move(done)};
+  GVariant* packed = NotificationKeeper::Pack(id, notify, extras);
   g_dbus_connection_call(
-      bus_, kBusName, kObjectPath, kInterface, "Notify",
-      g_variant_new("(susssasa{sv}i)", appId_.c_str(), replacesId, n.appIcon.c_str(),
-                    n.summary.c_str(), n.body.c_str(), &actions, &hints, -1),
-      G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr,
+      bus_, keeper_.c_str(), keeper::kObjectPath, keeper::kInterface, "Notify",
+      g_variant_new_tuple(&packed, 1), G_VARIANT_TYPE("(b)"), G_DBUS_CALL_FLAGS_NO_AUTO_START, -1,
+      nullptr,
       [](GObject* source, GAsyncResult* result, gpointer data) {
         std::unique_ptr<CallContext> context(static_cast<CallContext*>(data));
-        GError* error = nullptr;
-        GVariant* reply =
-            g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, &error);
-        auto self = context->presenter.lock();
-        if (reply == nullptr || !self) {
-          g_clear_error(&error);
-          if (reply) g_variant_unref(reply);
-          if (context->done) context->done(false);
-          return;
+        GVariant* reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, nullptr);
+        gboolean shown = FALSE;
+        if (reply != nullptr) {
+          g_variant_get(reply, "(b)", &shown);
+          g_variant_unref(reply);
         }
-        guint32 serverId = 0;
-        g_variant_get(reply, "(u)", &serverId);
-        g_variant_unref(reply);
-
-        // A replaced notification keeps its server id; a new one may not.
-        auto previous = self->serverIds_.find(context->id);
-        if (previous != self->serverIds_.end() && previous->second != serverId)
-          self->Forget(previous->second);
-        self->serverIds_[context->id] = serverId;
-        self->awnIds_[serverId] = context->id;
-        if (context->inlineReply.empty())
-          self->inlineReplies_.erase(serverId);
-        else
-          self->inlineReplies_[serverId] = context->inlineReply;
-        if (context->actionTargets.empty())
-          self->actionTargets_.erase(serverId);
-        else
-          self->actionTargets_[serverId] = context->actionTargets;
-        if (context->done) context->done(true);
+        auto self = context->presenter.lock();
+        if (self && shown) self->delivered_.insert(context->id);
+        if (context->done) context->done(shown && self);
       },
       context);
 }
 
-// MARK: - Server signals
-
-void FreedesktopPresenter::SignalThunk(GDBusConnection*, const gchar*, const gchar*,
-                                       const gchar*, const gchar* signal, GVariant* parameters,
-                                       gpointer self) {
-  static_cast<FreedesktopPresenter*>(self)->OnSignal(signal, parameters);
-}
-
-void FreedesktopPresenter::OnSignal(const gchar* signal, GVariant* parameters) {
-  std::string name = signal;
-  if (name == "ActionInvoked" && g_variant_is_of_type(parameters, G_VARIANT_TYPE("(us)"))) {
-    guint32 serverId = 0;
-    const gchar* key = nullptr;
-    g_variant_get(parameters, "(u&s)", &serverId, &key);
-    auto it = awnIds_.find(serverId);
-    if (it == awnIds_.end()) return;  // another app's notification
-    std::string action = key;
-    // The typed text arrives with NotificationReplied.
-    if (action == awn::Freedesktop::kInlineReplyAction) return;
-    // With action icons, the key is the button's icon name.
-    auto targets = actionTargets_.find(serverId);
-    if (targets != actionTargets_.end()) {
-      auto target = targets->second.find(action);
-      if (target != targets->second.end()) action = target->second;
-    }
-    notDismissals_.insert(serverId);
-    awn::Activation activation;
-    activation.arguments =
-        action == awn::Freedesktop::kDefaultAction ? awn::LaunchArgs::encode(it->second) : action;
-    if (callbacks_.onActivated) callbacks_.onActivated(activation);
-  } else if (name == "NotificationReplied" &&
-             g_variant_is_of_type(parameters, G_VARIANT_TYPE("(us)"))) {
-    guint32 serverId = 0;
-    const gchar* text = nullptr;
-    g_variant_get(parameters, "(u&s)", &serverId, &text);
-    auto reply = inlineReplies_.find(serverId);
-    if (reply == inlineReplies_.end()) return;
-    notDismissals_.insert(serverId);
-    awn::Activation activation;
-    activation.arguments = reply->second;
-    if (auto args = awn::LaunchArgs::decode(reply->second))
-      activation.userInputs[args->buttonKey] = text;
-    if (callbacks_.onActivated) callbacks_.onActivated(activation);
-  } else if (name == "NotificationClosed" &&
-             g_variant_is_of_type(parameters, G_VARIANT_TYPE("(uu)"))) {
-    guint32 serverId = 0;
-    guint32 reason = 0;
-    g_variant_get(parameters, "(uu)", &serverId, &reason);
-    auto it = awnIds_.find(serverId);
-    if (it == awnIds_.end()) return;
-    int64_t id = it->second;
-    bool dismissal = reason == kClosedByUser && notDismissals_.count(serverId) == 0;
-    Forget(serverId);
-    if (serverIds_.count(id) && serverIds_[id] == serverId) serverIds_.erase(id);
-    if (dismissal && callbacks_.onDismissed) callbacks_.onDismissed(id);
+void FreedesktopPresenter::Close(int64_t id) {
+  delivered_.erase(id);
+  if (local_) {
+    local_->Close(id);
+  } else if (!keeper_.empty()) {
+    g_dbus_connection_call(bus_, keeper_.c_str(), keeper::kObjectPath, keeper::kInterface, "Close",
+                           g_variant_new("(x)", static_cast<gint64>(id)), nullptr,
+                           G_DBUS_CALL_FLAGS_NO_AUTO_START, -1, nullptr, nullptr, nullptr);
   }
-}
-
-void FreedesktopPresenter::Forget(uint32_t serverId) {
-  awnIds_.erase(serverId);
-  notDismissals_.erase(serverId);
-  inlineReplies_.erase(serverId);
-  actionTargets_.erase(serverId);
-}
-
-void FreedesktopPresenter::Close(uint32_t serverId) {
-  if (bus_ == nullptr) return;
-  notDismissals_.insert(serverId);
-  g_dbus_connection_call(bus_, kBusName, kObjectPath, kInterface, "CloseNotification",
-                         g_variant_new("(u)", serverId), nullptr, G_DBUS_CALL_FLAGS_NONE, -1,
-                         nullptr, nullptr, nullptr);
 }
 
 // MARK: - Remove / query
 
 void FreedesktopPresenter::removeDelivered(const std::vector<int64_t>& ids) {
-  for (auto id : ids) {
-    auto it = serverIds_.find(id);
-    if (it == serverIds_.end()) continue;
-    Close(it->second);
-    serverIds_.erase(it);
-  }
+  for (auto id : ids)
+    if (delivered_.count(id)) Close(id);
 }
 
 void FreedesktopPresenter::removeAllDelivered() {
-  for (const auto& [id, serverId] : serverIds_) Close(serverId);
-  serverIds_.clear();
+  delivered_.clear();
+  if (local_) {
+    local_->CloseAll();
+  } else if (!keeper_.empty()) {
+    g_dbus_connection_call(bus_, keeper_.c_str(), keeper::kObjectPath, keeper::kInterface,
+                           "CloseAll", nullptr, nullptr, G_DBUS_CALL_FLAGS_NO_AUTO_START, -1,
+                           nullptr, nullptr, nullptr);
+  }
 }
 
 void FreedesktopPresenter::removePending(const std::vector<int64_t>& ids) {
@@ -419,9 +455,7 @@ void FreedesktopPresenter::removeAllPending() {
 }
 
 std::vector<int64_t> FreedesktopPresenter::deliveredIds() {
-  std::vector<int64_t> ids;
-  for (const auto& [id, serverId] : serverIds_) ids.push_back(id);
-  return ids;
+  return std::vector<int64_t>(delivered_.begin(), delivered_.end());
 }
 
 std::vector<int64_t> FreedesktopPresenter::pendingIds() {

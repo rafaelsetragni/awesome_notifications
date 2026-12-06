@@ -16,6 +16,7 @@
 #include "include/awesome_notifications/awn_fl_value_codec.h"
 #include "src/freedesktop_presenter.h"
 #include "src/glib_dispatcher.h"
+#include "src/keeper_process.h"
 #include "src/linux_platform.h"
 
 #define AWESOME_NOTIFICATIONS_PLUGIN(obj)                                     \
@@ -56,7 +57,9 @@ struct Bridge {
     return awn::LifeCycle::Foreground;
   }
 
-  void OnActivated(const awn::Activation& activation) const {
+  /// `token`: the server's activation token, which lets the window take the
+  /// focus on Wayland (empty when there is none).
+  void OnActivated(const awn::Activation& activation, const std::string& token = "") const {
     auto type = awn::AwesomeNotifications::shared().onActivated(activation);
     if (!type) return;
     switch (*type) {
@@ -65,7 +68,10 @@ struct Bridge {
       case awn::ActionType::DismissAction:
         return;
       default:
-        if (GtkWindow* window = Window()) gtk_window_present(window);
+        if (GtkWindow* window = Window()) {
+          if (!token.empty()) gtk_window_set_startup_id(window, token.c_str());
+          gtk_window_present(window);
+        }
     }
   }
 };
@@ -174,8 +180,8 @@ void awesome_notifications_plugin_register_with_registrar(FlPluginRegistrar* reg
     return awn::AwesomeNotifications::shared().shouldDisplay(
         awn::NotificationBuilder::content(model));
   };
-  callbacks.onActivated = [bridge](const awn::Activation& activation) {
-    bridge->OnActivated(activation);
+  callbacks.onActivated = [bridge](const awn::Activation& activation, const std::string& token) {
+    bridge->OnActivated(activation, token);
   };
   auto channelOf = [](const awn::ValueMap& model) -> std::optional<awn::ValueMap> {
     auto key = awn::getString(awn::NotificationBuilder::content(model),
@@ -199,11 +205,12 @@ void awesome_notifications_plugin_register_with_registrar(FlPluginRegistrar* reg
       dataDirectory, awesome_notifications::linux_platform::AppId(), bridge->dispatcher,
       std::move(callbacks));
 
-  // Phase 1: a notification never starts the app on Linux (no launch action
-  // to wait for).
+  // A click on a notification while the app was closed starts it through the
+  // keeper process, with the activation on the command line.
+  auto launchActivation = awesome_notifications::keeper::LaunchActivation();
   core.configure(bridge->presenter, bridge->dispatcher,
                  std::make_shared<awn::NotificationStore>(dataDirectory / "notifications.json"),
-                 /*launchedByNotification=*/false, [bridge] { return bridge->CurrentLifeCycle(); });
+                 launchActivation.has_value(), [bridge] { return bridge->CurrentLifeCycle(); });
   bridge->router = std::make_unique<awn::AwesomeMethodRouter>(core);
 
   // Forward core lifecycle events (created/displayed/action/dismissed) to Dart.
@@ -217,6 +224,12 @@ void awesome_notifications_plugin_register_with_registrar(FlPluginRegistrar* reg
       });
 
   bridge->presenter->Start();
+  if (launchActivation) {
+    // The window shows itself with Flutter's first frame.
+    awn::Activation activation = *launchActivation;
+    bridge->dispatcher->post(
+        [activation] { awn::AwesomeNotifications::shared().onActivated(activation); });
+  }
   // The dock dropped the count when the app last quit: show the stored one.
   bridge->presenter->setBadge(core.badge());
 

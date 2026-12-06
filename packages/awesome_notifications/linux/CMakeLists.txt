@@ -20,7 +20,9 @@ list(APPEND PLUGIN_SOURCES
   "src/freedesktop_presenter.cc"
   "src/glib_dispatcher.cc"
   "src/image_resolver.cc"
+  "src/keeper_process.cc"
   "src/linux_platform.cc"
+  "src/notification_keeper.cc"
   ${AWN_CORE_SOURCES}
 )
 

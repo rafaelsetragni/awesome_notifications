@@ -15,12 +15,18 @@
 #include "awn/platform.h"
 #include "glib_dispatcher.h"
 #include "image_resolver.h"
+#include "notification_keeper.h"
 
 namespace awesome_notifications {
 
 /// `awn::NotificationPresenter` over the Desktop Notifications Specification
 /// (org.freedesktop.Notifications on the session bus): GNOME, KDE, XFCE,
 /// dunst, mako, …
+///
+/// The notifications are shown through the app's keeper process (see
+/// keeper_process.h), so they stay on screen after the app quits and a click
+/// on one starts the app again; where the keeper can't run, through a
+/// NotificationKeeper of its own.
 ///
 /// Linux has no system scheduler for notifications, so scheduled ones are kept
 /// by this presenter (persisted next to the store) and shown by its own timer
@@ -37,8 +43,9 @@ class FreedesktopPresenter : public awn::NotificationPresenter,
     /// Whether a scheduled notification is shown in the app's lifecycle; its
     /// displayed event is emitted all the same.
     std::function<bool(const awn::ValueMap&)> shouldDisplay;
-    /// A notification, or one of its buttons, was activated (platform thread).
-    std::function<void(const awn::Activation&)> onActivated;
+    /// A notification, or one of its buttons, was activated (platform thread),
+    /// with the server's activation token (focus on Wayland), or empty.
+    std::function<void(const awn::Activation&, const std::string& token)> onActivated;
     /// Whether the model's channel plays no sound.
     std::function<bool(const awn::ValueMap&)> isSilent;
     /// The model's channel importance (None/Min/Low/Default/High/Max).
@@ -87,15 +94,17 @@ class FreedesktopPresenter : public awn::NotificationPresenter,
   };
 
   bool Connect();
+  /// Reaches the keeper process (starting it if needed), else hosts a keeper.
+  void ConnectKeeper();
+  bool CallKeeper(const char* method, GVariant* parameters, GVariant** reply);
   void Show(int64_t id, const awn::ValueMap& model, std::function<void(bool)> done);
   void Notify(int64_t id, const awn::FreedesktopNotification& notification,
               std::function<void(bool)> done);
-  void Close(uint32_t serverId);
-  void Forget(uint32_t serverId);
+  void Close(int64_t id);
 
-  void OnSignal(const gchar* signal, GVariant* parameters);
-  static void SignalThunk(GDBusConnection*, const gchar*, const gchar*, const gchar*,
-                          const gchar* signal, GVariant* parameters, gpointer self);
+  void OnKeeperSignal(const gchar* signal, GVariant* parameters);
+  void OnActivated(const awn::Activation& activation, const std::string& token);
+  void OnClosed(int64_t id, bool byUser);
 
   void ArmTimer();
   void OnTimer();
@@ -109,20 +118,17 @@ class FreedesktopPresenter : public awn::NotificationPresenter,
   ImageResolver images_;
 
   GDBusConnection* bus_ = nullptr;
-  guint signalSubscription_ = 0;
   bool serverReachable_ = false;
   std::set<std::string> capabilities_;
 
-  // Shown notifications: awn id <-> the server's id.
-  std::map<int64_t, uint32_t> serverIds_;
-  std::map<uint32_t, int64_t> awnIds_;
-  /// Server ids whose close is ours (or follows an action): not a dismissal.
-  std::set<uint32_t> notDismissals_;
-  /// Server id -> the LaunchArgs of the button typed in place.
-  std::map<uint32_t, std::string> inlineReplies_;
-  /// Server id -> (icon name -> LaunchArgs) of a notification with action
-  /// icons.
-  std::map<uint32_t, std::map<std::string, std::string>> actionTargets_;
+  /// The keeper process's bus name while it is reachable, else empty.
+  std::string keeper_;
+  guint keeperSubscription_ = 0;
+  guint keeperWatch_ = 0;
+  /// The keeper this app hosts where the process can't run.
+  std::unique_ptr<NotificationKeeper> local_;
+  /// The ids on screen.
+  std::set<int64_t> delivered_;
 
   std::map<int64_t, Pending> pending_;
   guint timer_ = 0;
