@@ -44,14 +44,6 @@ std::vector<std::string> lines(const std::string& text) {
   return out;
 }
 
-/// "▰▰▰▱▱▱▱▱▱▱ 30%": the progress where the server draws no bar.
-std::string progressText(int progress) {
-  std::string bar;
-  int filled = progress / 10;
-  for (int i = 0; i < 10; ++i) bar += i < filled ? "\u25B0" : "\u25B1";
-  return bar + " " + std::to_string(progress) + "%";
-}
-
 /// The themed icon name of a button's icon: `resource://drawable/<name>` (the
 /// Android resource name) or a bare icon name; files and URLs aren't names.
 std::string iconName(const std::string& source) {
@@ -94,15 +86,15 @@ FreedesktopNotification Freedesktop::render(const ValueMap& model, const Freedes
   std::string layout = getString(content, defs::NOTIFICATION_LAYOUT).value_or("");
   std::string title = getString(content, defs::NOTIFICATION_TITLE).value_or("");
   std::string body = getString(content, defs::NOTIFICATION_BODY).value_or("");
-  // The spec has no summary line: it goes below the body, as a subtext.
-  std::string subtext = getString(content, defs::NOTIFICATION_SUMMARY).value_or("");
+  // The spec has no summary line, so a summary is not shown, except as the
+  // title of a conversation.
+  std::string summary = getString(content, defs::NOTIFICATION_SUMMARY).value_or("");
 
   if (layout == "Inbox" && !body.empty()) {
-    // One line per body line; without a summary, how many there are.
+    // One line per body line.
     auto inbox = lines(body);
     body.clear();
     for (const auto& line : inbox) body += (body.empty() ? "" : "\n") + line;
-    if (subtext.empty()) subtext = "+ " + std::to_string(inbox.size()) + " more";
   } else if (layout == "Messaging" || layout == "MessagingGroup") {
     ValueList messages = getList(content, defs::NOTIFICATION_MESSAGES);
     if (messages.size() > kMaxMessages)
@@ -117,23 +109,16 @@ FreedesktopNotification Freedesktop::render(const ValueMap& model, const Freedes
         body += sender.empty() ? text : "<b>" + sender + "</b>: " + text;
       }
       // The summary is the conversation's title.
-      if (!subtext.empty()) title = subtext;
-      subtext.clear();
+      if (!summary.empty()) title = summary;
     }
   } else if (layout == "ProgressBar") {
     // 0.12.1: 0-100; without a progress, an indeterminate bar (which the
-    // spec can't draw).
+    // spec can't draw). A server that draws no bar leaves it out.
     ValueMap::const_iterator value = content.find(defs::NOTIFICATION_PROGRESS);
     std::optional<double> progress =
         value == content.end() ? std::nullopt : value->second.asDouble();
-    if (progress) {
-      out.progress = static_cast<int>(std::clamp(*progress, 0.0, 100.0));
-      if (capabilities.count(kDrawsProgress) == 0)
-        body += (body.empty() ? "" : "\n") + progressText(out.progress);
-    }
+    if (progress) out.progress = static_cast<int>(std::clamp(*progress, 0.0, 100.0));
   }
-  if (!subtext.empty()) body += body.empty() ? subtext : "\n" + subtext;
-
   out.summary = HtmlText::plain(title);
   out.body = markup ? HtmlText::basicMarkup(body) : HtmlText::plain(body);
 

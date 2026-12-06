@@ -60,16 +60,12 @@ class AWN_API Freedesktop {
   static constexpr const char* kDefaultAction = "default";
   /// The action key KDE reports typed text for (NotificationReplied).
   static constexpr const char* kInlineReplyAction = "inline-reply";
-  /// Not a server capability: the presenter adds it for the servers known to
-  /// draw the "value" hint as a progress bar; elsewhere the bar is written in
-  /// the body.
-  static constexpr const char* kDrawsProgress = "x-awn-draws-progress";
   /// Most messages a Messaging notification shows (Android's MessagingStyle
   /// keeps 25).
   static constexpr size_t kMaxMessages = 25;
 
   /// `capabilities` are the server's (GetCapabilities): "actions",
-  /// "action-icons", "body-markup", "inline-reply", … plus kDrawsProgress.
+  /// "action-icons", "body-markup", "inline-reply", …
   /// The body's lines are broken with '\n', as the spec says; how they are
   /// shown is the server's choice (GNOME Shell shows a space).
   /// Unsupported features are left out.

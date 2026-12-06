@@ -18,13 +18,13 @@ ValueMap modelWith(ValueMap content, ValueList buttons = {}) {
 
 }  // namespace
 
-TEST(FreedesktopRendersTitleBodyAndSummary) {
+TEST(FreedesktopRendersTitleAndBodyAndLeavesTheSummaryOut) {
   auto n = Freedesktop::render(
       modelWith({{"id", 3}, {"title", "Hi <b>there</b>"}, {"body", "a &amp; <i>b</i>"},
                  {"summary", "sub"}}),
       {}, false, "Default", kFull);
   EXPECT_EQ(n.summary, std::string("Hi there"));
-  EXPECT_EQ(n.body, std::string("a &amp; <i>b</i>\nsub"));
+  EXPECT_EQ(n.body, std::string("a &amp; <i>b</i>"));
   EXPECT_EQ(n.urgency, 1);
   EXPECT_FALSE(n.suppressSound);
 }
@@ -154,13 +154,13 @@ TEST(FreedesktopPresentationHintsOverrideTheChannel) {
   EXPECT_FALSE(plain.resident);
 }
 
-TEST(FreedesktopInboxShowsOneLinePerItemOverTheSummary) {
+TEST(FreedesktopInboxShowsOneLinePerItem) {
   ValueMap inbox{{"id", 1}, {"notificationLayout", "Inbox"}, {"body", "a\r\nb\nc"}};
   EXPECT_EQ(Freedesktop::render(modelWith(inbox), {}, false, "Default", kFull).body,
-            std::string("a\nb\nc\n+ 3 more"));
+            std::string("a\nb\nc"));
   inbox["summary"] = "3 new";
   EXPECT_EQ(Freedesktop::render(modelWith(inbox), {}, false, "Default", kFull).body,
-            std::string("a\nb\nc\n3 new"));
+            std::string("a\nb\nc"));
 }
 
 TEST(FreedesktopMessagingShowsTheGroupsMessages) {
@@ -183,18 +183,12 @@ TEST(FreedesktopMessagingShowsTheGroupsMessages) {
 TEST(FreedesktopProgressBarSendsItsValue) {
   ValueMap content{{"id", 1}, {"notificationLayout", "ProgressBar"}, {"body", "Downloading"},
                    {"progress", 42.7}};
-  // GNOME draws no bar: the body shows it.
-  auto written = Freedesktop::render(modelWith(content), {}, false, "Default", kFull);
-  EXPECT_EQ(written.progress, 42);
-  EXPECT_EQ(written.body, std::string("Downloading\n▰▰▰▰▱▱▱"
-                                      "▱▱▱ 42%"));
-  std::set<std::string> drawing = kFull;
-  drawing.insert(Freedesktop::kDrawsProgress);
-  auto drawn = Freedesktop::render(modelWith(content), {}, false, "Default", drawing);
+  // The "value" hint; a server that draws no bar (GNOME) leaves it out.
+  auto drawn = Freedesktop::render(modelWith(content), {}, false, "Default", kFull);
   EXPECT_EQ(drawn.progress, 42);
   EXPECT_EQ(drawn.body, std::string("Downloading"));
   content["progress"] = 150;
-  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", drawing).progress, 100);
+  EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", kFull).progress, 100);
   // Without a progress (indeterminate) or in another layout, no value.
   content["progress"] = Value();
   EXPECT_EQ(Freedesktop::render(modelWith(content), {}, false, "Default", kFull).progress, -1);

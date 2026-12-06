@@ -29,21 +29,6 @@ std::optional<std::set<std::string>> Capabilities(GDBusConnection* bus) {
   while (g_variant_iter_loop(iter, "&s", &capability)) capabilities.insert(capability);
   g_variant_iter_free(iter);
   g_variant_unref(reply);
-
-  // What the server name tells: the spec has no capability for the "value"
-  // hint (these servers draw it as a progress bar; elsewhere the body shows
-  // it).
-  GVariant* info = g_dbus_connection_call_sync(
-      bus, kBusName, kObjectPath, kInterface, "GetServerInformation", nullptr,
-      G_VARIANT_TYPE("(ssss)"), G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, nullptr);
-  if (info != nullptr) {
-    const gchar* name = nullptr;
-    g_variant_get(info, "(&s&s&s&s)", &name, nullptr, nullptr, nullptr);
-    static const std::set<std::string> kDrawProgress = {
-        "Plasma", "dunst", "Xfce Notify Daemon", "mako", "SwayNotificationCenter"};
-    if (name && kDrawProgress.count(name)) capabilities.insert(awn::Freedesktop::kDrawsProgress);
-    g_variant_unref(info);
-  }
   return capabilities;
 }
 
