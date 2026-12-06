@@ -1,3 +1,4 @@
+import 'notification_android_crontab.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 
 import 'notification_calendar.dart';
@@ -45,6 +46,11 @@ class ScheduledNotificationModel extends NotificationModel {
     if (scheduleData.containsKey(NOTIFICATION_SCHEDULE_INTERVAL)) {
       return NotificationInterval(interval: Duration.zero).fromMap(scheduleData)
         ?..validate();
+    }
+
+    if (scheduleData.containsKey(NOTIFICATION_CRONTAB_EXPRESSION) ||
+        scheduleData.containsKey(NOTIFICATION_PRECISE_SCHEDULES)) {
+      return NotificationAndroidCrontab().fromMap(scheduleData)?..validate();
     }
 
     return NotificationCalendar().fromMap(scheduleData)?..validate();
