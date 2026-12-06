@@ -168,7 +168,7 @@ left out.
 
 | Package | Adds | Android | iOS | macOS | Windows | Linux | Web |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| `awesome_notifications` | The core (this package) | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
+| `awesome_notifications` | The core (this package) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [`awesome_notifications_schedules`](https://pub.dev/packages/awesome_notifications_schedules) | Scheduled notifications | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | [`awesome_notifications_localizations`](https://pub.dev/packages/awesome_notifications_localizations) | Translated notifications | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
 | [`awesome_notifications_chat`](https://pub.dev/packages/awesome_notifications_chat) | Conversations with people | ✅ | ✅ | ✅ | ✅ | 🧪 | ✅ |
@@ -483,10 +483,10 @@ app to the foreground when tapped.
 1. Initialize every Awesome Notifications package at each start, even if the app has no
    permission to show notifications.
 
-2. To know, before `setListeners`, whether a notification tap started the app, call
-   `getInitialNotificationAction`. It answers the action that started the app, or `null`. It
-   doesn't remove the action from `onActionReceivedMethod`, unless `removeFromActionEvents` is
-   `true`.
+2. To know whether a notification tap started the app, call `getInitialNotificationAction`.
+   It answers the action that started the app, or `null`. With `removeFromActionEvents: true`,
+   that action never reaches `onActionReceivedMethod`, even when `setListeners` was called
+   first.
 
 ```dart
 Future<void> main() async {
@@ -596,7 +596,7 @@ When they are delivered:
 | **Android** | Immediately | Immediately | Kept, and delivered when the app starts |
 | **iOS**, **macOS** | Immediately | Kept, and delivered when the app comes back | Kept, and delivered when the app starts |
 
-Windows and the Web follow Android ([Web](#-web) and [Linux](#-linux) have a few limits).
+Windows, Linux and the Web follow Android ([Web](#-web) and [Linux](#-linux) have a few limits).
 
 Exception: `onActionReceivedMethod` is called as soon as the action happens, in any app
 state, where the platform can start the app for it.
