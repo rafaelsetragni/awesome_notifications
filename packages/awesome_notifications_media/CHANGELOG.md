@@ -1,3 +1,7 @@
+## 1.0.0-dev.11
+
+* Linux: GNOME shows the media controls while the media plays. The player reported it couldn't play while it offered pause, and GNOME hides those players.
+
 ## 1.0.0-dev.10
 
 * Requires Flutter 3.44 (Dart 3.12) or later. Android: the plugin uses Flutter's built-in Kotlin instead of applying the Kotlin Gradle Plugin, which future Flutter versions will refuse.

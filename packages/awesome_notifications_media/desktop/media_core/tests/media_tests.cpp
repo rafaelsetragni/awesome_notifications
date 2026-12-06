@@ -673,6 +673,16 @@ TEST(MprisCapabilitiesFollowTheControls) {
   EXPECT_FALSE(can.canGoPrevious);
   EXPECT_TRUE(can.canSeek);
   EXPECT_FALSE(capabilitiesOf(parsedMedia({{"controls", names({"play"})}})).canSeek);
+  // Playing, the session offers pause alone: it can still play (a toggle).
+  auto playing = capabilitiesOf(parsedMedia({{"controls", names({"pause"})}}));
+  EXPECT_TRUE(playing.canPlay);
+  EXPECT_TRUE(playing.canPause);
+  auto paused = capabilitiesOf(parsedMedia({{"controls", names({"play"})}}));
+  EXPECT_TRUE(paused.canPlay);
+  EXPECT_TRUE(paused.canPause);
+  auto none = capabilitiesOf(parsedMedia({{"controls", names({"skipNext"})}}));
+  EXPECT_FALSE(none.canPlay);
+  EXPECT_FALSE(none.canPause);
 }
 
 TEST(MprisPlaybackStatusOfEveryState) {

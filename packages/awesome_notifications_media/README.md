@@ -70,7 +70,7 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 | Feature | Android | iOS | macOS | Windows | Linux | Web |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| System media controls | ✅ media notification + Quick Settings | ✅ Now Playing | ✅ Now Playing | ✅ media overlay | 🧪 MPRIS | ✅ Media Session |
+| System media controls | ✅ media notification + Quick Settings | ✅ Now Playing | ✅ Now Playing | ✅ media overlay | ✅ MPRIS | ✅ Media Session |
 | Cover art | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (http/asset only) |
 | Progress bar / seek | ✅ (Android 10+) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Custom buttons (`actionButtons`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
