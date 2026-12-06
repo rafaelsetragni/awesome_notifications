@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The images of a push (large icon, big picture) are downloaded. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application>
         <!-- Receives the distributor's events (endpoints, messages,
              unregistrations), in every app state: the official connector binds

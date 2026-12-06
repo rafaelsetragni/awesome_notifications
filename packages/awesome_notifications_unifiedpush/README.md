@@ -227,11 +227,11 @@ other platforms; they don't interfere with each other.
 
 | Feature | Android | Linux |
 |---|:-:|:-:|
-| Distributors, registration and endpoint | 🧪 | ✅ |
-| Displayed push (awesome payload) | 🧪 | ✅ |
-| Data push, app running | 🧪 | ✅ |
-| Displayed push while the app is closed | 🧪 (no Flutter engine) | ✅ (no window) |
-| Data push while the app is closed | 🧪 (at the next `initialize`) | ✅ (at the next `initialize`) |
+| Distributors, registration and endpoint | ✅ | ✅ |
+| Displayed push (awesome payload) | ✅ | ✅ |
+| Data push, app running | ✅ | ✅ |
+| Displayed push while the app is closed | ✅ (no Flutter engine) | ✅ (no window) |
+| Data push while the app is closed | ✅ (at the next `initialize`) | ✅ (at the next `initialize`) |
 
 ✅ supported · 🧪 preview (implemented, still being validated) · ❌ not available on this platform
 
