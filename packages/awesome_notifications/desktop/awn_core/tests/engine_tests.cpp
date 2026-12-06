@@ -346,6 +346,10 @@ TEST(EventsMissedWhileClosedArriveTerminatedOnceListenersAreSet) {
   h.engine.onMissedEvents(missed, [&] { delivered = true; });
   EXPECT_TRUE(h.events.empty());  // Dart has no listeners yet
   EXPECT_FALSE(delivered);
+  // Dart initializes before it sets its listeners: the models stay.
+  h.engine.initialize({});
+  EXPECT_TRUE(h.store->get(10).has_value());
+  EXPECT_TRUE(h.store->get(11).has_value());
 
   AwesomeMethodRouter router(h.engine);
   router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
@@ -357,6 +361,8 @@ TEST(EventsMissedWhileClosedArriveTerminatedOnceListenersAreSet) {
   auto dismissed = h.last("notificationDismissed");
   EXPECT_TRUE(dismissed != nullptr);
   EXPECT_EQ(str(dismissed->content, "dismissedLifeCycle"), std::string("Terminated"));
+  EXPECT_FALSE(h.store->get(10).has_value());
+  EXPECT_FALSE(h.store->get(11).has_value());
 
   // Not the action that started the app.
   Value initial = ValueMap{};

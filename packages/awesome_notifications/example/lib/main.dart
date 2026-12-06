@@ -131,6 +131,12 @@ class NotificationController {
 
   @pragma('vm:entry-point')
   static Future<void> onActionReceivedMethod(ReceivedAction action) async {
+    debugPrint(
+      'onActionReceivedMethod -> id=${action.id} '
+      'buttonKeyPressed=${action.buttonKeyPressed} '
+      'actionType=${action.actionType?.name} '
+      'actionLifeCycle=${action.actionLifeCycle?.name}',
+    );
     _showEventSnackBar('Action #${action.id}', Colors.orange);
     // Open the details page when the user taps the notification.
     navigatorKey.currentState?.pushAndRemoveUntil(
@@ -143,6 +149,10 @@ class NotificationController {
   static Future<void> onDismissActionReceivedMethod(
     ReceivedAction action,
   ) async {
+    debugPrint(
+      'onDismissActionReceivedMethod -> id=${action.id} '
+      'dismissedLifeCycle=${action.dismissedLifeCycle?.name}',
+    );
     _showEventSnackBar('Dismissed #${action.id}', Colors.red);
   }
 
@@ -196,8 +206,8 @@ class NotificationController {
     );
 
     if (userAuthorized != true) return false;
-    final allowed =
-        await AwesomeNotifications().requestPermissionToSendNotifications();
+    final allowed = await AwesomeNotifications()
+        .requestPermissionToSendNotifications();
     if (!allowed) {
       _showEventSnackBar(
         'Notifications are blocked: allow them in the settings of the system '

@@ -119,10 +119,21 @@ void AwesomeNotifications::initialize(const ValueList& channels) {
   for (const auto& entry : channels) setChannel(entry.map());
 
   // Drop models of notifications the OS no longer has (cleared from the
-  // notification center while the app was closed).
+  // notification center while the app was closed), but those of the missed
+  // events, which their delivery needs.
   auto delivered = presenter_->deliveredIds();
   auto pending = presenter_->pendingIds();
-  store_->retainWhere([&](int64_t id) { return contains(delivered, id) || contains(pending, id); });
+  std::vector<int64_t> missed;
+  for (const auto& event : missedEvents_) {
+    if (!event.activation) {
+      missed.push_back(event.dismissedId);
+    } else if (auto args = LaunchArgs::decode(event.activation->arguments)) {
+      missed.push_back(args->id);
+    }
+  }
+  store_->retainWhere([&](int64_t id) {
+    return contains(delivered, id) || contains(pending, id) || contains(missed, id);
+  });
 }
 
 void AwesomeNotifications::setChannel(const ValueMap& channelModel) {
