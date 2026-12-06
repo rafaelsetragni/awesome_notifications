@@ -103,7 +103,8 @@ void AwesomeNotifications::configure(std::shared_ptr<NotificationPresenter> pres
   didFinishLaunch_ = false;
   initialAction_ = Value();
   unheardLaunchAction_.reset();
-  pendingInitialAction_ = nullptr;
+  pendingInitialActions_.clear();
+  launchActionRemoved_ = false;
   badge_ = 0;
   auto file = badgeFile(*presenter_);
   if (!file.empty()) {
@@ -202,31 +203,22 @@ std::string AwesomeNotifications::localTimeZone() { return presenter_->localTime
 void AwesomeNotifications::finishLaunching() {
   if (didFinishLaunch_) return;
   didFinishLaunch_ = true;
-  if (pendingInitialAction_) {
-    Value action = initialAction_;
-    if (removeInitialActionFromEvents_) {
-      initialAction_ = Value();
-      unheardLaunchAction_.reset();
-    }
-    auto done = std::move(pendingInitialAction_);
-    pendingInitialAction_ = nullptr;
-    done(action);
-  }
+  auto waiting = std::move(pendingInitialActions_);
+  pendingInitialActions_.clear();
+  for (auto& done : waiting) done(initialAction_);
 }
 
 void AwesomeNotifications::getInitialAction(bool removeFromEvents,
                                             std::function<void(const Value&)> done) {
+  if (removeFromEvents) {
+    launchActionRemoved_ = true;
+    unheardLaunchAction_.reset();
+  }
   if (didFinishLaunch_) {
-    Value action = initialAction_;
-    if (removeFromEvents) {
-      initialAction_ = Value();
-      unheardLaunchAction_.reset();
-    }
-    done(action);
+    done(initialAction_);
     return;
   }
-  removeInitialActionFromEvents_ = removeFromEvents;
-  pendingInitialAction_ = std::move(done);
+  pendingInitialActions_.push_back(std::move(done));
 }
 
 // MARK: - Create
@@ -422,10 +414,10 @@ void AwesomeNotifications::dispatchAction(const ValueMap& model, const std::stri
 }
 
 void AwesomeNotifications::emitAction(const ValueMap& actionMap, bool launchAction) {
-  if (launchAction && !listenersSet_)
-    unheardLaunchAction_ = actionMap;
-  else
+  if (!launchAction || listenersSet_)
     emit(defs::EVENT_DEFAULT_ACTION, actionMap);
+  else if (!launchActionRemoved_)
+    unheardLaunchAction_ = actionMap;
 }
 
 void AwesomeNotifications::onDismissed(int64_t id) { dismissed(id, currentLifeCycle()); }

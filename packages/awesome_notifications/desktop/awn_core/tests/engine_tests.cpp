@@ -248,34 +248,6 @@ TEST(LaunchActivationBecomesTheInitialAction) {
   EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
 }
 
-TEST(LaunchActionReachesTheListenersOnceTheyAreSet) {
-  Harness h(/*launchedByNotification=*/true);
-  h.store->put(8, model(8));
-  h.engine.onActivated({LaunchArgs::encode(8), {}});
-  EXPECT_TRUE(h.last("defaultAction") == nullptr);  // no listener yet
-
-  Value initial;
-  h.engine.getInitialAction(false, [&](const Value& v) { initial = v; });
-  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
-  AwesomeMethodRouter router(h.engine);
-  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
-  auto action = h.last("defaultAction");
-  EXPECT_TRUE(action != nullptr);
-  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Terminated"));
-}
-
-TEST(LaunchActionRemovedFromTheEventsIsNotDelivered) {
-  Harness h(/*launchedByNotification=*/true);
-  h.store->put(8, model(8));
-  h.engine.onActivated({LaunchArgs::encode(8), {}});
-  Value initial;
-  h.engine.getInitialAction(true, [&](const Value& v) { initial = v; });
-  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
-  AwesomeMethodRouter router(h.engine);
-  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
-  EXPECT_TRUE(h.last("defaultAction") == nullptr);
-}
-
 TEST(NormalLaunchHasNoInitialAction) {
   Harness h;
   bool answered = false;
@@ -295,6 +267,212 @@ TEST(LaunchTimeoutSettlesWithNull) {
   });
   h.engine.finishLaunching();  // the bridge's timeout
   EXPECT_TRUE(answered);
+}
+
+// MARK: - getInitialNotificationAction (0.12.1)
+//
+// The action that started the app (a tap or a button, with the app closed) is
+// the initial action, with the terminated lifecycle. Dart's action listener
+// also receives it once, when the listeners are set, unless
+// getInitialNotificationAction(removeFromActionEvents: true) came first; it
+// stays the initial action either way.
+
+namespace {
+
+/// What Dart's setListeners sends.
+void setListeners(AwesomeNotifications& engine) {
+  AwesomeMethodRouter router(engine);
+  router.handle("setEventHandles", Value(ValueMap{}), [](const Value&) {});
+}
+
+/// getInitialNotificationAction through the method channel; "unanswered"
+/// until the engine answers.
+Value initialAction(AwesomeNotifications& engine, bool removeFromActionEvents, Value* into) {
+  *into = Value("unanswered");
+  AwesomeMethodRouter router(engine);
+  router.handle("getInitialAction", Value(removeFromActionEvents),
+                [into](const Value& action) { *into = action; });
+  return *into;
+}
+
+/// A harness for an app started by notification 8 (stored by the process
+/// that showed it), with a button "ACCEPT" and a reply "REPLY".
+struct LaunchHarness : Harness {
+  LaunchHarness() : Harness(/*launchedByNotification=*/true) {
+    store->put(8, model(8, {{"payload", ValueMap{{"k", "v"}}}},
+                        ValueList{ValueMap{{"key", "ACCEPT"}, {"label", "Accept"}},
+                                  ValueMap{{"key", "REPLY"},
+                                           {"label", "Reply"},
+                                           {"requireInputText", true}}}));
+  }
+  size_t actionsHeard() const {
+    return static_cast<size_t>(std::count_if(events.begin(), events.end(), [](const Event& e) {
+      return e.name == "defaultAction";
+    }));
+  }
+};
+
+}  // namespace
+
+TEST(InitialActionIsNullWhenTheAppWasNotStartedByANotification) {
+  Harness h;
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_TRUE(initial.isNull());
+  initialAction(h.engine, true, &initial);
+  EXPECT_TRUE(initial.isNull());
+}
+
+TEST(InitialActionIsTheTapThatStartedTheApp) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  EXPECT_EQ(initial["actionLifeCycle"].asString().value_or(""), std::string("Terminated"));
+  EXPECT_EQ(initial["actionType"].asString().value_or(""), std::string("Default"));
+  EXPECT_EQ(initial["buttonKeyPressed"].asString().value_or(""), std::string(""));
+  EXPECT_EQ(getString(initial["payload"].map(), "k").value_or(""), std::string("v"));
+}
+
+TEST(InitialActionCarriesTheButtonAndTheTypedText) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8, "REPLY"), {{"REPLY", "hello"}}});
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_EQ(initial["buttonKeyPressed"].asString().value_or(""), std::string("REPLY"));
+  EXPECT_EQ(initial["buttonKeyInput"].asString().value_or(""), std::string("hello"));
+  EXPECT_EQ(initial["actionLifeCycle"].asString().value_or(""), std::string("Terminated"));
+}
+
+TEST(InitialActionAskedBeforeTheActivationWaitsForIt) {
+  LaunchHarness h;
+  Value first, second;
+  initialAction(h.engine, false, &first);
+  initialAction(h.engine, false, &second);
+  EXPECT_TRUE(first == Value("unanswered"));
+  EXPECT_TRUE(second == Value("unanswered"));
+  h.engine.onActivated({LaunchArgs::encode(8, "ACCEPT"), {}});
+  // Every call waiting is answered.
+  EXPECT_EQ(first["buttonKeyPressed"].asString().value_or(""), std::string("ACCEPT"));
+  EXPECT_EQ(second["buttonKeyPressed"].asString().value_or(""), std::string("ACCEPT"));
+}
+
+TEST(InitialActionIsNullWhenTheActivationNeverComes) {
+  LaunchHarness h;
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  h.engine.finishLaunching();  // the bridge's timeout
+  EXPECT_TRUE(initial.isNull());
+}
+
+TEST(InitialActionIsNullForANotificationNoLongerKnown) {
+  Harness h(/*launchedByNotification=*/true);
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  h.engine.onActivated({LaunchArgs::encode(77), {}});
+  EXPECT_TRUE(initial.isNull());
+  setListeners(h.engine);
+  EXPECT_TRUE(h.events.empty());
+}
+
+TEST(InitialActionStaysTheSameOnEveryCall) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  Value initial;
+  for (bool remove : {false, true, false}) {
+    initialAction(h.engine, remove, &initial);
+    EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  }
+}
+
+TEST(LaunchActionReachesTheListenerOnceTheListenersAreSet) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8, "ACCEPT"), {}});
+  EXPECT_EQ(h.actionsHeard(), size_t(0));  // no listener yet
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_EQ(h.actionsHeard(), size_t(0));
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+  auto action = h.last("defaultAction");
+  EXPECT_EQ(str(action->content, "buttonKeyPressed"), std::string("ACCEPT"));
+  EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Terminated"));
+  setListeners(h.engine);  // set again (e.g. another screen)
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+}
+
+TEST(LaunchActionReachesTheListenerWhenItIsNeverAskedFor) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+}
+
+TEST(LaunchActionRemovedBeforeTheListenersDoesNotReachThem) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  Value initial;
+  initialAction(h.engine, true, &initial);
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(0));
+}
+
+TEST(LaunchActionRemovedBeforeItArrivesDoesNotReachTheListeners) {
+  LaunchHarness h;
+  Value initial;
+  initialAction(h.engine, true, &initial);  // waiting for the activation
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(0));
+}
+
+TEST(LaunchActionRemovedAfterTheListenersWasAlreadyHeard) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  setListeners(h.engine);
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+  Value initial;
+  initialAction(h.engine, true, &initial);  // too late: already delivered
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  EXPECT_EQ(h.actionsHeard(), size_t(1));
+}
+
+TEST(ActionsAfterTheLaunchAreNotTheInitialAction) {
+  LaunchHarness h;
+  h.engine.onActivated({LaunchArgs::encode(8), {}});
+  setListeners(h.engine);
+  h.store->put(9, model(9));
+  h.engine.onActivated({LaunchArgs::encode(9), {}});  // app running
+  EXPECT_EQ(h.actionsHeard(), size_t(2));
+  EXPECT_EQ(str(h.last("defaultAction")->content, "actionLifeCycle"), std::string("Foreground"));
+  Value initial;
+  initialAction(h.engine, true, &initial);
+  EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+}
+
+TEST(ActionsOfAnAppNotStartedByANotificationAreNotTheInitialAction) {
+  Harness h;
+  setListeners(h.engine);
+  h.create(model(3));
+  h.engine.onActivated({LaunchArgs::encode(3), {}});
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  EXPECT_TRUE(initial.isNull());
+  EXPECT_EQ(str(h.last("defaultAction")->content, "actionLifeCycle"), std::string("Foreground"));
+}
+
+TEST(DismissActionThatStartedTheAppIsNoInitialAction) {
+  Harness h(/*launchedByNotification=*/true);
+  h.store->put(5, model(5, {}, ValueList{ValueMap{{"key", "X"}, {"label", "X"},
+                                                   {"actionType", "DismissAction"}}}));
+  Value initial;
+  initialAction(h.engine, false, &initial);
+  h.engine.onActivated({LaunchArgs::encode(5, "X"), {}});
+  EXPECT_TRUE(initial.isNull());
+  EXPECT_TRUE(h.last("notificationDismissed") != nullptr);
 }
 
 TEST(ScheduledNotificationIsPendingAndPredictedTerminated) {

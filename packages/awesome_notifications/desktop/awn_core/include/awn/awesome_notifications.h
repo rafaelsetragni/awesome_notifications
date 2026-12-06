@@ -66,6 +66,9 @@ class AWN_API AwesomeNotifications {
 
   // Launch / initial action
   void finishLaunching();
+  /// The action that started the app, or null; answered once the launch is
+  /// settled. As 0.12.1, `removeFromEvents` keeps it from Dart's action
+  /// listener if it hasn't reached it yet; it stays the initial action.
   void getInitialAction(bool removeFromEvents, std::function<void(const Value&)> done);
 
   // Create
@@ -201,8 +204,8 @@ class AWN_API AwesomeNotifications {
   bool launchedByNotification_ = false;
   bool didFinishLaunch_ = false;
   Value initialAction_;
-  bool removeInitialActionFromEvents_ = false;
-  std::function<void(const Value&)> pendingInitialAction_;
+  bool launchActionRemoved_ = false;
+  std::vector<std::function<void(const Value&)>> pendingInitialActions_;
   std::vector<std::pair<int, RemovalObserver>> removalObservers_;
   int nextRemovalToken_ = 1;
   std::vector<std::pair<int, ActivationInterceptor>> activationInterceptors_;
