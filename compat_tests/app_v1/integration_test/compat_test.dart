@@ -1,9 +1,14 @@
 // Adapter: the compat suite over the 1.0 monorepo packages.
+import 'dart:async';
+
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications_foreground_service/awesome_notifications_foreground_service.dart';
 import 'package:awesome_notifications_localizations/awesome_notifications_localizations.dart';
 import 'package:awesome_notifications_schedules/awesome_notifications_schedules.dart';
 import 'package:awn_compat_suite/awn_compat_suite.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 @pragma('vm:entry-point')
@@ -246,6 +251,22 @@ class V1Api implements CompatApi {
 }
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // The Linux runner shows its window only once Flutter draws a frame (the
+  // Windows runner forces one): the suite pumps no widget, so the window would
+  // never appear and the app would never be in the foreground. Draws one and
+  // waits for the window to take the focus (resumed), as the lifecycle test
+  // expects; past the timeout the suite goes on and that test tells.
+  setUpAll(() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.linux) return;
+    binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+    runApp(const SizedBox.shrink());
+    await binding.waitUntilFirstFrameRasterized;
+    if (binding.lifecycleState == AppLifecycleState.resumed) return;
+    final focused = Completer<void>();
+    final listener = AppLifecycleListener(onResume: focused.complete);
+    await focused.future.timeout(const Duration(seconds: 10), onTimeout: () {});
+    listener.dispose();
+  });
   defineCompatTests(V1Api());
 }

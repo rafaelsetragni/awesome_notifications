@@ -44,9 +44,10 @@ comparable across machines, and grants the notification permission:
   (any desktop has one; headless, e.g. in CI: `Xvfb`, `dbus-launch` and
   `dunst`). Linux has no notification permission to grant. Run with
   `TZ=America/Sao_Paulo` and `linux` as the device. The app is in the
-  foreground only while its window is the active one: on a desktop, click the
-  test app's window when it opens and leave it focused (GNOME doesn't give it
-  the focus by itself); headless, run a window manager (e.g. `openbox`).
+  foreground only while its window is the active one: the adapter draws a
+  frame so the window appears, and waits for it to take the focus. Leave it
+  focused during the run; headless, run a window manager (e.g. `openbox`), as a
+  bare X server never focuses a window.
 
 Both host apps bundle the same translation strings, used by the
 `titleLocKey` / `bodyLocKey` tests:
