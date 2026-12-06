@@ -127,10 +127,10 @@ void AwesomeNotifications::initialize(const ValueList& channels) {
   auto pending = presenter_->pendingIds();
   std::vector<int64_t> missed;
   for (const auto& event : missedEvents_) {
-    if (!event.activation) {
-      missed.push_back(event.dismissedId);
-    } else if (auto args = LaunchArgs::decode(event.activation->arguments)) {
-      missed.push_back(args->id);
+    if (event.activation) {
+      if (auto args = LaunchArgs::decode(event.activation->arguments)) missed.push_back(args->id);
+    } else {
+      missed.push_back(event.displayedId != 0 ? event.displayedId : event.dismissedId);
     }
   }
   store_->retainWhere([&](int64_t id) {
@@ -441,6 +441,22 @@ void AwesomeNotifications::dismissed(int64_t id, LifeCycle lifeCycle) {
 
 void AwesomeNotifications::onMissedEvents(std::vector<MissedEvent> events,
                                           std::function<void()> delivered) {
+  for (const auto& event : events) {
+    if (event.displayedId == 0) continue;
+    // Built now: the tap that started the app (activated after this) may
+    // forget the model before Dart sets its listeners.
+    if (auto model = store_->get(event.displayedId)) {
+      ValueMap displayed = NotificationBuilder::registerDisplayedEvent(
+          NotificationBuilder::content(*model), LifeCycle::Terminated);
+      if (!event.displayedDate.empty())
+        displayed[defs::NOTIFICATION_DISPLAYED_DATE] = event.displayedDate;
+      missedDisplays_[event.displayedId] = displayed;
+      // That tap reports this display.
+      tracker_.recordDisplay(event.displayedId,
+                             getString(displayed, defs::NOTIFICATION_DISPLAYED_DATE).value_or(""),
+                             LifeCycle::Terminated);
+    }
+  }
   missedEvents_.insert(missedEvents_.end(), events.begin(), events.end());
   missedDelivered_ = std::move(delivered);
   if (listenersSet_) onListenersSet();
@@ -448,12 +464,13 @@ void AwesomeNotifications::onMissedEvents(std::vector<MissedEvent> events,
 
 void AwesomeNotifications::onListenersSet() {
   listenersSet_ = true;
-  emitLaunchAction();
   auto events = std::move(missedEvents_);
   missedEvents_.clear();
   for (const auto& event : events) {
     if (event.activation)
       activate(*event.activation, true);
+    else if (event.displayedId != 0)
+      displayedWhileClosed(event.displayedId);
     else
       dismissed(event.dismissedId, LifeCycle::Terminated);
   }
@@ -461,6 +478,16 @@ void AwesomeNotifications::onListenersSet() {
     missedDelivered_ = nullptr;
     delivered();
   }
+  // It came after them: it started the app.
+  emitLaunchAction();
+}
+
+void AwesomeNotifications::displayedWhileClosed(int64_t id) {
+  auto it = missedDisplays_.find(id);
+  if (it == missedDisplays_.end()) return;
+  ValueMap displayed = std::move(it->second);
+  missedDisplays_.erase(it);
+  emit(defs::EVENT_NOTIFICATION_DISPLAYED, displayed);
 }
 
 // MARK: - Dismiss / cancel

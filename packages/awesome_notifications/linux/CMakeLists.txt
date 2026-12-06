@@ -18,12 +18,15 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../desktop/awn_core/awn_core.cmake")
 list(APPEND PLUGIN_SOURCES
   "awesome_notifications_plugin.cc"
   "src/freedesktop_presenter.cc"
+  "src/freedesktop_server.cc"
   "src/glib_dispatcher.cc"
   "src/image_resolver.cc"
   "src/keeper_process.cc"
   "src/linux_platform.cc"
   "src/missed_events.cc"
   "src/notification_keeper.cc"
+  "src/schedule_file.cc"
+  "src/schedule_rules.cc"
   ${AWN_CORE_SOURCES}
 )
 

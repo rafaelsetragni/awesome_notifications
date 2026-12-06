@@ -11,9 +11,9 @@
 namespace awn_schedules {
 
 /// How many occurrences of a repeating schedule are pre-armed at once, and how
-/// far ahead. Desktop systems can't run plugin code while the app is closed, so
-/// a repeating schedule keeps firing until these run out; they are topped up
-/// whenever the app runs.
+/// far ahead, for a presenter that only schedules one-shot notifications; they
+/// are topped up whenever the app runs. A presenter that repeats schedules
+/// itself (NotificationPresenter::repeatsSchedules) gets the first one alone.
 inline constexpr size_t kMaxArmedOccurrences = 64;
 inline constexpr int kArmHorizonDays = 366;
 

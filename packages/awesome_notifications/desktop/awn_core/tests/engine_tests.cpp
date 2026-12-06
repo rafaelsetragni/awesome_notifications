@@ -602,6 +602,28 @@ TEST(EventsMissedWhileClosedArriveTerminatedOnceListenersAreSet) {
   EXPECT_TRUE(initial.isNull());
 }
 
+TEST(ScheduleShownWhileClosedArrivesBeforeTheTapThatStartedTheApp) {
+  LaunchHarness h;  // notification 8, scheduled, shown by the keeper while closed
+  std::vector<AwesomeNotifications::MissedEvent> missed(1);
+  missed[0].displayedId = 8;
+  missed[0].displayedDate = "2026-12-06 19:00:00";
+  h.engine.onMissedEvents(missed, [] {});
+  h.engine.initialize({});
+  EXPECT_TRUE(h.store->get(8).has_value());
+  h.engine.onActivated({LaunchArgs::encode(8), {}});  // the tap that started it
+  setListeners(h.engine);
+
+  EXPECT_EQ(h.events.size(), size_t(2));
+  if (h.events.size() != 2) return;
+  EXPECT_EQ(h.events[0].name, std::string("notificationDisplayed"));
+  EXPECT_EQ(str(h.events[0].content, "displayedLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(str(h.events[0].content, "displayedDate"), std::string("2026-12-06 19:00:00"));
+  EXPECT_EQ(h.events[1].name, std::string("defaultAction"));
+  EXPECT_EQ(str(h.events[1].content, "displayedLifeCycle"), std::string("Terminated"));
+  EXPECT_EQ(str(h.events[1].content, "displayedDate"), std::string("2026-12-06 19:00:00"));
+  EXPECT_EQ(str(h.events[1].content, "actionLifeCycle"), std::string("Terminated"));
+}
+
 // MARK: - Router
 
 namespace {

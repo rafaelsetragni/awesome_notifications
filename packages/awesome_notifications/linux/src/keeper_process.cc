@@ -3,14 +3,21 @@
 #include <gio/gio.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstring>
 #include <map>
 #include <memory>
+#include <thread>
 #include <vector>
 
+#include "awn/definitions.h"
+#include "awn/notification_builder.h"
+#include "freedesktop_server.h"
+#include "image_resolver.h"
 #include "linux_platform.h"
 #include "missed_events.h"
 #include "notification_keeper.h"
+#include "schedule_file.h"
 
 namespace awesome_notifications {
 namespace keeper {
@@ -23,6 +30,10 @@ constexpr const char* kLaunchInputFlag = "--awn-launch-input=";
 
 /// How long the keeper waits, with nothing to keep, for an instance to call.
 constexpr guint kIdleSeconds = 10;
+
+/// The schedule timer never sleeps longer than this, so a suspend or a clock
+/// change can't delay a schedule by more than it.
+constexpr auto kMaxTimerSleep = std::chrono::seconds(30);
 
 constexpr const char* kIntrospection =
     "<node>"
@@ -68,8 +79,12 @@ void DetachChild(gpointer) { setsid(); }
 /// The keeper process's D-Bus service.
 class Service {
  public:
-  Service(GDBusConnection* bus, GMainLoop* loop, std::filesystem::path dataDirectory)
-      : bus_(bus), loop_(loop), dataDirectory_(std::move(dataDirectory)) {
+  Service(GDBusConnection* bus, GMainLoop* loop, std::string appId)
+      : bus_(bus),
+        loop_(loop),
+        appId_(std::move(appId)),
+        dataDirectory_(linux_platform::DataDirectory(appId_)),
+        images_(dataDirectory_ / "images") {
     NotificationKeeper::Listener listener;
     listener.onActivated = [this](int64_t id, const awn::Activation& activation, bool silent,
                                   const std::string& token) {
@@ -86,6 +101,16 @@ class Service {
                                       nullptr, nullptr);
     g_dbus_node_info_unref(node);
     ArmIdleCheck();
+  }
+
+  ~Service() {
+    if (scheduleTimer_ != 0) g_source_remove(scheduleTimer_);
+  }
+
+  /// This process is the app's keeper: with no instance running, it shows the
+  /// schedules.
+  void OnNameAcquired() {
+    if (clients_.empty()) ResumeSchedules();
   }
 
  private:
@@ -136,6 +161,8 @@ class Service {
 
   void AddClient(const gchar* sender) {
     if (sender == nullptr || clients_.count(sender)) return;
+    // A running instance shows the schedules itself.
+    if (clients_.empty()) PauseSchedules();
     struct Watch {
       Service* service;
       std::string name;
@@ -156,6 +183,7 @@ class Service {
     guint watch = it->second;
     clients_.erase(it);
     g_bus_unwatch_name(watch);
+    if (clients_.empty()) ResumeSchedules();
     CheckExit();
   }
 
@@ -222,9 +250,104 @@ class Service {
     g_strfreev(envp);
   }
 
-  /// Quits once nothing is left to keep and no instance runs.
+  /// Quits once nothing is left to keep or to schedule and no instance runs.
   void CheckExit() {
-    if (clients_.empty() && keeper_->Empty() && notifying_ == 0) g_main_loop_quit(loop_);
+    if (clients_.empty() && keeper_->Empty() && notifying_ == 0 && schedules_.empty())
+      g_main_loop_quit(loop_);
+  }
+
+  // MARK: - Schedules (while no instance runs)
+
+  /// Takes the schedules as the last instance left them.
+  void ResumeSchedules() {
+    schedules_ = schedule_file::Load(dataDirectory_);
+    OnScheduleTimer();
+  }
+
+  void PauseSchedules() {
+    if (scheduleTimer_ != 0) g_source_remove(scheduleTimer_);
+    scheduleTimer_ = 0;
+  }
+
+  void ArmScheduleTimer() {
+    PauseSchedules();
+    std::optional<awn::TimePoint> earliest;
+    for (const auto& [id, entry] : schedules_)
+      if (!entry.dates.empty() && (!earliest || entry.dates.front() < *earliest))
+        earliest = entry.dates.front();
+    if (!earliest) return;
+    auto wait = std::chrono::duration_cast<std::chrono::milliseconds>(*earliest -
+                                                                      awn::DateUtils::now());
+    wait = std::clamp(wait, std::chrono::milliseconds(0),
+                      std::chrono::duration_cast<std::chrono::milliseconds>(kMaxTimerSleep));
+    scheduleTimer_ = g_timeout_add(
+        static_cast<guint>(wait.count()),
+        [](gpointer data) {
+          auto* self = static_cast<Service*>(data);
+          self->scheduleTimer_ = 0;
+          self->OnScheduleTimer();
+          return G_SOURCE_REMOVE;
+        },
+        this);
+  }
+
+  void OnScheduleTimer() {
+    auto due = schedule_file::TakeDue(schedules_, awn::DateUtils::now());
+    if (!due.empty()) schedule_file::Save(dataDirectory_, schedules_, appId_);
+    ArmScheduleTimer();
+    // Shown with the app closed (terminated): always, as 0.12.1.
+    for (const auto& [id, entry] : due) ShowScheduled(id, entry);
+    // The last one taken: nothing more to wait for (once it is shown).
+    if (!due.empty()) CheckExit();
+  }
+
+  /// Shows a schedule's occurrence; the app hears of it when it starts again.
+  void ShowScheduled(int64_t id, const schedule_file::Entry& entry) {
+    if (!capabilities_) capabilities_ = freedesktop_server::Capabilities(bus_);
+    if (!capabilities_) return;
+    awn::ValueMap content = awn::NotificationBuilder::content(entry.model);
+    std::string largeIcon =
+        awn::getString(content, awn::defs::NOTIFICATION_LARGE_ICON).value_or("");
+    std::string bigPicture =
+        awn::getString(content, awn::defs::NOTIFICATION_BIG_PICTURE).value_or("");
+    struct Show {
+      Service* service;
+      int64_t id;
+      schedule_file::Entry entry;
+      awn::FreedesktopImages images;
+    };
+    auto* show = new Show{this, id, entry, {}};
+    // Downloads the images off the main loop; the keeper waits for it.
+    ++notifying_;
+    std::thread([show, largeIcon, bigPicture]() {
+      show->images.largeIcon = show->service->images_.Resolve(largeIcon);
+      show->images.bigPicture = show->service->images_.Resolve(bigPicture);
+      g_main_context_invoke(
+          nullptr,
+          [](gpointer data) {
+            std::unique_ptr<Show> show(static_cast<Show*>(data));
+            show->service->NotifyScheduled(show->id, show->entry, show->images);
+            return G_SOURCE_REMOVE;
+          },
+          show);
+    }).detach();
+  }
+
+  void NotifyScheduled(int64_t id, const schedule_file::Entry& entry,
+                       const awn::FreedesktopImages& images) {
+    NotificationKeeper::Extras extras;
+    GVariant* notify = freedesktop_server::NotifyParameters(
+        appId_,
+        awn::Freedesktop::render(entry.model, images, entry.silent, entry.importance,
+                                 *capabilities_),
+        &extras);
+    owners_.erase(id);
+    keeper_->Notify(id, notify, std::move(extras), [this, id](bool shown) {
+      --notifying_;
+      if (shown)
+        missed_events::Keep(dataDirectory_, {std::nullopt, 0, id, awn::DateUtils::nowUtc()});
+      CheckExit();
+    });
   }
 
   void ArmIdleCheck() {
@@ -239,13 +362,19 @@ class Service {
 
   GDBusConnection* bus_;
   GMainLoop* loop_;
+  std::string appId_;
   std::filesystem::path dataDirectory_;
+  ImageResolver images_;
   std::unique_ptr<NotificationKeeper> keeper_;
+  std::optional<std::set<std::string>> capabilities_;
+  /// The schedules the keeper shows while no instance runs.
+  std::map<int64_t, schedule_file::Entry> schedules_;
+  guint scheduleTimer_ = 0;
   /// The running instances (unique bus names) and their name watches.
   std::map<std::string, guint> clients_;
   /// The instance that showed each notification.
   std::map<int64_t, std::string> owners_;
-  /// Notify calls waiting for the server.
+  /// Notify calls (and their image downloads) waiting for the server.
   int notifying_ = 0;
 };
 
@@ -256,17 +385,24 @@ int Run(const std::string& appId) {
   if (bus == nullptr) return 1;
   GMainLoop* loop = g_main_loop_new(nullptr, FALSE);
   {
-    Service service(bus, loop, linux_platform::DataDirectory(appId));
+    Service service(bus, loop, appId);
     service.Register();
+    struct Owner {
+      Service* service;
+      GMainLoop* loop;
+    } owner{&service, loop};
     // Another keeper already runs for this app: leave it the work.
-    guint owner = g_bus_own_name_on_connection(
-        bus, name.c_str(), G_BUS_NAME_OWNER_FLAGS_DO_NOT_QUEUE, nullptr,
-        [](GDBusConnection*, const gchar*, gpointer loop) {
-          g_main_loop_quit(static_cast<GMainLoop*>(loop));
+    guint ownerId = g_bus_own_name_on_connection(
+        bus, name.c_str(), G_BUS_NAME_OWNER_FLAGS_DO_NOT_QUEUE,
+        [](GDBusConnection*, const gchar*, gpointer data) {
+          static_cast<Owner*>(data)->service->OnNameAcquired();
         },
-        loop, nullptr);
+        [](GDBusConnection*, const gchar*, gpointer data) {
+          g_main_loop_quit(static_cast<Owner*>(data)->loop);
+        },
+        &owner, nullptr);
     g_main_loop_run(loop);
-    g_bus_unown_name(owner);
+    g_bus_unown_name(ownerId);
   }
   g_dbus_connection_flush_sync(bus, nullptr, nullptr);
   g_main_loop_unref(loop);

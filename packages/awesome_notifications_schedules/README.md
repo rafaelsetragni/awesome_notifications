@@ -25,9 +25,9 @@ on the iOS lock screen (left) and in the Android notification shade (right).*
 
 ### **Key Features:**
 
-* **Later, once or repeating:** by a time interval or a calendar date.
+* **Later, once or repeating:** by a time interval, a calendar date or a crontab expression.
 * **One call:** the schedule goes in `extensions:` of `createNotification`.
-* **Delivered with the app closed** on Android, iOS and macOS.
+* **Delivered with the app closed** on Android, iOS, macOS and Linux.
 * **Pending schedules under control:** list, cancel and preview the next date.
 * **Time zones** and daylight saving handled for you.
 
@@ -187,7 +187,32 @@ At least one date component is required. A component left `null` matches any val
 | preciseAlarm   | NO       | Displays the notification at the exact time                       | bool   | true or false                              | true (`fromDate`: false) |
 | timeZone       | NO       | The time zone identifier of the schedule                          | String | "America/Sao_Paulo", "GMT-08:00" or "UTC"  | the device's time zone |
 
-`weekOfMonth` is not available yet (it throws), nor is `NotificationAndroidCrontab`.
+`weekOfMonth` is not available yet (it throws).
+
+### NotificationAndroidCrontab ("schedule" in Push data)
+
+A [Quartz cron expression](https://www.baeldung.com/cron-expressions)
+(`<second> <minute> <hour> <day-of-month> <month> <day-of-week> <year>`), a list of precise
+dates, or both: the earliest next date wins. `CronHelper` builds the common expressions.
+Not available on iOS and macOS (it throws).
+
+```dart
+NotificationAndroidCrontab(
+  crontabExpression: CronHelper().daily(referenceDateTime: DateTime(2026, 1, 1, 9)),
+  repeats: true,
+)
+```
+
+| Attribute          | Required | Description                                          | Type           | Default value          |
+|--------------------|----------|------------------------------------------------------|----------------|------------------------|
+| crontabExpression  | *YES     | The repetition rule, with seconds precision          | String         | -                      |
+| preciseSchedules   | *YES     | Exact dates to deliver at (UTC)                      | List<DateTime> | -                      |
+| initialDateTime    | NO       | No date before this one (UTC)                        | DateTime       | -                      |
+| expirationDateTime | NO       | No date after this one (UTC)                         | DateTime       | -                      |
+| repeats            | NO       | Whether the notification repeats                     | bool           | false                  |
+| timeZone           | NO       | The time zone of the expression                      | String         | the device's time zone |
+
+\* At least one of `crontabExpression` and `preciseSchedules`.
 
 ## Platform support
 
@@ -195,9 +220,10 @@ At least one date component is required. A component left `null` matches any val
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | Interval and calendar schedules | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
 | List / cancel / `getNextDate` | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
-| Delivered while the app is closed | ✅ | ✅ | ✅ | ✅ | ⏳ | ❌ |
+| Crontab schedules | ✅ | ❌ | ❌ | 🧪 | 🧪 | ❌ |
+| Delivered while the app is closed | ✅ | ✅ | ✅ | ✅ | 🧪 | ❌ |
 
-✅ supported · 🧪 preview (implemented, still being validated) · ⏳ planned · ❌ not available on this platform
+✅ supported · 🧪 preview (implemented, still being validated) · ❌ not available on this platform
 
 - **Web:** browsers have no API to schedule a local notification, and a page's timers stop
   when the tab closes; send a push from your server at the right time instead. There,
@@ -205,8 +231,8 @@ At least one date component is required. A component left `null` matches any val
   answer "nothing scheduled" (no-op, an empty list, `null`) instead of throwing, and a
   `createNotification` carrying a schedule answers `false`, so the notification is never
   shown immediately by mistake.
-- **Linux** has no system scheduler for notifications: the app keeps its schedules (saved to
-  disk) and shows them while it runs. Occurrences that came due while the app was closed are
-  shown as soon as it starts again (the latest one per notification). Delivery with the app
-  closed is planned.
+- **Linux** has no system scheduler for notifications: the app shows its schedules while it
+  runs, and a small background process (the app's own executable) while it is closed. That
+  process starts again at login while there are schedules. A repeating schedule repeats for
+  as long as it exists.
 - Where Android and iOS behave differently, macOS follows iOS and Windows follows Android.

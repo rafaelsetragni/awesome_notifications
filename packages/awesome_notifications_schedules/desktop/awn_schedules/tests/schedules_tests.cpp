@@ -16,9 +16,12 @@ class FakePresenter : public NotificationPresenter {
  public:
   std::vector<int64_t> delivered, pending;
   bool allowed = true;
+  bool repeats = false;  // finds each next occurrence itself (Linux)
+  Value lastTrigger;
 
   void present(const BuiltNotification& built, std::function<void(bool)> done) override {
     removePending({built.id});
+    lastTrigger = built.trigger;
     if (built.fireDate) {
       pending.push_back(built.id);
       for (size_t i = 0; i < built.repeatDates.size(); ++i) pending.push_back(built.id);
@@ -33,6 +36,7 @@ class FakePresenter : public NotificationPresenter {
   void removeAllPending() override { pending.clear(); }
   std::vector<int64_t> deliveredIds() override { return delivered; }
   std::vector<int64_t> pendingIds() override { return pending; }
+  bool repeatsSchedules() const override { return repeats; }
   bool isAllowed() override { return allowed; }
   void requestPermission(std::function<void(bool)> done) override { done(true); }
   std::string localTimeZone() override { return "UTC"; }
@@ -245,6 +249,20 @@ TEST(TopUpRearmsRepeatingSchedulesRunningLow) {
   EXPECT_EQ(h.presenter->armed(1), kMaxArmedOccurrences);
   EXPECT_EQ(h.presenter->armed(2), size_t(1));
   EXPECT_EQ(TopUpRepeatingSchedules(h.engine), size_t(0));  // full again
+}
+
+TEST(PresenterThatRepeatsSchedulesGetsTheRuleAndNoPreArmedDates) {
+  Harness h;
+  h.presenter->repeats = true;
+  EXPECT_EQ(h.create(3, {{"interval", 60}, {"repeats", true}}), std::string("false"));
+  EXPECT_EQ(h.presenter->armed(3), size_t(1));
+  EXPECT_TRUE(ScheduleMath::repeats(h.presenter->lastTrigger.map()));
+  EXPECT_EQ(h.create(4, {{"crontabExpression", "0 0 9 * * ? *"}, {"repeats", true},
+                         {"timeZone", "UTC"}}),
+            std::string("false"));
+  EXPECT_EQ(h.presenter->armed(4), size_t(1));
+  EXPECT_EQ(TopUpRepeatingSchedules(h.engine), size_t(0));  // nothing to top up
+  EXPECT_EQ(h.presenter->armed(3), size_t(1));
 }
 
 TEST(UnknownMethodFallsThrough) {

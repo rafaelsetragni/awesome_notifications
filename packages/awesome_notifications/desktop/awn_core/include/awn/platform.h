@@ -38,6 +38,10 @@ class AWN_API NotificationPresenter {
   virtual std::vector<int64_t> deliveredIds() = 0;
   /// Ids scheduled for a future delivery.
   virtual std::vector<int64_t> pendingIds() = 0;
+  /// Whether the presenter finds each next occurrence of a repeating schedule
+  /// itself, from `BuiltNotification::trigger`, for as long as the schedule
+  /// exists: it needs no pre-armed occurrences.
+  virtual bool repeatsSchedules() const { return false; }
 
   virtual bool isAllowed() = 0;
   /// Desktop systems don't prompt: an implementation may open the OS settings

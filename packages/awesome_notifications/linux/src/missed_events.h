@@ -8,8 +8,9 @@
 namespace awesome_notifications {
 
 /// The events of the app's notifications that happened while the app was
-/// closed (silent and dismiss actions, dismissals): the keeper keeps them in
-/// the app's data folder, and the app takes them when it starts again.
+/// closed (silent and dismiss actions, scheduled notifications shown,
+/// dismissals): the keeper keeps them in the app's data folder, and the app
+/// takes them when it starts again.
 namespace missed_events {
 
 /// Adds `event` (the keeper, with no instance of the app running).

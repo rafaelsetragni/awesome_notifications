@@ -21,8 +21,9 @@ struct BuiltNotification {
   ValueMap model;
   /// When to deliver; nullopt delivers immediately.
   std::optional<TimePoint> fireDate;
-  /// Later occurrences of a repeating schedule, pre-armed with the same id
-  /// (desktop systems only schedule one-shot notifications).
+  /// Later occurrences of a repeating schedule, pre-armed with the same id,
+  /// for a presenter that only schedules one-shot notifications (see
+  /// NotificationPresenter::repeatsSchedules).
   std::vector<TimePoint> repeatDates;
   /// Decorator-owned delivery data (e.g. the repeat rule a scheduling decorator
   /// needs to re-arm a repeating schedule). Opaque to the core.

@@ -26,6 +26,9 @@ std::string Encode(const awn::AwesomeNotifications::MissedEvent& event) {
     for (const auto& [key, text] : event.activation->userInputs) inputs[key] = awn::Value(text);
     map["arguments"] = awn::Value(event.activation->arguments);
     map["inputs"] = awn::Value(inputs);
+  } else if (event.displayedId != 0) {
+    map["displayed"] = awn::Value(event.displayedId);
+    map["date"] = awn::Value(event.displayedDate);
   } else {
     map["dismissed"] = awn::Value(event.dismissedId);
   }
@@ -43,6 +46,9 @@ std::optional<awn::AwesomeNotifications::MissedEvent> Decode(const std::string& 
     for (const auto& [key, text] : awn::getMap(map, "inputs"))
       activation.userInputs[key] = text.asString().value_or("");
     event.activation = activation;
+  } else if (auto id = awn::getInt(map, "displayed")) {
+    event.displayedId = *id;
+    event.displayedDate = awn::getString(map, "date").value_or("");
   } else if (auto id = awn::getInt(map, "dismissed")) {
     event.dismissedId = *id;
   } else {

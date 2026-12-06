@@ -93,14 +93,17 @@ class AWN_API AwesomeNotifications {
   /// A scheduled notification fired while the app was running.
   void onDisplayed(int64_t id);
 
-  /// What the user did to the app's notifications while the app was closed,
-  /// kept by the platform until the app started again: a silent or dismiss
-  /// action (an activation) or a dismissal (an id). As 0.12.1 Android, they
-  /// are delivered with the terminated lifecycle, once Dart has set its
-  /// listeners (setEventHandles); `delivered` is then called.
+  /// What happened to the app's notifications while the app was closed, kept
+  /// by the platform until the app started again: a silent or dismiss action
+  /// (an activation), a scheduled notification shown (an id and the date), or a
+  /// dismissal (an id). As 0.12.1 Android, they are delivered with the
+  /// terminated lifecycle, once Dart has set its listeners (setEventHandles),
+  /// before the action that started the app; `delivered` is then called.
   struct MissedEvent {
     std::optional<Activation> activation;
     int64_t dismissedId = 0;
+    int64_t displayedId = 0;
+    std::string displayedDate;
   };
   void onMissedEvents(std::vector<MissedEvent> events, std::function<void()> delivered);
   /// Dart set its listeners: delivers the missed events.
@@ -166,6 +169,7 @@ class AWN_API AwesomeNotifications {
   /// `missed`: the activation happened while the app was closed.
   std::optional<ActionType> activate(const Activation& activation, bool missed);
   void dismissed(int64_t id, LifeCycle lifeCycle);
+  void displayedWhileClosed(int64_t id);
   /// Drops the stored model of a notification that left the screen, unless it is
   /// still scheduled (a repeating schedule re-arms with the same id).
   void forgetIfGone(int64_t id);
@@ -211,6 +215,8 @@ class AWN_API AwesomeNotifications {
   int nextRemovalToken_ = 1;
   std::vector<std::pair<int, ActivationInterceptor>> activationInterceptors_;
   std::vector<MissedEvent> missedEvents_;
+  /// The displayed events of the missed displays, built when they arrived.
+  std::map<int64_t, ValueMap> missedDisplays_;
   std::optional<ValueMap> unheardLaunchAction_;
   std::function<void()> missedDelivered_;
   bool listenersSet_ = false;
