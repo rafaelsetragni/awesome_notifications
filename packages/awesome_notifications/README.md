@@ -298,10 +298,14 @@ identity by itself. The settings pages (`showNotificationConfigPage`, `showAlarm
 
 ## 🐧 Linux
 
-Nothing to set up. Notifications go to the desktop's notification server (GNOME, KDE, XFCE,
-dunst, mako...), which decides what is shown: images, buttons and typed replies appear where
-the server supports them. Taps, buttons and dismissals reach the app only while it runs, and
-the settings pages do nothing yet.
+Nothing to set up. Notifications go to the desktop's notification server (GNOME, KDE, Xfce,
+dunst, mako...), which decides how they look:
+
+- Images, buttons, typed replies and progress bars appear where the server supports them.
+- Line breaks are sent as `\n`; GNOME shows them as spaces.
+- GNOME removes an app's notifications when it quits, so a small background process (the
+  app's own executable) keeps them on screen. With the app closed, a tap starts the app;
+  silent actions and dismissals are lost.
 
 <br>
 
@@ -871,8 +875,8 @@ a group only when it is created.
 # 🔴 App Badge
 
 The app badge counter works on every platform, as on iOS: Android, macOS and the Web show it
-on the app icon (where the launcher or browser supports it); Linux keeps the counter, but
-doesn't show it yet.
+on the app icon (where the launcher or browser supports it); Linux shows it in the docks
+that support it.
 
 On Windows, a packaged (MSIX) app shows the system badge on its tile and taskbar button. An
 unpackaged app (a plain `.exe`, Flutter's default) shows the number as an overlay on its
@@ -1214,6 +1218,5 @@ be refused. The `payload` values must be strings.
 # ✅ Next steps
 
 - Huawei Push Kit (HMS), where Firebase Cloud Messaging doesn't reach.
-- Linux: taps and buttons with the app closed.
 
 We are constantly working to improve Awesome Notifications and provide support for new platforms and services. Stay tuned for more updates!
