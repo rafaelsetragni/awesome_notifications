@@ -108,6 +108,11 @@ ValueMap model(int id, ValueMap extra = {}, ValueList buttons = {}) {
 }
 
 std::string str(const ValueMap& map, const char* key) { return getString(map, key).value_or(""); }
+/// Whether an action event is marked as the action that started the app.
+bool markedLaunch(const ValueMap& map) {
+  auto it = map.find("isLaunchAction");
+  return it != map.end() && it->second.asBool().value_or(false);
+}
 
 /// A decorator that schedules every notification one hour ahead.
 class ScheduleEverything : public NotificationBuilder {
@@ -398,6 +403,8 @@ TEST(LaunchActionReachesTheListenerOnceTheListenersAreSet) {
   auto action = h.last("defaultAction");
   EXPECT_EQ(str(action->content, "buttonKeyPressed"), std::string("ACCEPT"));
   EXPECT_EQ(str(action->content, "actionLifeCycle"), std::string("Terminated"));
+  // Dart keeps it from the listener if removeFromActionEvents was asked meanwhile.
+  EXPECT_TRUE(markedLaunch(action->content));
   setListeners(h.engine);  // set again (e.g. another screen)
   EXPECT_EQ(h.actionsHeard(), size_t(1));
 }
@@ -448,9 +455,11 @@ TEST(ActionsAfterTheLaunchAreNotTheInitialAction) {
   h.engine.onActivated({LaunchArgs::encode(9), {}});  // app running
   EXPECT_EQ(h.actionsHeard(), size_t(2));
   EXPECT_EQ(str(h.last("defaultAction")->content, "actionLifeCycle"), std::string("Foreground"));
+  EXPECT_FALSE(markedLaunch(h.last("defaultAction")->content));
   Value initial;
   initialAction(h.engine, true, &initial);
   EXPECT_EQ(initial["id"].asInt().value_or(0), int64_t(8));
+  EXPECT_FALSE(initial["isLaunchAction"].asBool().value_or(false));
 }
 
 TEST(ActionsOfAnAppNotStartedByANotificationAreNotTheInitialAction) {

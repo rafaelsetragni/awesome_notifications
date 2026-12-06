@@ -414,10 +414,20 @@ void AwesomeNotifications::dispatchAction(const ValueMap& model, const std::stri
 }
 
 void AwesomeNotifications::emitAction(const ValueMap& actionMap, bool launchAction) {
-  if (!launchAction || listenersSet_)
+  if (!launchAction)
     emit(defs::EVENT_DEFAULT_ACTION, actionMap);
   else if (!launchActionRemoved_)
     unheardLaunchAction_ = actionMap;
+  if (launchAction && listenersSet_) emitLaunchAction();
+}
+
+void AwesomeNotifications::emitLaunchAction() {
+  auto launchAction = std::move(unheardLaunchAction_);
+  unheardLaunchAction_.reset();
+  if (!launchAction) return;
+  // Dart keeps it from the listener if getInitialNotificationAction removed it meanwhile.
+  (*launchAction)[defs::EVENT_LAUNCH_ACTION] = true;
+  emit(defs::EVENT_DEFAULT_ACTION, *launchAction);
 }
 
 void AwesomeNotifications::onDismissed(int64_t id) { dismissed(id, currentLifeCycle()); }
@@ -440,10 +450,7 @@ void AwesomeNotifications::onMissedEvents(std::vector<MissedEvent> events,
 
 void AwesomeNotifications::onListenersSet() {
   listenersSet_ = true;
-  if (auto launchAction = std::move(unheardLaunchAction_)) {
-    unheardLaunchAction_.reset();
-    emit(defs::EVENT_DEFAULT_ACTION, *launchAction);
-  }
+  emitLaunchAction();
   auto events = std::move(missedEvents_);
   missedEvents_.clear();
   for (const auto& event : events) {

@@ -79,6 +79,9 @@ inline constexpr const char* EVENT_NOTIFICATION_CREATED = "notificationCreated";
 inline constexpr const char* EVENT_NOTIFICATION_DISPLAYED = "notificationDisplayed";
 inline constexpr const char* EVENT_NOTIFICATION_DISMISSED = "notificationDismissed";
 inline constexpr const char* EVENT_DEFAULT_ACTION = "defaultAction";
+/// Marks the action event of the action that started the app, so Dart can keep it from the
+/// listener when getInitialNotificationAction(removeFromActionEvents: true) was called first.
+inline constexpr const char* EVENT_LAUNCH_ACTION = "isLaunchAction";
 
 // The reference time zone all lifecycle dates are serialized in.
 inline constexpr const char* UTC_TIMEZONE = "UTC";

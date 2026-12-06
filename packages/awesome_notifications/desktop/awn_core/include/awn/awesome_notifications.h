@@ -161,6 +161,7 @@ class AWN_API AwesomeNotifications {
   void emit(const char* event, const ValueMap& content);
   /// The action that started the app goes to Dart's listeners once they
   /// exist (0.12.1), unless getInitialAction removed it from the events.
+  void emitLaunchAction();
   void emitAction(const ValueMap& actionMap, bool launchAction);
   /// `missed`: the activation happened while the app was closed.
   std::optional<ActionType> activate(const Activation& activation, bool missed);

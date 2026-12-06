@@ -24,6 +24,10 @@ class MethodChannelAwesomeNotifications extends AwesomeNotificationsPlatform {
   NotificationHandler? createdHandler;
   NotificationHandler? displayedHandler;
 
+  /// Whether getInitialNotificationAction asked to keep the action that
+  /// started the app from [actionHandler].
+  bool _launchActionRemoved = false;
+
   @override
   Future<void> cancel(int id) async {
     validateId(id);
@@ -227,6 +231,7 @@ class MethodChannelAwesomeNotifications extends AwesomeNotificationsPlatform {
   @override
   Future<ReceivedAction?> getInitialNotificationAction(
       {bool removeFromActionEvents = false}) async {
+    if (removeFromActionEvents) _launchActionRemoved = true;
     dynamic returnedData = await methodChannel.invokeMethod(
         CHANNEL_METHOD_GET_INITIAL_ACTION, removeFromActionEvents);
     if (returnedData == null) return null;
@@ -507,6 +512,9 @@ class MethodChannelAwesomeNotifications extends AwesomeNotificationsPlatform {
         return;
 
       case EVENT_DEFAULT_ACTION:
+        if (arguments[EVENT_LAUNCH_ACTION] == true && _launchActionRemoved) {
+          return;
+        }
         var received = ReceivedAction().fromMap(arguments);
         if (actionHandler != null) await actionHandler!(received);
         return;
