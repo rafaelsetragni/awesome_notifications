@@ -82,8 +82,8 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.11
-  awesome_notifications_live_activities: ^1.0.0-dev.11
+  awesome_notifications: ^1.0.0
+  awesome_notifications_live_activities: ^1.0.0
 ```
 
 Initialize the core as usual, with a channel for your activities. Nothing else is needed

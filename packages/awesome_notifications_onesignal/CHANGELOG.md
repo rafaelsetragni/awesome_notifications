@@ -1,3 +1,7 @@
+## 1.0.0
+
+* First stable version.
+
 ## 1.0.0-dev.11
 
 * iOS: a push shown by the Notification Service Extension is created and displayed with the app's lifecycle (Foreground, Background or Terminated), instead of always Terminated; an app closed from the app switcher is Terminated.

@@ -1,3 +1,7 @@
+## 1.0.0
+
+* First stable version.
+
 ## 1.0.0-dev.11
 
 * README: shorter and clearer.

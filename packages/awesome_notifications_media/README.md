@@ -109,8 +109,8 @@ Without this package, the core shows the 0.12.1 layout as before.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.11        # the core
-  awesome_notifications_media: ^1.0.0-dev.11  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0        # the core
+  awesome_notifications_media: ^1.0.0  # this package (same version line as the core)
 ```
 
 2. Get the packages:

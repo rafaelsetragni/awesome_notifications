@@ -1,5 +1,6 @@
-## 1.0.0-dev.12
+## 1.0.0
 
+* First stable version.
 * `NotificationAndroidCrontab` and `CronHelper` are back with the 0.12.1 API: a crontab expression, precise dates or both, with the initial and expiration dates. The listed schedules read them again.
 * Windows and Linux: crontab schedules fire. They were accepted and never fired.
 * Linux: schedules fire while the app is closed, and repeat for as long as they exist: the core's notification keeper shows them, and starts again at login while there are schedules. The app receives their displayed events when it opens.

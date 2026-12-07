@@ -18,7 +18,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
-# The add-ons depend on the published core (awesome_notifications: ^1.0.0-dev);
+# The add-ons depend on the published core (awesome_notifications: ^1.0.0);
 # this keeps every package of the example on the core of this repository.
 dependency_overrides:
   awesome_notifications:

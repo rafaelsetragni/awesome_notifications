@@ -1,3 +1,7 @@
+## 1.0.0
+
+* First stable version.
+
 ## 1.0.0-dev.11
 
 * iOS and macOS: a Firebase notification's image (the console's, or `apns.fcm_options.image`) is shown as a big picture, and the APNs badge and the alert's localization keys reach the notification, as in 0.12.1. The image was missing.

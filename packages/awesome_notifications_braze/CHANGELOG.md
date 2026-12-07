@@ -1,3 +1,7 @@
+## 1.0.0-dev.12
+
+* Depends on the stable core (`awesome_notifications` 1.0.0). This package stays in preview until it is validated on devices.
+
 ## 1.0.0-dev.11
 
 * iOS: a push shown by the Notification Service Extension is created and displayed with the app's lifecycle (Foreground, Background or Terminated); an app closed from the app switcher is Terminated.
