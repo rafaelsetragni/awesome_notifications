@@ -91,8 +91,8 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.11        # the core
-  awesome_notifications_calls: ^1.0.0-dev.11  # this package (same version line as the core)
+  awesome_notifications: ^1.0.0        # the core
+  awesome_notifications_calls: ^1.0.0  # this package (same version line as the core)
 ```
 
 2. Get the packages:

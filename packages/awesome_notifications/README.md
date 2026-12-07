@@ -206,7 +206,7 @@ push package lists the plugins it can't be combined with.
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.11
+  awesome_notifications: ^1.0.0
 ```
 
 Add the [add-on packages](#-platform-support) you use, with the same version. Push packages

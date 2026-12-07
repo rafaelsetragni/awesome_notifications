@@ -40,8 +40,8 @@ This package works with the [awesome_notifications](https://pub.dev/packages/awe
 
 ```yaml
 dependencies:
-  awesome_notifications: ^1.0.0-dev.11
-  awesome_notifications_onesignal: ^1.0.0-dev.11
+  awesome_notifications: ^1.0.0
+  awesome_notifications_onesignal: ^1.0.0
   onesignal_flutter: ^5.8.1
 ```
 

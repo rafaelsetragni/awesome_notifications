@@ -1,5 +1,6 @@
-## 1.0.0-dev.12
+## 1.0.0
 
+* First stable version.
 * Linux validated. Replying from the notification stays in preview: GNOME has no inline reply.
 
 ## 1.0.0-dev.11

@@ -1,5 +1,6 @@
-## 1.0.0-dev.12
+## 1.0.0
 
+* First stable version.
 * Linux validated.
 
 ## 1.0.0-dev.11
