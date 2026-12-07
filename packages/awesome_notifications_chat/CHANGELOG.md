@@ -1,3 +1,7 @@
+## 1.0.0-dev.12
+
+* Linux validated. Replying from the notification stays in preview: GNOME has no inline reply.
+
 ## 1.0.0-dev.11
 
 * README: shorter and clearer. Web and Windows are supported.

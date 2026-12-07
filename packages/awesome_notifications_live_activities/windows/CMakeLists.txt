@@ -40,6 +40,9 @@ add_library(${PLUGIN_NAME} SHARED
 apply_standard_settings(${PLUGIN_NAME})
 # UTF-8 sources (the text bar); /bigobj: C++/WinRT headers.
 target_compile_options(${PLUGIN_NAME} PRIVATE /utf-8 /bigobj)
+# C++/WinRT needs the standard C++20 coroutines (in C++17 mode it falls back to
+# <experimental/coroutine>, which current MSVC refuses).
+target_compile_features(${PLUGIN_NAME} PRIVATE cxx_std_20)
 
 # Symbols are hidden by default to reduce the chance of accidental conflicts
 # between plugins. This should not be removed; any symbols that should be

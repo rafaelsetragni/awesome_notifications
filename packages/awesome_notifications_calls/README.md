@@ -212,16 +212,10 @@ Nothing to configure. The call exists only while the app (or page) runs.
 
 - **Windows:** an `incomingCall` toast with Accept / Decline that stays on screen and
   rings in a loop until answered; then a quiet toast with Hang up.
-- **Linux:** as on macOS, while the app is in the background, a window of its own at the
-  top right of the screen, over the other windows and on every workspace; in the
-  foreground the window steps aside and the app shows the call itself. It shows the
-  name, the call's state, the avatar, Decline and Accept, then the call's time and Hang
-  up. A tap outside the buttons, or Accept on a video call, brings the app to the front;
-  the other buttons leave it where it is. No notification is posted for the call; the
-  missed call notification still is. While it rings, the window plays the
-  notification's `customSound` or the channel's `soundSource` (an asset or a file) on a
-  loop, else the desktop's incoming call sound; none with `playSound: false`. On
-  Wayland the window opens through XWayland, where its place is honored.
+- **Linux:** the call window of [macOS](#-configuring-macos), at the top right of the
+  screen and on every workspace. Without a `customSound` or a `soundSource` (an asset or a
+  file), it rings with the desktop's incoming call sound. On Wayland the window opens
+  through XWayland, where its place is honored.
 - **Web:** a notification that stays on screen (`requireInteraction`, Chrome and Edge),
   without buttons: a click brings your page to the front, and you answer from the page.
 

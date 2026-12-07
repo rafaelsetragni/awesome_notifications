@@ -1,3 +1,7 @@
+## 1.0.0-dev.12
+
+* Linux validated.
+
 ## 1.0.0-dev.11
 
 * README: shorter and clearer. Web and Windows are supported.

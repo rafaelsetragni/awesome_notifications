@@ -156,7 +156,10 @@ void main() {
 
     test('removeChannel answers whether it existed', () {
       engine.setChannel({NOTIFICATION_CHANNEL_KEY: 'basic'});
+      engine.setChannel({NOTIFICATION_CHANNEL_KEY: 'other'});
+      expect(engine.channelKeys, ['basic', 'other']);
       expect(engine.removeChannel('basic'), isTrue);
+      expect(engine.channelKeys, ['other']);
       expect(engine.removeChannel('basic'), isFalse);
     });
   });

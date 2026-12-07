@@ -1,6 +1,7 @@
 ## 1.0.0-dev.12
 
 * Linux: GNOME shows the media controls while the media plays. The player reported it couldn't play while it offered pause, and GNOME hides those players.
+* Linux validated.
 
 ## 1.0.0-dev.11
 

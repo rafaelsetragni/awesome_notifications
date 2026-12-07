@@ -279,6 +279,20 @@ void main() {
       expect(dispatched, isEmpty);
     });
 
+    test('a model without commandTarget (raw JSON) emits the action event', () async {
+      final m = model(
+          media: const NotificationMedia(
+              sessionId: 's1',
+              title: 'Song',
+              state: NotificationPlayState.playing,
+              controls: {MediaControl.pause}));
+      (m['media'] as Map).remove('commandTarget');
+      await controller.build(m);
+      session.handlers['pause']!(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(dispatched, hasLength(1));
+    });
+
     test('rejects media without a sessionId or a title', () async {
       for (final media in [
         {'sessionId': '', 'title': 'T'},

@@ -2,6 +2,7 @@
 
 * macOS: the call window shows while the app is in the background; in the foreground the app shows the call. Accept brings the app to the front for a video call; the other buttons leave the app where it is.
 * Linux: a call shows in a window of its own too while the app is in the background, at the top right of the screen and over the other windows, instead of a notification: the name, the call's state, the avatar, Decline and Accept, then the call's time and Hang up. It rings with the notification's or the channel's sound, else the desktop's incoming call sound. A tap outside the buttons, or Accept on a video call, brings the app to the front; the other buttons leave it where it is. The missed call notification is still posted.
+* Linux validated.
 
 ## 1.0.0-dev.11
 

@@ -1,3 +1,7 @@
+## 1.0.0-dev.12
+
+* Windows: the plugin builds with the current Visual Studio. C++/WinRT needs C++20, as the MSVC of Visual Studio 18 refuses the coroutines it used in C++17.
+
 ## 1.0.0-dev.11
 
 * Windows: the plugin compiles, and work from other threads reaches the platform thread.

@@ -195,6 +195,21 @@ void main() {
     }, testOn: 'vm');
   });
 
+  test('without a bridge the calls go through the method channel', () async {
+    const channel = MethodChannel('awesome_notifications_live_activities_test');
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    final live = AwesomeNotificationsLiveActivities.private(channel, const EventChannel('unused'));
+    expect(await live.areEnabled(), isTrue);
+    expect(calls, hasLength(1));
+  }, testOn: 'vm');
+
   group('AwesomeNotificationsLiveActivities', () {
     late _Bridge bridge;
     late AwesomeNotificationsLiveActivities live;
