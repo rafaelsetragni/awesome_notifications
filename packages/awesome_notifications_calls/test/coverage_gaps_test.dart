@@ -34,6 +34,24 @@ void main() {
     }
   });
 
+  test('without a bridge the calls go through the method channel', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('awesome_notifications_calls_test');
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final plugin = AwesomeNotificationsCalls.private(channel, const EventChannel('unused'));
+    expect(await plugin.canUseFullScreenIntent(), isTrue);
+    expect(calls, hasLength(1));
+  }, testOn: 'vm');
+
   group('parseWebCall', () {
     Map<String, dynamic> valid() => {
           'callId': 'x',

@@ -201,6 +201,7 @@ void main() {
         valid()..['commandTarget'] = 'push',
         valid()..['video'] = 'yes',
         valid()..['texts'] = 'x',
+        valid()..['missedNotification'] = 'yes',
       ];
       for (final map in invalid) {
         expect(() => parseWebCall(map), rejected('arguments.invalid.notificationCall'), reason: '$map');

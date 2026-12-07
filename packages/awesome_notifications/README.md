@@ -303,9 +303,9 @@ dunst, mako...), which decides how they look:
 
 - Images, buttons, typed replies and progress bars appear where the server supports them.
 - Line breaks are sent as `\n`; GNOME shows them as spaces.
-- GNOME removes an app's notifications when it quits, so a small background process (the
-  app's own executable) keeps them on screen. With the app closed, a tap starts the app;
-  silent actions and dismissals arrive the next time it opens.
+- With the app closed, silent actions and dismissals arrive the next time it opens.
+- While its notifications are on screen, the app's executable keeps a small process running
+  after the app quits: GNOME would remove them otherwise.
 
 <br>
 
@@ -317,8 +317,8 @@ Nothing to set up: the plugin registers its own service worker.
   appear only while the page is open.
 - Browsers show two buttons on most systems, and leave out the ones that need typed text.
 - Images: only `https://` and `asset://`.
-- A tap that opens the app works even with its tab closed. `SilentAction` and `KeepOnTop`
-  buttons, and dismissals, reach the app only while one of its tabs is open.
+- `SilentAction` and `KeepOnTop` buttons, and dismissals, reach the app only while one of
+  its tabs is open.
 - To test it, run `flutter run -d web-server` and open the address in your own browser: the
   Chrome that `flutter run -d chrome` opens has notifications disabled.
 

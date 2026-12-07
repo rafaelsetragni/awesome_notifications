@@ -16,19 +16,25 @@ final class FakeNotificationCenter: NSObject {
 
     static let shared = FakeNotificationCenter()
 
-    private static var installed = false
     private static let installLock = NSLock()
 
+    /// The implementation returning this module's `shared`.
+    private static let implementation: IMP = {
+        let block: @convention(block) (AnyObject) -> AnyObject = { _ in FakeNotificationCenter.shared }
+        return imp_implementationWithBlock(block)
+    }()
+
     /// Routes `UNUserNotificationCenter.current()` to `shared` and resets it.
+    ///
+    /// Each test target compiles its own copy of this class, and a single
+    /// process may run the tests of several targets in any order (Xcode 26
+    /// sorts every class of the bundle by name). So the route is set again on
+    /// each call: a test always talks to its own target's fake.
     static func install() {
         installLock.lock()
-        if !installed {
-            installed = true
-            let method = class_getClassMethod(
-                UNUserNotificationCenter.self, NSSelectorFromString("currentNotificationCenter"))!
-            let block: @convention(block) (AnyObject) -> AnyObject = { _ in FakeNotificationCenter.shared }
-            method_setImplementation(method, imp_implementationWithBlock(block))
-        }
+        let method = class_getClassMethod(
+            UNUserNotificationCenter.self, NSSelectorFromString("currentNotificationCenter"))!
+        method_setImplementation(method, implementation)
         installLock.unlock()
         shared.reset()
     }

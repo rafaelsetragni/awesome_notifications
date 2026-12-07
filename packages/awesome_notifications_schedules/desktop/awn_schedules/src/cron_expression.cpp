@@ -403,9 +403,9 @@ bool CronExpression::add(int value, int end, int increment, Field field) {
     if (wrap == -1) {
       target.insert(i);
     } else {
-      int value = i % wrap;
-      if (value == 0 && (field == Month || field == DayOfWeek || field == DayOfMonth)) value = wrap;
-      target.insert(value);
+      int wrapped = i % wrap;
+      if (wrapped == 0 && (field == Month || field == DayOfWeek || field == DayOfMonth)) wrapped = wrap;
+      target.insert(wrapped);
     }
   }
   return true;

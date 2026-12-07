@@ -208,11 +208,19 @@ void main() {
         {'alert': 'yes'},
         {'dismissal': 'later'},
         {'staleAt': 'soon'},
+        {'metrics': 'a'},
+        {'metrics': ['a']},
+        {'metrics': [{'label': 'a', 'value': 1}]},
+        {'metrics': [{'label': 'a', 'value': '1', 'unit': 1}]},
+        {'progress': 'half'},
+        {'progress': {'segments': 'a'}},
       ]) {
         await expectLater(controller.build(raw(block)), _refused('arguments.invalid.notificationLiveActivity'),
             reason: '$block');
       }
       await expectLater(controller.build({...raw({}), 'liveActivity': 'x'}),
+          _refused('arguments.invalid.notificationLiveActivity'));
+      await expectLater(controller.build({'liveActivity': <String, dynamic>{}}),
           _refused('arguments.invalid.notificationLiveActivity'));
       expect(api.log, isEmpty);
     });

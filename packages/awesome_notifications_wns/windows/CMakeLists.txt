@@ -94,9 +94,10 @@ add_library(${PLUGIN_NAME} SHARED
 # application-level CMakeLists.txt. This can be removed for plugins that want
 # full control over build settings.
 apply_standard_settings(${PLUGIN_NAME})
-# C++/WinRT: C++17 and conformance mode; the generated projection comes before
-# the Windows SDK's own winrt/ headers.
-target_compile_features(${PLUGIN_NAME} PRIVATE cxx_std_17)
+# C++/WinRT: C++20 (in C++17 mode it falls back to <experimental/coroutine>,
+# which current MSVC refuses) and conformance mode; the generated projection
+# comes before the Windows SDK's own winrt/ headers.
+target_compile_features(${PLUGIN_NAME} PRIVATE cxx_std_20)
 target_compile_options(${PLUGIN_NAME} PRIVATE /permissive- /bigobj)
 target_include_directories(${PLUGIN_NAME} BEFORE PRIVATE
   "${AWN_WNS_PROJECTION}"

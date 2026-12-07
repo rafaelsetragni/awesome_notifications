@@ -231,8 +231,7 @@ NotificationAndroidCrontab(
   answer "nothing scheduled" (no-op, an empty list, `null`) instead of throwing, and a
   `createNotification` carrying a schedule answers `false`, so the notification is never
   shown immediately by mistake.
-- **Linux** has no system scheduler for notifications: the app shows its schedules while it
-  runs, and a small background process (the app's own executable) while it is closed. That
-  process starts again at login while there are schedules. A repeating schedule repeats for
-  as long as it exists.
+- **Linux** has no system scheduler for notifications: while the app is closed, a small
+  background process (the app's own executable) shows its schedules, and starts again at
+  login while there are schedules.
 - Where Android and iOS behave differently, macOS follows iOS and Windows follows Android.
