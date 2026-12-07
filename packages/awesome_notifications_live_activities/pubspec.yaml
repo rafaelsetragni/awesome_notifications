@@ -1,0 +1,44 @@
+name: awesome_notifications_live_activities
+description: "Live activities for awesome_notifications: iOS Live Activities (Lock Screen, Dynamic Island), Android Live Updates, and an in-place progress notification on macOS, Windows, Linux and Web, from one model."
+repository: https://github.com/rafaelsetragni/awesome_notifications
+homepage: https://discord.awesome-notifications.carda.me/
+version: 1.0.0
+resolution: workspace
+
+screenshots:
+  - description: 'A delivery and a live match scoreboard as Live Activities on iOS and Live Updates on Android.'
+    path: screenshots/awesome_notifications_live_activities.jpg
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  awesome_notifications: ^1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: me.carda.awesome_notifications_live_activities
+        pluginClass: AwesomeNotificationsLiveActivitiesPlugin
+      ios:
+        pluginClass: AwesomeNotificationsLiveActivitiesPlugin
+      macos:
+        pluginClass: AwesomeNotificationsLiveActivitiesPlugin
+      linux:
+        pluginClass: AwesomeNotificationsLiveActivitiesPlugin
+      windows:
+        pluginClass: AwesomeNotificationsLiveActivitiesPluginCApi
+      web:
+        pluginClass: AwesomeNotificationsLiveActivitiesWeb
+        fileName: awesome_notifications_live_activities_web.dart

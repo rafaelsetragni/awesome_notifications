@@ -1,0 +1,27 @@
+name: awesome_notifications_wns
+description: "Windows push notifications for awesome_notifications through the Windows Push Notification Services (WNS)."
+repository: https://github.com/rafaelsetragni/awesome_notifications
+homepage: https://discord.awesome-notifications.carda.me/
+version: 1.0.0
+# Resolved as part of the awesome_notifications monorepo (Dart pub workspace).
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  awesome_notifications: ^1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      windows:
+        pluginClass: AwesomeNotificationsWnsPluginCApi

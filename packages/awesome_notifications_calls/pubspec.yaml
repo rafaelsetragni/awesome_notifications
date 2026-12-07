@@ -1,0 +1,44 @@
+name: awesome_notifications_calls
+description: "Calls for awesome_notifications: the system's call UI (Android CallStyle and full-screen, iOS CallKit and VoIP pushes) and the strongest call notification on macOS, Windows, Linux and Web, from one model."
+repository: https://github.com/rafaelsetragni/awesome_notifications
+homepage: https://discord.awesome-notifications.carda.me/
+version: 1.0.0
+resolution: workspace
+
+screenshots:
+  - description: 'The full-screen incoming call on iOS and on Android.'
+    path: screenshots/awesome_notifications_calls.jpg
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  awesome_notifications: ^1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: me.carda.awesome_notifications_calls
+        pluginClass: AwesomeNotificationsCallsPlugin
+      ios:
+        pluginClass: AwesomeNotificationsCallsPlugin
+      macos:
+        pluginClass: AwesomeNotificationsCallsPlugin
+      linux:
+        pluginClass: AwesomeNotificationsCallsPlugin
+      windows:
+        pluginClass: AwesomeNotificationsCallsPluginCApi
+      web:
+        pluginClass: AwesomeNotificationsCallsWeb
+        fileName: awesome_notifications_calls_web.dart

@@ -1,0 +1,40 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Braze's own Firebase messaging service: it receives the pushes in
+             every app state and hands them to Braze, which asks this package's
+             notification factory to show them. Declared here so the app doesn't
+             have to (an app that declares it too gets one merged entry). -->
+        <service
+            android:name="com.braze.push.BrazeFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Installs the notification factory when the process starts, before
+             any push is handled: also when Firebase starts the app for a push. -->
+        <provider
+            android:name=".AwnBrazeInitProvider"
+            android:authorities="${applicationId}.awesome_notifications_braze"
+            android:exported="false" />
+
+        <!-- The tap (and app-opening buttons) of a notification the core built
+             from a Braze push: the core's intent opens the app, then Braze's own
+             reaches the Braze SDK. Invisible, as Braze's own trampoline. -->
+        <activity
+            android:name=".BrazeTrampolineActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- The swipe (and the buttons that don't open the app) of those
+             notifications: the core's receiver, then the Braze SDK. -->
+        <receiver
+            android:name=".BrazeEventReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

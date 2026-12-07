@@ -1,0 +1,28 @@
+name: awesome_notifications_unifiedpush_example
+description: "Demonstrates how to use the awesome_notifications_unifiedpush plugin."
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  awesome_notifications_unifiedpush:
+    path: ../
+  awesome_notifications:
+    path: ../../awesome_notifications
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# The add-ons depend on the published core (awesome_notifications: ^1.0.0);
+# this keeps every package of the example on the core of this repository.
+dependency_overrides:
+  awesome_notifications:
+    path: ../../awesome_notifications
+
+flutter:
+  uses-material-design: true

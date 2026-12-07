@@ -12,45 +12,225 @@ on:
     branches: [ "master", "hotfix", "development", "release" ]
 
 jobs:
-  build:
+  analyze:
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v3
-      - id: flutter-action
-        uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Print Flutter configurations
-        run: |
-          echo CACHE-PATH=${{ steps.flutter-action.outputs.CACHE-PATH }}
-          echo CACHE-KEY=${{ steps.flutter-action.outputs.CACHE-KEY }}
-          echo CHANNEL=${{ steps.flutter-action.outputs.CHANNEL }}
-          echo VERSION=${{ steps.flutter-action.outputs.VERSION }}
-          echo ARCHITECTURE=${{ steps.flutter-action.outputs.ARCHITECTURE }}
+          # The version the packages are developed and verified with.
+          flutter-version: '3.50.1'
 
-      - name: Clean cache configurations
-        run: flutter clean
+      - name: Install Melos
+        run: dart pub global activate melos
 
-      - name: Install dependencies
-        run: flutter pub get
+      - name: Bootstrap workspace
+        run: melos bootstrap
 
-      # Disabled due inconsistencies between local and remote execution.
-      # - name: Verify formatting
-      #   run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze all packages
+        run: melos exec -- flutter analyze --no-fatal-infos
 
-      - name: Analyze project source
-        run: flutter analyze --no-fatal-infos
+  # Each package is tested with coverage and its lcov is uploaded to Codecov
+  # under its own flag (see codecov.yml), so every package reports its own
+  # statistic and the README badges show each one.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - awesome_notifications
+          - awesome_notifications_schedules
+          - awesome_notifications_localizations
+          - awesome_notifications_fcm
+          - awesome_notifications_chat
+          - awesome_notifications_media
+          - awesome_notifications_calls
+          - awesome_notifications_live_activities
+          - awesome_notifications_foreground_service
+          - awesome_notifications_wns
+          - awesome_notifications_unifiedpush
+          - awesome_notifications_onesignal
+          - awesome_notifications_braze
+          - awesome_notifications_airship
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          # The version the packages are developed and verified with.
+          flutter-version: '3.50.1'
 
-      - name: Run tests
-        run: flutter test
-
-      - name: Run tests coverage
+      - name: Test
         run: flutter test --coverage
+        working-directory: packages/${{ matrix.package }}
 
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v3
+      # flutter test writes paths relative to the package (lib/...); the
+      # repository paths keep files of the same name in different packages apart.
+      - name: Repository paths in the lcov
+        if: ${{ !cancelled() }}
+        run: sed -i "s#^SF:lib/#SF:packages/${{ matrix.package }}/lib/#" packages/${{ matrix.package }}/coverage/lcov.info
+
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
-          directory: coverage
+          flags: ${{ matrix.package }}
+          disable_search: true
+          files: packages/${{ matrix.package }}/coverage/lcov.info
+
+  # The tests that need a real browser (the Chrome of the runner), which
+  # `flutter test` skips.
+  browser-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - awesome_notifications_localizations
+          - awesome_notifications_chat
+          - awesome_notifications_media
+          - awesome_notifications_calls
+          - awesome_notifications_live_activities
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          # The version the packages are developed and verified with.
+          flutter-version: '3.50.1'
+
+      - name: Test in Chrome
+        run: flutter test --platform chrome $(grep -l "@TestOn('browser')" test/*.dart)
+        working-directory: packages/${{ matrix.package }}
+
+  # The service worker of the web notifications, in Node.
+  service-worker-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Service worker unit tests
+        run: node --test packages/awesome_notifications/test/service_worker/*.cjs
+
+  # Downloads the Android SDK jars the Robolectric tests run on (10 jars, about
+  # 1.4 GB) once, into a cache every Android job restores. Without it each job
+  # fetched its own from Maven Central: 19 downloads, about 2.6 GB per run.
+  # Maven Central is asked again only when the jar list in the script changes.
+  robolectric-sdks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-sdks-${{ hashFiles('tool/native_coverage/robolectric_sdks.sh') }}
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: tool/native_coverage/robolectric_sdks.sh
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # Native coverage, uploaded under the same per-package flag as the Dart one,
+  # so each package's number combines Dart and native (see codecov.yml).
+  android-coverage:
+    needs: robolectric-sdks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - awesome_notifications
+          - awesome_notifications_schedules
+          - awesome_notifications_localizations
+          - awesome_notifications_fcm
+          - awesome_notifications_chat
+          - awesome_notifications_media
+          - awesome_notifications_calls
+          - awesome_notifications_live_activities
+          - awesome_notifications_foreground_service
+          - awesome_notifications_unifiedpush
+          - awesome_notifications_onesignal
+          - awesome_notifications_braze
+          - awesome_notifications_airship
+    steps:
+      - uses: actions/checkout@v4
+      # Robolectric finds the SDK jars in the local Maven repository and
+      # doesn't download them (it still would, were the cache missing).
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-sdks-${{ hashFiles('tool/native_coverage/robolectric_sdks.sh') }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          # Robolectric's Android 36 sandbox needs Java 21.
+          java-version: '21'
+      # Caches Gradle's dependencies between runs: the 8 jobs downloading
+      # them at once hit Maven Central's rate limit (429 Too Many Requests).
+      # It writes the cache from development too (only master by default).
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          # The version the packages are developed and verified with.
+          flutter-version: '3.50.1'
+
+      # Up to 3 tries: a dependency download that fails on the runner
+      # (Maven Central, the Gradle plugin portal) mustn't drop the package's number.
+      - name: Kotlin unit tests with coverage
+        run: |
+          for attempt in 1 2 3; do
+            tool/native_coverage/android.sh ${{ matrix.package }} && exit 0
+            echo "::warning::attempt $attempt failed"
+            sleep $((attempt * 60))
+          done
+          exit 1
+
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+          disable_search: true
+          flags: ${{ matrix.package }}
+          files: coverage/android/${{ matrix.package }}.lcov
+
+  apple-desktop-coverage:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Swift unit tests with coverage
+        run: tool/native_coverage/apple.sh
+
+      - name: Desktop (C++) unit tests with coverage
+        if: ${{ !cancelled() }}
+        run: tool/native_coverage/desktop.sh
+
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          # The standalone uploader: pip can't build codecov-cli on the
+          # runner's newest Python.
+          curl -sSfLo codecov https://cli.codecov.io/latest/macos/codecov
+          chmod +x codecov
+          for file in coverage/apple/*.lcov coverage/desktop/*.lcov; do
+            package="$(basename "$file" .lcov)"
+            ./codecov upload-process --disable-search \
+              -t "$CODECOV_TOKEN" -F "$package" -f "$file" || true
+          done

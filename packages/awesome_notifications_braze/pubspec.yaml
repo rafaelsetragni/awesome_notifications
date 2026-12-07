@@ -1,0 +1,35 @@
+name: awesome_notifications_braze
+description: "Braze pushes built and shown by awesome_notifications on Android and iOS, next to the official braze_plugin: the core's layouts, channels, buttons and events."
+repository: https://github.com/rafaelsetragni/awesome_notifications
+homepage: https://discord.awesome-notifications.carda.me/
+version: 1.0.0-dev.12
+# Resolved as part of the awesome_notifications monorepo (Dart pub workspace).
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  awesome_notifications: ^1.0.0
+  # The official Braze plugin: the app keeps it for everything Braze offers
+  # (user, in-app messages, content cards, analytics); this package only takes
+  # over how its pushes are shown.
+  braze_plugin: ^24.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: me.carda.awesome_notifications_braze
+        pluginClass: AwesomeNotificationsBrazePlugin
+      ios:
+        pluginClass: AwesomeNotificationsBrazePlugin
+

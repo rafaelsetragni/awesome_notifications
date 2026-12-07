@@ -1,0 +1,1 @@
+../AwesomeNotificationsBrazeExtension/BrazeSettings.swift
