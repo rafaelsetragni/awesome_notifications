@@ -7,7 +7,7 @@
 [![Discord](https://img.shields.io/discord/888523488376279050.svg?style=for-the-badge&colorA=7289da&label=Chat%20on%20Discord)](https://discord.awesome-notifications.carda.me)
 
 [![Open Source Love](https://badges.frapsoft.com/os/v1/open-source.svg?v=103)](#)
-[![pub package](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpub.dev%2Fapi%2Fpackages%2Fawesome_notifications&query=%24.versions%5B-1%3A%5D.version&label=pub&color=blue)](https://pub.dev/packages/awesome_notifications)
+[![pub package](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Frafaelsetragni%2Fawesome_notifications%2Fmaster%2Fpackages%2Fawesome_notifications%2Fpubspec.yaml&query=%24.version&label=pub&color=blue)](https://pub.dev/packages/awesome_notifications)
 [![Full tests workflow](https://github.com/rafaelsetragni/awesome_notifications/actions/workflows/dart.yml/badge.svg?branch=master)](https://github.com/rafaelsetragni/awesome_notifications/actions/workflows/dart.yml)
 [![codecov](https://codecov.io/gh/rafaelsetragni/awesome_notifications/branch/development/graph/badge.svg)](https://codecov.io/gh/rafaelsetragni/awesome_notifications)
 
