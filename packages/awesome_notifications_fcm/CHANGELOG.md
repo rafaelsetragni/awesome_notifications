@@ -1,3 +1,7 @@
+## Unreleased
+
+* iOS and macOS: `subscribeToTopic` and `unsubscribeToTopic` wait for the APNs token, as the token requests do. Called before it arrived, they answered `false`.
+
 ## 1.0.0
 
 * First stable version.
