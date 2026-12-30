@@ -52,7 +52,10 @@ public final class AwesomeAppGroup {
 
     func set(_ value: Any, forKey key: String) {
         guard JSONSerialization.isValidJSONObject(value),
-              let data = try? JSONSerialization.data(withJSONObject: value) else { return }
+              let data = try? JSONSerialization.data(withJSONObject: value) else {
+            NSLog("[AwesomeNotifications] '%@' not saved in the App Group: it isn't JSON", key)
+            return
+        }
         defaults.set(data, forKey: key)
     }
 
