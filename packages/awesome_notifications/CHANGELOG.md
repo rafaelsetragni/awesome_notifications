@@ -1,3 +1,7 @@
+## Unreleased
+
+* iOS and macOS: once critical alerts were refused, `requestPermissionToSendNotifications` with `openSettingsWhenDenied: true` opens the settings instead of asking again, which showed nothing.
+
 ## 1.0.0
 
 * First stable version.
