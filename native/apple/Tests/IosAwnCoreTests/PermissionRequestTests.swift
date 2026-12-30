@@ -75,6 +75,18 @@ final class PermissionRequestTests: XCTestCase {
                        .dialog(request: critical, channelKey: nil))
     }
 
+    func testRefusedCriticalAlertsOpenTheSettingsOnlyWhenAsked() {
+        var disabled = authorized
+        disabled.criticalAlertSetting = .disabled
+        func asked(openSettings: Bool) -> PermissionManager.RequestStep {
+            return manager.requestStep(
+                ["CriticalAlert"], settings: disabled, channelKey: nil,
+                openSettingsWhenDenied: openSettings, criticalAlertsAsked: true)
+        }
+        XCTAssertEqual(asked(openSettings: false), .refresh)
+        XCTAssertEqual(asked(openSettings: true), .settings)
+    }
+
     func testAndroidOnlyPermissionsNeedNoIntervention() {
         // Without a channel, Vibration and Light are allowed on Apple.
         XCTAssertEqual(step(["Vibration", "Light"], authorized), .answer([]))
