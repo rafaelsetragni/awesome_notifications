@@ -56,6 +56,21 @@ public final class PermissionManager {
     /// Extension), where 0.12 reports every permission as granted.
     static var isRunningOnExtension: Bool = Bundle.main.bundlePath.hasSuffix(".appex")
 
+    private static let criticalAlertsAskedKey = "awn.criticalAlertsAsked"
+
+    /// Whether the critical-alert dialog was already requested: iOS shows it
+    /// once, and the settings alone don't tell a refusal apart for sure.
+    var criticalAlertsAsked: Bool {
+        get { AwesomeAppGroup.shared.value(forKey: Self.criticalAlertsAskedKey) != nil }
+        set {
+            if newValue {
+                AwesomeAppGroup.shared.set([true], forKey: Self.criticalAlertsAskedKey)
+            } else {
+                AwesomeAppGroup.shared.remove(forKey: Self.criticalAlertsAskedKey)
+            }
+        }
+    }
+
     /// Answers each of [permissions] (the Dart `NotificationPermission` names)
     /// with its status name: `granted`, `denied`, `notDetermined` or
     /// `notSupported`. [channelKey] only matters for the channel-level
@@ -212,7 +227,8 @@ public final class PermissionManager {
             }
             switch self.requestStep(
                 permissions, settings: current, channelKey: channelKey,
-                openSettingsWhenDenied: openSettings
+                openSettingsWhenDenied: openSettings,
+                criticalAlertsAsked: self.criticalAlertsAsked
             ) {
             case .answer(let missing):
                 answer(missing)
@@ -225,6 +241,10 @@ public final class PermissionManager {
                     options: self.authorizationOptions(request)
                 ) { granted, error in
                     CriticalAlertUtils.clearCache()
+                    if error == nil
+                        && request.contains(NotificationPermission.criticalAlert.rawValue) {
+                        self.criticalAlertsAsked = true
+                    }
                     if let error = error {
                         NSLog("[AwesomeNotifications] requestAuthorization failed: %@", "\(error)")
                     }
@@ -244,7 +264,8 @@ public final class PermissionManager {
         _ permissions: [String],
         settings: PermissionSettings,
         channelKey: String?,
-        openSettingsWhenDenied: Bool
+        openSettingsWhenDenied: Bool,
+        criticalAlertsAsked: Bool = false
     ) -> RequestStep {
         let allowedNow = allowed(permissions, settings: settings, channelKey: channelKey)
         let needed = permissions.filter { !allowedNow.contains($0) }
@@ -260,6 +281,15 @@ public final class PermissionManager {
             requested.removeAll(where: critical.contains)
         }
         if requested.isEmpty { return .answer(permissions) }
+
+        // Refused already: iOS won't show the dialog again, so only the
+        // settings can grant it.
+        if criticalAlertsAsked
+            && requested.contains(where: critical.contains)
+            && isBaseNotificationAuthorizationGranted(settings)
+            && settings.criticalAlertSetting == .disabled {
+            return openSettingsWhenDenied ? .settings : .refresh
+        }
 
         // 0.12.1 requestCriticalAlertPermissionIfNeeded: with the base
         // notifications granted, critical alerts get their own dialog.
