@@ -14,7 +14,7 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin {
     private var channel: FlutterMethodChannel?
     private var silentHandle: Int64 = 0
     private let parser = FcmMessageParser()
-    /// FCM token requests wait here for the APNs token.
+    /// FCM token and topic requests wait here for the APNs token.
     private let apnsGate = ApnsTokenGate()
 
     public static func register(with registrar: FlutterPluginRegistrar) {
@@ -73,13 +73,25 @@ public class AwesomeNotificationsFcmPlugin: NSObject, FlutterPlugin {
             guard let topic = (call.arguments as? [String: Any])?[FcmDefinitions.NOTIFICATION_TOPIC] as? String else {
                 result(false); return
             }
-            Messaging.messaging().subscribe(toTopic: topic) { error in result(error == nil) }
+            guard FirebaseApp.app() != nil else { result(false); return }
+            // Firebase refuses topic operations without the APNs token.
+            let waits = apnsGate.whenReady(firebaseHasToken: Messaging.messaging().apnsToken != nil) { error in
+                guard error == nil else { result(false); return }
+                Messaging.messaging().subscribe(toTopic: topic) { error in result(error == nil) }
+            }
+            if waits { UIApplication.shared.registerForRemoteNotifications() }
 
         case FcmDefinitions.CHANNEL_METHOD_UNSUBSCRIBE_TOPIC:
             guard let topic = (call.arguments as? [String: Any])?[FcmDefinitions.NOTIFICATION_TOPIC] as? String else {
                 result(false); return
             }
-            Messaging.messaging().unsubscribe(fromTopic: topic) { error in result(error == nil) }
+            guard FirebaseApp.app() != nil else { result(false); return }
+            // Firebase refuses topic operations without the APNs token.
+            let waits = apnsGate.whenReady(firebaseHasToken: Messaging.messaging().apnsToken != nil) { error in
+                guard error == nil else { result(false); return }
+                Messaging.messaging().unsubscribe(fromTopic: topic) { error in result(error == nil) }
+            }
+            if waits { UIApplication.shared.registerForRemoteNotifications() }
 
         case FcmDefinitions.CHANNEL_METHOD_DELETE_TOKEN:
             guard FirebaseApp.app() != nil else { result(false); return }

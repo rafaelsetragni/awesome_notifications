@@ -1,6 +1,6 @@
 import Foundation
 
-/// Holds the FCM token requests until the APNs registration answers.
+/// Holds the FCM token and topic requests until the APNs registration answers.
 ///
 /// Firebase answers "No APNS token specified before fetching FCM Token" when
 /// asked before the APNs token arrives, and that token comes asynchronously,
