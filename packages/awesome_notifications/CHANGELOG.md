@@ -1,3 +1,7 @@
+## Unreleased
+
+* iOS and macOS: the channels are saved in the App Group again when one has a `vibrationPattern`, so the Notification Service Extension builds a push with its channel (critical alert, sound, importance).
+
 ## 1.0.0
 
 * First stable version.

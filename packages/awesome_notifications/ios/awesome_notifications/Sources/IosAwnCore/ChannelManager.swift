@@ -18,9 +18,13 @@ public final class ChannelManager {
     /// Group, so the Notification Service Extension builds a push with it too.
     public func setChannel(_ channel: [String: Any]) {
         guard let key = channel[Definitions.NOTIFICATION_CHANNEL_KEY] as? String else { return }
+        // Flutter sends `vibrationPattern` (a Dart `Int64List`) as typed data,
+        // which isn't JSON: kept, it would stop every channel from being saved.
+        // The Apple engine reads no such value, so it is dropped.
+        let storable = channel.filter { JSONSerialization.isValidJSONObject([$0.value]) }
         lock.lock(); defer { lock.unlock() }
         loadIfNeeded()
-        channels[key] = channel
+        channels[key] = storable
         AwesomeAppGroup.shared.set(channels, forKey: Self.key)
     }
 
